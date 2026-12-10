@@ -419,3 +419,11 @@ Ini didokumentasikan, bukan disembunyikan:
 | `docs/REPOSITORY_AUDIT.md` | Audit kondisi aktual, penyimpangan, dan bug yang ditemukan |
 | `docs/MIGRATION_MAP.md` | Peta v1 → v2 per domain: strategi, risiko, verifikasi |
 | `docs/DATABASE_SCHEMA.md` | Skema 33 tabel (9 revisi, head `g6a3b4c5d6e7`; PG belum diverifikasi ulang sesi ini), index, batas transaksi, yang belum ada |
+
+## Author
+
+**Faras Fadhil Firdaus**
+
+- GitHub: [@frzz969](https://github.com/frzz969)
+- Portfolio: https://frzz969.github.io/portofolio-faraz/
+- Email: [farasfirdaus564@gmail.com](mailto:farasfirdaus564@gmail.com)
