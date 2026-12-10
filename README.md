@@ -2,9 +2,30 @@
 
 **Specialized AI workers. Human-defined authority. Accountable execution.**
 
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![MCP](https://img.shields.io/badge/MCP-gateway-6E56CF?style=flat-square)](https://modelcontextprotocol.io)
+[![Demo](https://img.shields.io/badge/demo-live-2ea44f?style=flat-square)](https://dextra-office-agent.vercel.app)
+
 Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
 
-An office agent that acts only on human-approved mandates.
+> An office agent that acts only on human-approved mandates. [Try the demo](https://dextra-office-agent.vercel.app) — a clickable prototype, not an enterprise deployment.
+
+## Daftar isi
+
+- [Prinsip](#prinsip)
+- [Visi & Konsep Produk](#visi--konsep-produk)
+- [Struktur](#struktur)
+- [Stack produksi](#stack-produksi-a6-a9--ditetapkan-tanpa-refactor-besar)
+- [Menjalankan](#menjalankan)
+- [Menjalankan DEXTRA v2](#menjalankan-dextra-v2-fastapi--postgresql--nextjs)
+- [Model otorisasi](#model-otorisasi)
+- [Status per rute](#status-per-rute)
+- [Tes](#tes)
+- [Batas Kepercayaan](#batas-kepercayaan)
+- [Keamanan & Eksposur](#keamanan--eksposur-klaim-yang-jujur)
+- [Batasan yang diketahui](#batasan-yang-diketahui-belum-dikerjakan)
+- [Dokumen rujukan](#dokumen-rujukan)
 
 ## Prinsip
 
@@ -171,8 +192,8 @@ dextra/
 │   ├── workflow/           # Registry definisi workflow + catatan run
 │   ├── ui/                 # Komponen UI — sumber kanonik
 │   ├── design-system/      # tokens.json + dashboard.css — sumber kanonik
-│   └── api-client/         # Klien JSON-RPC — sumber kanonik
-│   ├── office-agent/       # Office Agent (v2 NON-PROD): rencana rute kantor
+│   ├── api-client/         # Klien JSON-RPC — sumber kanonik
+│   └── office-agent/       # Office Agent (v2 NON-PROD): rencana rute kantor
 ├── database/
 │   ├── migrations/         # Alembic (9 revisi, head g6a3b4c5d6e7 via 27ba08c94572, 33 tabel)
 │   └── seeds/              # Seed idempoten: 4 spesialis, role, policy
@@ -182,35 +203,6 @@ dextra/
 ├── workbuddy/              # Manifest agen, skills, knowledge, mcp.json
 └── docs/                   # PRD, audit, model otorisasi, skema DB, peta migrasi
 ```
-
-## Stack produksi (A6-A9 — ditetapkan tanpa refactor besar)
-
-| Jalur | Status | Bukti |
-| --- | --- | --- |
-| **v2 Python + apps/web** (`backend/dextra` FastAPI `/api/v1` + Next.js 16) | **PRODUCTION** — frontend utama; 25 rute terhubung backend nyata; login sesi + CSRF; Explorer via MCP gateway | `cd apps/web && pnpm run build` · `cd apps/web && pnpm run test:e2e` (regression Playwright) |
-| **v1 TypeScript** (`apps/dashboard` + `apps/mcp-server`) | **DIGANTIKAN** — dashboard v1 digantikan apps/web; MCP gateway **tetap** dipakai apps/web (Explorer, audit) | `pnpm run dev:mcp` (untuk Explorer & mode demo), `apps/dashboard/README.md` |
-
-Klaim basi yang diperbaiki (A6-A9): FastAPI **16 router** (`main.py:67-85`, bukan 9);
-skema **33 tabel** (`grep __tablename__ backend/dextra/models`, bukan 21); Alembic
-**9 revisi, head `g6a3b4c5d6e7`** (rantai: `d9cd32b89961 → b1f7c2a9d4e6 → c4d8e1f6a2b3 → d2a6b8c41f07 → e7b3c9d51a84 → f5a2d7e93c18 → a8c1e5f70b92 → 27ba08c94572 → g6a3b4c5d6e7`,
-bukan 1 revisi / head lama `27ba08c94572`); PostgreSQL: **belum diverifikasi ulang di
-sesi ini** — tidak ada klaim "PG 16.2 terverifikasi" atau "206 tes lulus di PostgreSQL"
-tanpa bukti sesi ini. `packages/office-agent` kini masuk daftar package (baris di atas).
-
-### Modul non-prod eksplisit (jangan dianggap produksi)
-
-- `apps/telegram-adapter/` — TODO/post-MVP: channel adapter belum lengkap (1 file `index.ts`).
-- `apps/worker/` — bukan queue (bukan antrean job): hanya pemeliharaan berkala (expire mandate, rekap eksekusi macet).
-- Mock executor: `packages/executor/src/mocks.ts` + `backend/dextra/modules/execution/service.py`
-  adapter `provider:'mock'` — tidak memanggil sistem eksternal; UI wajib label mock.
-- `apps/dashboard` rute demo (8): `/account`, `/access`, `/tokens`,
-  `/data-management`, `/service-identities`, `/security-center`, `/skills`,
-  `/workflow` — `sources.js state:'demo'`, fixture berlabel jelas; backend v2
-  untuk semuanya SUDAH ada (`/api/v1/auth/*`, `/users`, `/roles`, `/tokens`,
-  `/service-accounts`, `/security/*`, `/skills`, `/workflows`) tetapi dashboard
-  v1 tidak memanggilnya.
-- Google OAuth (`/api/v1/auth/google*`) — dicabut eksplisit, 503 jujur (A15),
-  sampai sesi bisa diterbitkan dengan validasi state/exp/email_verified.
 
 ## Stack produksi (A6-A9 — ditetapkan tanpa refactor besar)
 
