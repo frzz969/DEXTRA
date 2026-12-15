@@ -175,15 +175,15 @@
     var roster = live ? (store.specialists || []) : [];
 
     var rows = roster.map(function (s) {
-      return '<a href="#/workforce" class="row" style="padding:9px 0;border-bottom:1px solid var(--border)">' +
+      return '<a href="#/workforce" class="row u-py-2" style="border-bottom:1px solid var(--border)">' +
         '<span class="spec-avatar" style="width:30px;height:30px;border-radius:8px"><span class="material-symbols-outlined fs-16">smart_toy</span></span>' +
         '<div class="fill minw-0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
         '<div class="tiny muted truncate">' + esc(s.role || s.id) + '</div></div></a>';
     }).join('');
 
     var body = live
-      ? (rows || '<p class="small muted" style="padding:8px 0">Server tidak mengembalikan roster.</p>')
-      : '<div class="row u-gap-2 items-start" style="padding:6px 0">' +
+      ? (rows || '<p class="small muted u-py-2">Server tidak mengembalikan roster.</p>')
+      : '<div class="row u-gap-2 items-start u-py-1">' +
           '<span class="material-symbols-outlined fs-16 text-warning u-mt-1">cloud_off</span>' +
           '<div><div class="small strong">Roster butuh server</div>' +
           '<div class="tiny muted lh-15 u-mt-1">Dibaca dari <span class="mono">workbuddy/agents/*.md</span> lewat <span class="mono">list_specialists</span>. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
@@ -213,7 +213,7 @@
     var body = items.map(function (it) {
       var color = it.tone === 'danger' ? 'var(--danger-600)' : 'var(--warning-600)';
       var bg = it.tone === 'danger' ? 'var(--danger-100)' : 'var(--warning-100)';
-      return '<a href="' + it.href + '" class="row items-start u-gap-3 u-mb-2" style="padding:10px;border-radius:9px;border:1px solid var(--border)">' +
+      return '<a href="' + it.href + '" class="row items-start u-gap-3 u-mb-2 u-p-3" style="border-radius:9px;border:1px solid var(--border)">' +
         '<span style="width:26px;height:26px;border-radius:7px;background:' + bg + ';color:' + color + ';display:grid;place-items:center;flex:0 0 auto">' +
         '<span class="material-symbols-outlined fs-15">' + it.icon + '</span></span>' +
         '<div class="minw-0"><div class="small strong">' + esc(it.title) + '</div>' +
@@ -227,7 +227,7 @@
 
   function auditCard() {
     var rows = store.audit.slice(0, 5).map(function (e) {
-      return '<div class="row items-start u-gap-2" style="padding:8px 0;border-bottom:1px solid var(--border)">' +
+      return '<div class="row items-start u-gap-2 u-py-2" style="border-bottom:1px solid var(--border)">' +
         '<span class="tl-dot shrink-0" style="width:18px;height:18px"><span class="material-symbols-outlined fs-11">' +
         (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
         '<div class="fill minw-0"><div class="tiny strong">' + esc(e.type.replace(/_/g, ' ')) + '</div>' +

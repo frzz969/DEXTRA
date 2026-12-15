@@ -472,7 +472,7 @@
         return '<div class="oa-q" data-q="schedule">' +
           '<div class="oa-q__title"><span class="oa-q__badge">2</span><div><b>' + esc(q.question) + '</b>' +
             '<div class="tiny faint">Tindakan ' + esc(q.action_id) + (sug.date ? ' · saran notulen: ' + esc(sug.date) + ' ' + esc(sug.time) + ' ' + esc(sug.timezone) : '') + '. Saran tidak dipilih otomatis.</div></div></div>' +
-          '<div class="oa-grid-3">' +
+          '<div class="oa-grid-4">' +
             '<div class="field"><label class="field__label" for="oa-date">Tanggal<span class="req">*</span></label>' +
               '<input class="input" id="oa-date" type="date" value="' + esc(sc.date || '') + '"></div>' +
             '<div class="field"><label class="field__label" for="oa-time">Waktu<span class="req">*</span></label>' +

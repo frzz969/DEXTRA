@@ -313,12 +313,18 @@ body.is-bare .mode-banner { display: none !important; }
 .u-my-3 { margin-top: var(--s-3); margin-bottom: var(--s-3); }
 .u-my-4 { margin-top: var(--s-4); margin-bottom: var(--s-4); }
 .u-mt-5 { margin-top: var(--s-5); } .u-mb-5 { margin-bottom: var(--s-5); }
-.u-p-0 { padding: 0; } .u-p-3 { padding: var(--s-3); } .u-p-4 { padding: var(--s-4); } .u-p-5 { padding: var(--s-5); }
-.u-px-4 { padding-left: var(--s-4); padding-right: var(--s-4); }
-.u-py-2 { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+.u-p-0 { padding: 0; } .u-p-1 { padding: var(--s-1); } .u-p-2 { padding: var(--s-2); } .u-p-3 { padding: var(--s-3); } .u-p-4 { padding: var(--s-4); } .u-p-5 { padding: var(--s-5); } .u-p-6 { padding: var(--s-6); }
+.u-px-3 { padding-left: var(--s-3); padding-right: var(--s-3); } .u-px-4 { padding-left: var(--s-4); padding-right: var(--s-4); }
+.u-pt-3 { padding-top: var(--s-3); } .u-pb-0 { padding-bottom: 0; }
+.u-py-1 { padding-top: var(--s-1); padding-bottom: var(--s-1); } .u-py-2 { padding-top: var(--s-2); padding-bottom: var(--s-2); }
 .u-py-3 { padding-top: var(--s-3); padding-bottom: var(--s-3); }
 .u-py-4 { padding-top: var(--s-4); padding-bottom: var(--s-4); }
 .loading-card { max-width: 520px; margin: 12vh auto; }
+.loading-card__icon { width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; }
+.loading-card__body { flex: 1; min-width: 0; }
+.loading-card__bar--40 { width: 40%; }
+.loading-card__bar--65 { width: 65%; }
+.loading-card__msg { margin-top: 14px; }
 .m-0 { margin: 0; }
 .pad-bar { padding: var(--s-2) var(--s-4); }
 .pad-cell { padding: var(--s-3) var(--s-4); }
@@ -426,10 +432,10 @@ pre.code-block, .card pre { max-width: 100%; }
 .kpi__spark { position: absolute; right: 0; bottom: 0; width: 100%; height: 30px; opacity: .38; pointer-events: none; }
 
 /* ---------- 7b. Stat strip ---------- */
-/* 1px gap over a border-coloured background draws the dividers, so the strip
+/* token gap over a border-coloured background draws the dividers, so the strip
    stays correct however many columns the current breakpoint uses */
 .statstrip {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-1);
   background: var(--border); border: 1px solid var(--border); border-radius: var(--r-lg);
   box-shadow: var(--shadow-xs); overflow: hidden;
 }
@@ -581,6 +587,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .chip:hover { border-color: var(--border-strong); }
 .chip.is-active { background: var(--brand-100); border-color: var(--brand-300); color: var(--brand-700); font-weight: 600; }
 .chip .material-symbols-outlined { font-size: 14px; }
+button.chip, button.chip--sm { min-height: 44px; }
 
 .mono { font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; }
 /* opt-in escape hatch for 71-char hashes and long ids in narrow containers */
@@ -628,7 +635,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .field.has-error .input, .field.has-error .select, .field.has-error .textarea { border-color: var(--danger-600); }
 .field.has-error .input:focus { box-shadow: 0 0 0 3px rgba(195, 58, 76, .16); }
 
-.switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
+.switch { display: inline-flex; align-items: center; min-height: 44px; gap: 9px; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .switch__track {
   width: 34px; height: 19px; border-radius: var(--r-full); background: var(--border-strong);
@@ -643,6 +650,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .switch input:focus-visible + .switch__track { box-shadow: var(--ring); }
 .switch input:disabled + .switch__track { opacity: .5; }
 
+label:has(> .checkbox) { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); }
 .checkbox { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--border-strong); accent-color: var(--brand-600); cursor: pointer; }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-3); border-radius: var(--r-md); }
@@ -864,7 +872,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .cmdk__input:focus { outline: none; box-shadow: var(--ring), inset 0 -2px 0 var(--brand-500); }
 .cmdk__list { max-height: 340px; overflow-y: auto; padding: 6px; }
 .cmdk__group { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 9px 10px 5px; }
-.cmdk__item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px; color: var(--text-2); cursor: pointer; }
+.cmdk__item { display: flex; align-items: center; min-height: 44px; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px; color: var(--text-2); cursor: pointer; }
 .cmdk__item .material-symbols-outlined { font-size: 17px; color: var(--muted); }
 .cmdk__item.is-active { background: var(--brand-050); color: var(--brand-700); }
 .cmdk__item .path { margin-left: auto; font-size: 10.5px; color: var(--faint); }
@@ -996,7 +1004,7 @@ body.is-bare .page { max-width: none; }
   .grid--3 { grid-template-columns: minmax(0, 1fr); }
   .statstrip { grid-template-columns: minmax(0, 1fr); }
   .statstrip__item:last-child:nth-child(odd) { grid-column: auto; }
-  .grid--4 .kpi__value { font-size: 22px; }
+  .grid--4 .kpi__value { font-size: var(--text-20); }
   .topbar__left { min-width: 0; overflow: hidden; }
   .breadcrumbs { white-space: nowrap; overflow: hidden; }
   .breadcrumbs a, .breadcrumbs .sep { display: none; }
@@ -1021,7 +1029,7 @@ body.is-bare .page { max-width: none; }
   .card--pad { padding: var(--s-4); }
   .card__head { padding: var(--s-3) var(--s-4); }
   .card__foot { padding: var(--s-3) var(--s-4); }
-  .kpi__value { font-size: 24px; }
+  .kpi__value { font-size: var(--text-24); }
   .def-list { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
   .def-list dd { margin-bottom: 8px; }
   .modal { max-height: calc(100vh - 24px); }
@@ -1052,7 +1060,7 @@ body.is-bare .page { max-width: none; }
    The panel is an overlay, not a layout column: opening it must never reflow
    the page underneath, because the operator is usually mid-task on that page. */
 .copilot-trigger {
-  display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 9px 0 10px;
+  display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 9px 0 10px;
   border: 1px solid var(--brand-300); border-radius: var(--r-md);
   background: var(--brand-050); color: var(--brand-700);
   font-size: 12.5px; font-weight: 600; transition: background .13s, border-color .13s;
@@ -1139,8 +1147,8 @@ body.is-bare .page { max-width: none; }
 .chip--sm .material-symbols-outlined { font-size: 12px; }
 
 .cp__composer { display: flex; gap: 7px; align-items: flex-end; padding: 9px 12px 11px; }
-.cp__composer .textarea { min-height: 38px; max-height: 110px; font-size: 12.5px; }
-.cp__composer .btn { height: 38px; padding: 0 11px; }
+.cp__composer .textarea { min-height: 44px; max-height: 110px; font-size: 12.5px; }
+.cp__composer .btn { min-height: 44px; padding: 0 11px; }
 
 .cp__foot {
   display: flex; gap: 6px; align-items: flex-start; padding: 8px 12px 11px;

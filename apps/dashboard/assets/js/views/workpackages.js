@@ -39,7 +39,7 @@
           return '<button data-f="' + f.key + '" class="' + (f.key === 'all' ? 'is-active' : '') + '">' + esc(f.label) + ' <span class="faint">' + n + '</span></button>';
         }).join('') + '</div>' +
         '<div class="spacer"></div>' +
-        '<div class="input-wrap" style="width:240px"><span class="material-symbols-outlined">search</span>' +
+        '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari work package…"></div>' +
         (store.hasAttribution() ? ui.select('spec', [{ value: 'all', label: 'Semua spesialis' }].concat(store.specialists.map(function (s) { return { value: s.id, label: s.name }; })), 'all', 'class="select-sm"') : '') +
       '</div><div id="host"></div></div>';
@@ -210,7 +210,7 @@
                     '<div><b>' + esc(label) + '</b> · ' + esc(e.adapter) + ' · ' + U.fmtDate(e.at) +
                     '<div class="mono tiny u-mt-1">' + esc(U.detailText(e.detail)) + '</div></div></div>';
                 }).join('')
-              : '<div class="empty" style="padding:22px"><div class="empty__icon"><span class="material-symbols-outlined">inbox</span></div>' +
+              : '<div class="empty u-p-6"><div class="empty__icon"><span class="material-symbols-outlined">inbox</span></div>' +
                 '<h3>Belum ada eksekusi</h3><p>Tidak ada yang dijalankan sebelum mandat terbit dan dipakai.</p></div>'
           }) +
 
@@ -244,7 +244,7 @@
                 '<dt>Pemakaian</dt><dd>' + mandate.uses + ' / ' + mandate.max_uses + '</dd></dl>' +
                 (mandate.status === 'active' && D.session.can('revoke_mandate')
                   ? '<button class="btn btn--danger-soft btn--sm btn--block u-mt-3" id="revoke"><span class="material-symbols-outlined">undo</span>Cabut mandat</button>' : '')
-              : '<div class="empty" style="padding:20px"><div class="empty__icon"><span class="material-symbols-outlined">verified_user</span></div>' +
+              : '<div class="empty u-p-5"><div class="empty__icon"><span class="material-symbols-outlined">verified_user</span></div>' +
                 '<h3>Belum ada mandat</h3><p>Mandat hanya terbit setelah persetujuan manusia.</p></div>'
           }) +
 

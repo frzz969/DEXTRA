@@ -24,6 +24,7 @@
 .ent-unbacked { opacity: .55; }
 
 .ent-scope-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ent-scope-list label:has(> .ent-scope-cb) { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
 .ent-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .ent-dot--active { background: var(--success-600); }
 .ent-dot--expiring { background: var(--warning-600); }
@@ -60,17 +61,4 @@
   .ent-demo-chip { font-size: 8px; }
 }
 
-/* Aksesibilitas: indikator fokus keyboard selalu terlihat (WCAG 2.4.7). */
-:focus-visible {
-  outline: 2px solid var(--brand-500, #7357e8);
-  outline-offset: 2px;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
-  }
-}

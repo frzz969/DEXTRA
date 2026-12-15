@@ -100,7 +100,7 @@
 .oa-filecard__meta b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oa-filecard .oa-pre { grid-column: 1 / -1; }
 .oa-pre {
-  margin: 0; max-height: 200px; overflow: auto;
+  margin: 0; max-width: 100%; max-height: 200px; overflow: auto;
   padding: 10px 12px; border-radius: var(--r-md);
   background: var(--surface-3); color: var(--text-2);
   font-family: var(--font-mono); font-size: 11px; line-height: 1.6;
@@ -205,11 +205,11 @@
 .oa-option__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .oa-option__body b { font-size: 12.5px; }
 
-.oa-grid-3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.oa-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .oa-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .oa-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .oa-check {
-  display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 7px 10px;
   border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); cursor: pointer; font-size: 12px; color: var(--text-2);
 }
@@ -246,7 +246,7 @@
   color: var(--faint); margin-bottom: 6px;
 }
 .oa-email {
-  margin: 0; padding: 13px 15px; border-radius: var(--r-md);
+  margin: 0; max-width: 100%; padding: 13px 15px; border-radius: var(--r-md);
   background: var(--surface-3); border: 1px solid var(--border);
   font-family: var(--font-sans); font-size: 12.5px; line-height: 1.65;
   color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere;
@@ -279,7 +279,7 @@
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
   .oa-layout { grid-template-columns: minmax(0, 1fr) 292px; }
-  .oa-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oa-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1080px) {
   .oa-layout { grid-template-columns: minmax(0, 1fr); }
@@ -292,9 +292,9 @@
 }
 @media (max-width: 640px) {
   .oa-stepper { gap: 4px; }
-  .oa-step { padding: 7px 10px 7px 8px; }
+  .oa-step { padding: 10px 10px 10px 8px; }
   .oa-step__label { font-size: 11px; }
-  .oa-grid-3, .oa-checks { grid-template-columns: minmax(0, 1fr); }
+  .oa-grid-4, .oa-checks { grid-template-columns: minmax(0, 1fr); }
   .oa-processing { grid-template-columns: minmax(0, 1fr); }
   .oa-filecard { grid-template-columns: 22px minmax(0, 1fr) 34px; }
   .oa-plan-action__head { padding: 12px var(--s-4); }

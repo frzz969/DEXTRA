@@ -43,17 +43,4 @@
   .p7-demo-chip { font-size: 8px; }
 }
 
-/* Aksesibilitas: indikator fokus keyboard selalu terlihat (WCAG 2.4.7). */
-:focus-visible {
-  outline: 2px solid var(--brand-500, #7357e8);
-  outline-offset: 2px;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
-  }
-}

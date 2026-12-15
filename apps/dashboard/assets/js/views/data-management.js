@@ -171,7 +171,7 @@
               }).join('') +
             '</div>' +
           '</div>' + tableHost +
-          '<p class="tiny muted" style="padding:10px 16px 0">Tidak ada tombol undang/ubah: tidak ada router P7 di backend (member/tenant bukan permukaan P7 yang ada), jadi aksi itu tidak ditampilkan.</p>'
+          '<p class="tiny muted u-pt-3 u-px-4 u-pb-0">Tidak ada tombol undang/ubah: tidak ada router P7 di backend (member/tenant bukan permukaan P7 yang ada), jadi aksi itu tidak ditampilkan.</p>'
       });
 
       return '<div class="p7-grid p7-grid--wide-left">' + tenantCard + membersCard + '</div>';

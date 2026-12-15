@@ -51,7 +51,7 @@
       '</div>' +
       '<div class="card">' +
         '<div class="card__head"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
-          '<div class="input-wrap" style="width:220px"><span class="material-symbols-outlined">search</span>' +
+          '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari ID…"></div>' +
           ui.select('result', [{ value: 'all', label: 'Semua hasil' }, { value: 'sent', label: 'Berhasil' }, { value: 'failed', label: 'Gagal' }], 'all', 'class="select-sm"') +
         '</div>' +

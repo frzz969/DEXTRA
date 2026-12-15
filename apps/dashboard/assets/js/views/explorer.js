@@ -170,7 +170,7 @@
             'Mandat',
             mandates.length
               ? mandates.map(function (m) {
-                  return '<div class="row u-gap-2" style="padding:6px 0;border-bottom:1px solid var(--border)">' +
+                  return '<div class="row u-gap-2 u-py-1" style="border-bottom:1px solid var(--border)">' +
                     '<span class="mono tiny">' + esc(m.mandate_id) + '</span>' +
                     badge(m.status, statusTone(m.status)) +
                     '<span class="tiny muted">berakhir ' + esc(new Date(m.expires_at).toLocaleString('id-ID')) + '</span>' +
@@ -191,7 +191,7 @@
               'Jejak approval di audit',
               related.length
                 ? related.map(function (e) {
-                    return '<div class="tiny" style="padding:3px 0"><span class="mono">' + esc(e.type) + '</span> · ' + when(e.at) + '</div>';
+                    return '<div class="tiny u-py-1"><span class="mono">' + esc(e.type) + '</span> · ' + when(e.at) + '</div>';
                   }).join('')
                 : notFound('Belum ada event approval atau mandate untuk plan ini di audit log.')
             );
@@ -229,7 +229,7 @@
             'Eksekusi di bawah mandat ini',
             rows.length
               ? rows.map(function (e) {
-                  return '<div class="row u-gap-2" style="padding:6px 0;border-bottom:1px solid var(--border)">' +
+                  return '<div class="row u-gap-2 u-py-1" style="border-bottom:1px solid var(--border)">' +
                     '<span class="mono tiny">' + esc(e.action_id) + '</span>' +
                     badge(e.result, statusTone(String(e.result).toUpperCase())) +
                     '<span class="tiny muted">' + esc(e.executed_at) + '</span>' +
@@ -355,9 +355,9 @@
     shell.innerHTML =
       '<div class="card u-mb-3 u-p-3">' +
         '<div class="row u-gap-2 flex-wrap">' +
-          '<div class="fill" style="min-width:220px;position:relative">' +
+          '<div class="fill search-grow" style="position:relative">' +
             '<span class="material-symbols-outlined fs-18" style="position:absolute;left:10px;top:9px;color:var(--text-3)">search</span>' +
-            '<input id="ex-q" class="input" placeholder="Cari di ' + esc(state.entity.label) + '…" style="padding-left:34px" autocomplete="off">' +
+            '<input id="ex-q" class="input input--icon" placeholder="Cari di ' + esc(state.entity.label) + '…" autocomplete="off">' +
           '</div>' +
           '<div class="row u-gap-1" id="ex-tabs"></div>' +
         '</div>' +

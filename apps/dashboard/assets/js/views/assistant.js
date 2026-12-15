@@ -20,7 +20,7 @@
     var inner = '<div class="msg__bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div>';
     if (m.steps && m.steps.length) {
       inner += '<div class="msg__steps">' + m.steps.map(function (s, i) {
-        return '<div class="row u-gap-2" style="padding:6px 0"><span class="badge badge--outline justify-center" style="min-width:20px">' + (i + 1) + '</span><span class="small">' + esc(s) + '</span></div>';
+        return '<div class="row u-gap-2 u-py-1"><span class="badge badge--outline justify-center" style="min-width:20px">' + (i + 1) + '</span><span class="small">' + esc(s) + '</span></div>';
       }).join('') + '</div>';
     }
     if (m.recipient && m.recipient.candidates && m.recipient.candidates.length) {
@@ -28,7 +28,7 @@
       inner += '<div class="msg__steps u-mt-2">' +
         '<div class="tiny faint u-mb-1">Kandidat penerima · ' + esc(RES[m.recipient.resolution] || m.recipient.resolution) + '</div>' +
         m.recipient.candidates.slice(0, 3).map(function (c, i) {
-          return '<div class="row u-gap-2 items-start" style="padding:5px 0">' +
+          return '<div class="row u-gap-2 items-start u-py-1">' +
             '<span class="badge badge--' + (m.recipient.resolution === 'ambiguous' && i === 0 ? 'warning' : 'outline') + ' justify-center" style="min-width:46px">' + Math.round((c.score || 0) * 100) + '%</span>' +
             '<div class="minw-0"><div class="small strong">' + esc(c.display_name) +
               (c.department ? ' <span class="muted">· ' + esc(c.department) + '</span>' : '') +
@@ -43,7 +43,7 @@
         '<div class="small strong u-mb-2">' + esc(m.plan.intent) + '</div>' +
         (m.plan.actions || []).map(function (a) {
           var isEvent = a.action_type === 'create_calendar_event';
-          return '<div class="tiny u-mb-2" style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">' +
+          return '<div class="tiny u-mb-2 u-p-2" style="border:1px solid var(--border);border-radius:8px;background:var(--surface)">' +
             '<div class="row u-gap-2 u-mb-1"><span class="material-symbols-outlined fs-13 text-brand">' +
             (isEvent ? 'event' : 'mail') + '</span><b>' + esc(String(a.action_type).replace(/_/g, ' ')) + '</b>' +
             '<span class="spacer"></span>' + D.riskBadge(a.risk) + '</div>' +

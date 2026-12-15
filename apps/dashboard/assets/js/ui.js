@@ -242,7 +242,7 @@
         if (state.page > maxPage) state.page = maxPage;
         paged = data.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
       }
-      var head = '<tr>' + (opts.selectable ? '<th style="width:36px"><input type="checkbox" class="checkbox" data-check-all></th>' : '') +
+      var head = '<tr>' + (opts.selectable ? '<th style="width:36px"><label><input type="checkbox" class="checkbox" data-check-all aria-label="Pilih semua baris"></label></th>' : '') +
         columns.map(function (c) {
           var sortable = c.sortable !== false && c.key;
           var aria = state.sort === c.key ? ' aria-sort="' + (state.dir === 'asc' ? 'ascending' : 'descending') + '"' : '';
@@ -261,7 +261,7 @@
           if (opts.onRowClick) cls.push('is-clickable');
           if (opts.rowClass) cls.push(opts.rowClass(r));
           return '<tr data-row="' + i + '" class="' + cls.join(' ') + '">' +
-            (opts.selectable ? '<td><input type="checkbox" class="checkbox" data-check></td>' : '') +
+            (opts.selectable ? '<td><label><input type="checkbox" class="checkbox" data-check aria-label="Pilih baris"></label></td>' : '') +
             columns.map(function (c) {
               var v = c.render ? c.render(r) : esc(r[c.key]);
               return '<td class="' + (c.align === 'right' ? 'num ' : '') + (c.class || '') + '">' + (v === undefined || v === null || v === '' ? '<span class="faint">-</span>' : v) + '</td>';

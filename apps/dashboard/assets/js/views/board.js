@@ -122,7 +122,7 @@
                 '<div class="kcard__meta">' + D.riskBadge(c.risk) + ownerTag(c) +
                   '<span class="tiny faint ml-auto">' + esc(c.due) + '</span></div>' +
                 '</article>';
-            }).join('') : '<div class="tiny faint text-center" style="padding:14px">Kosong</div>') +
+            }).join('') : '<div class="tiny faint text-center u-p-3">Kosong</div>') +
           '</div></section>';
       }).join('');
 

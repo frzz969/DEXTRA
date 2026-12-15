@@ -71,7 +71,7 @@
                 '<button class="btn btn--secondary" id="google" disabled title="Belum dikonfigurasi di backend (503)"><span class="material-symbols-outlined fs-18" style="color:#ea4335">login</span>Google</button>' +
                 '<button class="btn btn--secondary" id="demo"><span class="material-symbols-outlined fs-18">science</span>Demo</button>' +
               '</div>' +
-              '<details class="auth__ops u-mt-4" id="ops-panel" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px">' +
+              '<details class="auth__ops u-mt-4 u-py-2 u-px-3" id="ops-panel" style="border:1px solid var(--border);border-radius:10px">' +
                 '<summary class="cursor-pointer fs-125 text-muted" style="font-weight:600">Token ops (gateway v1 · MCP 127.0.0.1:8765)</summary>' +
                 '<p class="tiny faint u-mt-2 u-mb-3 lh-15">Data v1 (work package, mandat, eksekusi, audit) dibaca lewat gateway MCP dan butuh bearer token ops. Token disimpan hanya di sessionStorage tab ini.</p>' +
                 '<div class="field u-mb-2"><label class="field__label" for="ops-token">Token ops</label>' +
