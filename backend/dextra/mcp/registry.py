@@ -54,6 +54,7 @@ SCOPE_CAPABILITIES: Final[dict[str, tuple[str, ...]]] = {
         "revoke_mandate",
         "execute",
         "view_audit",
+        "ingest_audit",
     ),
 }
 

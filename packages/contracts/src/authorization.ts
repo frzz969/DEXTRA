@@ -38,6 +38,7 @@ export const CapabilitySchema = z.enum([
   'revoke_mandate',
   'execute',
   'view_audit',
+  'ingest_audit',
   'edit_policy',
   'manage_users',
   'manage_integrations',
@@ -102,6 +103,7 @@ export const SCOPE_CAPABILITIES: Record<Scope, readonly Capability[]> = {
     'revoke_mandate',
     'execute',
     'view_audit',
+    'ingest_audit',
   ],
 };
 
