@@ -314,7 +314,6 @@ export const en = {
   "Task Board": "Task Board",
   "Work Packages": "Work Packages",
   /* ---------- Landing & shell: string baru (0ae49ae, 584bb58, d457e7a) ---------- */
-  "DEXTRA, beranda": "DEXTRA, home",
   "mengirim permintaan ke empat peran worker, memeriksa rencana lewat policy engine, lalu meminta keputusan Anda. Baca boleh otomatis. Tulis harus lewat mandat, dan eksekusi saat ini berhenti di outbox sebagai batas simulasi yang diberi label.": "sends a request to the four worker roles, checks the plan through the policy engine, then asks for your decision. Reads may be automatic. Writes must go through a mandate, and execution currently stops at the outbox as a labeled simulation boundary.",
   "Masuk ke DEXTRA": "Sign in to DEXTRA",
   "Lihat alur mandat": "See the mandate flow",
