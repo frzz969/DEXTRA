@@ -236,9 +236,6 @@ importers:
       '@dextra/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@dextra/store':
-        specifier: workspace:*
-        version: link:../store
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -280,56 +277,6 @@ importers:
 
   packages/design-system: {}
 
-  packages/executor:
-    dependencies:
-      '@dextra/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@dextra/mandate-engine':
-        specifier: workspace:*
-        version: link:../mandate-engine
-      '@dextra/plan':
-        specifier: workspace:*
-        version: link:../plan
-      '@dextra/store':
-        specifier: workspace:*
-        version: link:../store
-      nodemailer:
-        specifier: ^6.9.0
-        version: 6.10.1
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
-  packages/mandate-engine:
-    dependencies:
-      '@dextra/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@dextra/plan':
-        specifier: workspace:*
-        version: link:../plan
-      '@dextra/store':
-        specifier: workspace:*
-        version: link:../store
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
   packages/office-agent:
     dependencies:
       '@dextra/contracts':
@@ -341,9 +288,6 @@ importers:
       '@dextra/policy-engine':
         specifier: workspace:*
         version: link:../policy-engine
-      '@dextra/store':
-        specifier: workspace:*
-        version: link:../store
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -360,9 +304,6 @@ importers:
       '@dextra/policy-engine':
         specifier: workspace:*
         version: link:../policy-engine
-      '@dextra/store':
-        specifier: workspace:*
-        version: link:../store
       zod:
         specifier: ^3.23.8
         version: 3.25.76
@@ -390,47 +331,7 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  packages/replay:
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
   packages/skill-registry:
-    dependencies:
-      '@dextra/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
-  packages/store:
-    dependencies:
-      '@dextra/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.19.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
-  packages/ui: {}
-
-  packages/workflow:
     dependencies:
       '@dextra/contracts':
         specifier: workspace:*
@@ -930,10 +831,6 @@ packages:
       sass:
         optional: true
 
-  nodemailer@6.10.1:
-    resolution: {integrity: sha512-Z+iLaBGVaSjbIzQ4pX6XV41HrooLsQ10ZWPUehGmuantvzWoDVBnmsdUcOIDM1t+yPor5pDhVlDESgOMEGxhHA==}
-    engines: {node: '>=6.0.0'}
-
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -1375,8 +1272,6 @@ snapshots:
       - '@babel/core'
       - '@types/node'
       - babel-plugin-macros
-
-  nodemailer@6.10.1: {}
 
   picocolors@1.1.1: {}
 
