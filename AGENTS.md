@@ -163,3 +163,4 @@ A task is done only when **all** apply:
 4. UI changes pass the antislop Delivery Gate and work at mobile/desktop widths with keyboard.
 5. Diffs reviewed (self or reviewer subagent) for scope creep, contract breaks, and accidental deletions; orchestrator verified artifacts, not summaries.
 6. Docs updated if behavior/architecture changed; limitations and unfinished work reported honestly: never claim completion for unfinished functionality.
+7. Audit loop: every audit (including caveman-style reviews) that produces important findings (P0/P1, bugs, broken layout, failed checks) must be followed by fixes in the same task, verified against artifacts. Do not stop at reporting findings, and do not claim the area is clean until the re-check passes: the reviewer/auditor who found an issue should be able to re-grep and find it gone. Minor/nit findings may be batched or recorded as debt with owner and reason, but never silently dropped.
