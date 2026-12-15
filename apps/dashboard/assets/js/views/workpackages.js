@@ -40,7 +40,7 @@
         }).join('') + '</div>' +
         '<div class="spacer"></div>' +
         '<div class="input-wrap" style="width:240px"><span class="material-symbols-outlined">search</span>' +
-          '<input class="input input--icon" id="q" placeholder="Cari work package…" style="height:32px"></div>' +
+          '<input class="input input--icon" id="q" placeholder="Cari work package…"></div>' +
         (store.hasAttribution() ? ui.select('spec', [{ value: 'all', label: 'Semua spesialis' }].concat(store.specialists.map(function (s) { return { value: s.id, label: s.name }; })), 'all', 'class="select-sm"') : '') +
       '</div><div id="host"></div></div>';
 

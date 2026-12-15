@@ -11,8 +11,8 @@
     var blocking = (p.findings || []).filter(function (f) { return f.severity === 'blocking'; });
     var warn = (p.findings || []).filter(function (f) { return f.severity === 'warning'; });
     var blocked = p.status === 'BLOCKED';
-    return '<article class="card" style="padding:0;overflow:hidden' + (blocked ? ';border-left:3px solid var(--danger-600)' : '') + '">' +
-      '<div style="padding:14px 16px">' +
+    return '<article class="card u-p-0" style="overflow:hidden' + (blocked ? ';border-left:3px solid var(--danger-600)' : '') + '">' +
+      '<div class="u-px-4 u-py-3">' +
         '<div class="row u-gap-2 u-mb-2">' +
           '<span class="mono tiny faint">' + esc(p.plan_id) + '</span>' + D.planStatusBadge(p) + D.riskBadge(p.risk) +
           '<span class="spacer"></span><span class="tiny faint">' + U.rel(p.created_at) + '</span>' +
@@ -76,7 +76,7 @@
         flush: true,
         body: rows.length ? rows.map(function (e) {
           var d = DECISION[e.type];
-          return '<a class="row u-gap-2" href="#/review/' + encodeURIComponent(e.plan_id) + '" style="padding:10px 16px;border-bottom:1px solid var(--border)">' +
+          return '<a class="row u-gap-2 u-px-4 u-py-2" href="#/review/' + encodeURIComponent(e.plan_id) + '" style="border-bottom:1px solid var(--border)">' +
             '<span class="material-symbols-outlined fs-16" style="color:var(--' + d.tone + '-600)">' + d.icon + '</span>' +
             '<div class="fill minw-0">' +
               '<div class="row u-gap-2"><span class="mono tiny faint">' + esc(e.plan_id) + '</span>' +
@@ -227,7 +227,7 @@
         '<a class="btn btn--secondary" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '"><span class="material-symbols-outlined">open_in_new</span>Detail</a>' +
       '</div></div>' +
       ui.demoBanner() +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start">' +
+      '<div class="grid grid--sidebar-lg">' +
 
         '<div class="stack">' +
           '<div class="card"><div class="card__head"><div><h2>Yang akan dijalankan</h2><p>Persetujuan mengikat pada isi persis di bawah ini</p></div>' +
@@ -515,7 +515,7 @@
         flush: true,
         body: rows.length ? rows.map(function (m) {
           var used = m.uses >= m.max_uses;
-          return '<a class="row u-gap-2" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="padding:9px 16px;border-bottom:1px solid var(--border)">' +
+          return '<a class="row u-gap-2 u-px-4 u-py-2" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="border-bottom:1px solid var(--border)">' +
             '<div class="fill minw-0">' +
               '<div class="mono tiny">' + esc(m.mandate_id) + '</div>' +
               '<div class="tiny muted truncate">' + esc(m.plan_id) + ' · ' + esc(m.scope) + '</div>' +
@@ -764,7 +764,7 @@
       ui.demoBanner() +
       '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
         '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
-          '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…" style="height:32px"></div>' +
+          '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…"></div>' +
         ui.select('type', [{ value: 'all', label: 'Semua tipe event' }].concat(types.sort().map(function (t) { return { value: t, label: t.replace(/_/g, ' ') }; })), 'all', 'class="select-sm"') +
         '<div class="spacer"></div>' +
         '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Append-only</span>' +
@@ -851,7 +851,7 @@
           '<div class="card__body card__body--flush">' +
             store.policies.map(function (p, i) {
               var tone = p.severity === 'blocking' ? 'danger' : 'warning';
-              return '<div class="policy-row cursor-pointer" data-policy="' + esc(p.id) + '" style="padding:14px 16px;border-bottom:1px solid var(--border)">' +
+              return '<div class="policy-row cursor-pointer u-px-4 u-py-3" data-policy="' + esc(p.id) + '" style="border-bottom:1px solid var(--border)">' +
                 '<div class="row u-gap-3 items-start">' +
                   '<span style="width:30px;height:30px;border-radius:8px;background:var(--' + tone + '-100);color:var(--' + tone + '-600);display:grid;place-items:center;flex:0 0 auto">' +
                     '<span class="material-symbols-outlined fs-16">' + (p.severity === 'blocking' ? 'block' : 'warning') + '</span></span>' +

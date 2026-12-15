@@ -206,7 +206,7 @@
 
       '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
         '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
-          '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…" style="height:32px"></div>' +
+          '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…"></div>' +
         ui.select('window', WINDOWS, filter.window, 'class="select-sm"') +
         ui.select('type', [
           { value: 'all', label: 'Semua event' },

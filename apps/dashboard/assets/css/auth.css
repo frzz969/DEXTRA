@@ -4,7 +4,7 @@
 
    Loaded after dashboard.css on purpose: this file owns the auth layout only,
    so a design-system rewrite cannot silently drop the login alignment again.
-   Identity is unchanged — same violet gradient, same typography, same chips.
+   Identity is unchanged: same violet solid surfaces, same typography, same chips.
 
    Primitives (btn / input / chip / brand-mark) are provided as a *layered*
    fallback: when the design system is present its unlayered rules always win.
@@ -43,9 +43,7 @@ body.is-bare { margin: 0; padding: 0; }
   padding: 32px;
   /* No transform, no negative margin, no absolute positioning: the card is
      centred by flex alone, so it cannot drift left. */
-  background:
-    radial-gradient(1100px 520px at 12% -10%, var(--brand-050, #f6f3ff), transparent 60%),
-    var(--page, #f5f5fa);
+  background: var(--page, #f5f5fa);
   /* Same stack as the design system; stated here so the login never falls back
      to the browser serif if the token layer is unavailable. */
   font-family: var(--font-sans, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
@@ -67,7 +65,7 @@ body.is-bare { margin: 0; padding: 0; }
   border: 1px solid var(--border, #e6e6ef);
   border-radius: 22px;
   background: var(--surface, #ffffff);
-  box-shadow: 0 30px 70px -34px rgba(27, 20, 66, 0.42);
+  box-shadow: var(--shadow-lg);
 }
 
 /* ---------- 4. Left panel — brand ---------- */
@@ -80,7 +78,7 @@ body.is-bare { margin: 0; padding: 0; }
   padding: 40px 44px;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(160deg, #2b1d63 0%, #3c2a92 45%, #5b3fd6 100%);
+  background: var(--brand-700);
 }
 
 .auth__brand::after {
@@ -91,7 +89,7 @@ body.is-bare { margin: 0; padding: 0; }
   width: 420px;
   height: 420px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 65%);
+  background: rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 
@@ -109,7 +107,7 @@ body.is-bare { margin: 0; padding: 0; }
 
 .auth__pitch { position: relative; z-index: 1; margin-top: 4vh; }
 
-.auth__pitch h1 {
+.auth__pitch-text {
   margin: 0;
   color: #fff;
   font-family: var(--font-display, "Plus Jakarta Sans", "Inter", system-ui, sans-serif);
@@ -128,6 +126,8 @@ body.is-bare { margin: 0; padding: 0; }
 
 .auth__hero { position: relative; z-index: 1; display: grid; gap: 14px; }
 .auth__hero svg { display: block; width: 100%; max-width: 340px; height: auto; }
+
+.auth__principles { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
 
 .auth__principles--card {
   display: flex;
@@ -221,7 +221,7 @@ body.is-bare { margin: 0; padding: 0; }
   padding: 40px 32px;
   border: 1px solid var(--border, #e6e6ef);
   border-radius: 20px;
-  box-shadow: 0 24px 60px -34px rgba(27, 20, 66, 0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .auth--single .auth__forminner { max-width: none; }
@@ -245,7 +245,7 @@ body.is-bare { margin: 0; padding: 0; }
   }
 
   .auth__pitch { margin-top: 0; }
-  .auth__pitch h1 { font-size: 21px; }
+  .auth__pitch-text { font-size: 21px; }
   .auth__pitch p { margin-top: 8px; font-size: 12px; line-height: 1.55; }
 
   /* The illustration and principle chips are the first things to go: they cost
@@ -261,7 +261,7 @@ body.is-bare { margin: 0; padding: 0; }
 @media (max-width: 420px) {
   .auth { padding: 12px; }
   .auth__brand { padding: 20px 20px 18px; }
-  .auth__pitch h1 { font-size: 19px; }
+  .auth__pitch-text { font-size: 19px; }
   .auth__form { padding: 24px 20px 28px; }
 }
 
@@ -286,7 +286,7 @@ body.is-bare { margin: 0; padding: 0; }
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 38px;
+    min-height: 44px;
     padding: 0 16px;
     border: 1px solid var(--border, #e6e6ef);
     border-radius: 10px;
@@ -313,7 +313,7 @@ body.is-bare { margin: 0; padding: 0; }
 
   .auth .input {
     width: 100%;
-    height: 42px;
+    min-height: 44px;
     padding: 0 12px;
     border: 1px solid var(--border, #e6e6ef);
     border-radius: 10px;

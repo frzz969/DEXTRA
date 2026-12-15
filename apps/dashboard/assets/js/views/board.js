@@ -51,7 +51,7 @@
       '<div class="card u-mb-4"><div class="card__body pad-bar">' +
         '<div class="row row--wrap u-gap-3">' +
           '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
-            '<input class="input input--icon" id="q" placeholder="Cari kartu…" style="height:32px"></div>' +
+            '<input class="input input--icon" id="q" placeholder="Cari kartu…"></div>' +
           (assigneeOptions().length ? ui.select('spec', [{ value: 'all', label: 'Semua penerima tugas' }].concat(assigneeOptions().map(function (id) { return { value: id, label: id }; })), 'all', 'class="select-sm"') : '') +
           '<div class="spacer"></div>' +
           '<span class="tiny muted">Seret kartu antar kolom · ' + cards().length + ' kartu</span>' +

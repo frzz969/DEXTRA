@@ -50,7 +50,7 @@
         { label: 'Tool diizinkan', value: tools.length, hint: 'Turunan dari kapabilitas', tone: 'info' },
         { label: 'Tidak didukung', value: unbacked.length, hint: 'Belum diimplementasikan, bukan ditolak', tone: 'warn' }
       ]) + '</div>' +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start">' +
+      '<div class="grid grid--sidebar">' +
         '<div class="stack">' +
           ui.card({ title: 'Kapabilitas yang dipegang', body:
             '<div class="stack u-gap-2">' + caps.map(function (c) {
@@ -255,7 +255,7 @@
         '<div class="card u-mt-4"><div class="card__head"><div><h2>Kebijakan aktif</h2><p>Ringkas, kelola di halaman Policies</p></div>' +
         '<div class="spacer"></div><a class="btn btn--secondary btn--sm" href="#/policies">Buka policies</a></div>' +
         '<div class="card__body card__body--flush">' + store.policies.slice(0, 4).map(function (p) {
-          return '<div class="row" style="padding:11px 16px;border-bottom:1px solid var(--border)">' +
+          return '<div class="row u-px-4 u-py-3" style="border-bottom:1px solid var(--border)">' +
             '<span class="mono tiny faint" style="width:64px">' + esc(p.id) + '</span>' +
             '<span class="small fill">' + esc(p.name) + '</span>' +
             (p.active ? '<span class="badge badge--success">aktif</span>' : '<span class="badge badge--outline">nonaktif</span>') + '</div>';

@@ -96,12 +96,12 @@
           '<a class="btn btn--secondary" href="#/requests"><span class="material-symbols-outlined">send</span>Permintaan saya</a>'
       }) +
       ui.prototypeBanner('Balasan disusun oleh aturan lokal di peramban, bukan model AI. Pencarian penerima memakai <b>find_precedent</b> saat server MCP aktif; tanpa server, daftar kontak contoh yang dipakai. Tidak ada pesan, jadwal, atau data yang benar-benar dibuat.') +
-      '<div class="grid chat-grid" style="grid-template-columns:minmax(0,1fr) 320px">' +
+      '<div class="grid grid--sidebar-sm chat-grid">' +
         '<div class="card chat-card">' +
           '<div class="card__head"><div><h2>Percakapan</h2><p>Riwayat sesi ini · tidak disimpan ke server</p></div><div class="spacer"></div>' +
             '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Local only</span></div>' +
           '<div class="assistant-scroll" id="chat"></div>' +
-          '<div style="border-top:1px solid var(--border);padding:14px 16px">' +
+          '<div class="u-px-4 u-py-3" style="border-top:1px solid var(--border)">' +
             '<div class="row u-gap-2 flex-wrap u-mb-2" id="suggest">' +
               ['Siapkan notulen rapat Q4 dan kirim ke Budi Santoso', 'Jadwalkan review anggaran Jumat 11:30', 'Hapus arsip email lama', 'Kirim ringkasan kontrak ke Legal'].map(function (s) {
                 return '<button class="chip" data-suggest="' + esc(s) + '">' + esc(s) + '</button>';
@@ -109,7 +109,7 @@
             '</div>' +
             '<div class="row u-gap-2 items-end">' +
               '<textarea class="textarea" id="composer" rows="2" placeholder="Tulis permintaan dalam bahasa biasa…" style="min-height:44px;max-height:120px"></textarea>' +
-              '<button class="btn btn--primary" id="send" style="height:38px"><span class="material-symbols-outlined">send</span>Kirim</button>' +
+              '<button class="btn btn--primary" id="send"><span class="material-symbols-outlined">send</span>Kirim</button>' +
             '</div>' +
             '<div class="tiny faint u-mt-2">Enter untuk mengirim · Shift+Enter baris baru. Asisten hanya menyusun rencana.</div>' +
           '</div>' +

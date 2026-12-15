@@ -18,7 +18,7 @@
             '<div class="auth__brandtop"><div class="brand-mark brand-mark--lg">D</div>' +
               '<div class="brand-text"><b style="color:#fff">DEXTRA</b><span style="color:rgba(255,255,255,.62)">Governed AI Workforce</span></div></div>' +
             '<div class="auth__pitch">' +
-              '<h1>Simplify management with our dashboard</h1>' +
+              '<p class="auth__pitch-text">Simplify management with our dashboard</p>' +
               '<p>Specialized AI workers, human-defined authority, accountable execution — setiap tindakan tulis melewati mandat dan tercatat.</p>' +
             '</div>' +
             '<div class="auth__hero">' +

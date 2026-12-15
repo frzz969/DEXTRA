@@ -52,7 +52,7 @@
       '<div class="card">' +
         '<div class="card__head"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
           '<div class="input-wrap" style="width:220px"><span class="material-symbols-outlined">search</span>' +
-          '<input class="input input--icon" id="q" placeholder="Cari ID…" style="height:32px"></div>' +
+          '<input class="input input--icon" id="q" placeholder="Cari ID…"></div>' +
           ui.select('result', [{ value: 'all', label: 'Semua hasil' }, { value: 'sent', label: 'Berhasil' }, { value: 'failed', label: 'Gagal' }], 'all', 'class="select-sm"') +
         '</div>' +
         '<div id="host"></div>' +
@@ -65,7 +65,7 @@
         columns: [
           { key: 'execution_id', label: 'Eksekusi', width: '116px', render: function (e) {
             if (!e.execution_id) {
-              return '<span class="badge badge--outline">dari audit</span>';
+              return '<span class="tiny faint">dari audit</span>';
             }
             return '<span class="mono faint">' + esc(e.execution_id) + '</span>';
           }},

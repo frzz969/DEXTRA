@@ -74,9 +74,10 @@ try {
 
 
 /* Token parity: nilai token di tokens.css (kanonik) harus sama dengan yang
-   dideklarasikan ulang di design-system.css, salinan web, dan dashboard.css
-   untuk nama token yang sama. Token ekstra khusus satu berkas hanya
-   dilaporkan (report-only), bukan gagal: dashboard memang superset. */
+   dideklarasikan ulang di design-system.css dan salinan web, serta dengan
+   salinan dashboard di apps/dashboard/assets/css/tokens.css (dashboard.css
+   tidak lagi mendeklarasikan token; tokens.css di-link sebelum dashboard.css).
+   Token ekstra khusus satu berkas hanya dilaporkan (report-only), bukan gagal. */
 function extractTokenBlock(rawCss, selector) {
   const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
   const start = css.indexOf(selector);
@@ -105,7 +106,7 @@ try {
   const parityTargets = [
     'packages/design-system/src/design-system.css',
     'apps/web/app/dextra-design-system.css',
-    'apps/dashboard/assets/css/dashboard.css'
+    'apps/dashboard/assets/css/tokens.css'
   ];
   for (const target of parityTargets) {
     const css = await readFile(resolve(root, target), 'utf8');

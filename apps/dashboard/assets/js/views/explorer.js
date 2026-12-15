@@ -353,7 +353,7 @@
     }
 
     shell.innerHTML =
-      '<div class="card u-mb-3" style="padding:12px">' +
+      '<div class="card u-mb-3 u-p-3">' +
         '<div class="row u-gap-2 flex-wrap">' +
           '<div class="fill" style="min-width:220px;position:relative">' +
             '<span class="material-symbols-outlined fs-18" style="position:absolute;left:10px;top:9px;color:var(--text-3)">search</span>' +
@@ -505,8 +505,7 @@
 
     /* Alasan entitas lain tidak ada di sini, ditulis di halaman. */
     var note = document.createElement('div');
-    note.className = 'tiny muted';
-    note.style.marginTop = '14px';
+    note.className = 'tiny muted u-mt-4';
     note.textContent = 'Approval dan Worker tidak dapat dicari di sini: server tidak punya tool baca berpaginasi untuk keduanya, dan menyaring snapshot dashboard lalu menyebutnya pencarian akan menyesatkan.';
     shell.appendChild(note);
   };
