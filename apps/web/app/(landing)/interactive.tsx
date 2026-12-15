@@ -5,7 +5,7 @@
  * .lp-reveal hanya ditambahkan setelah mount, lihat landing.css). */
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export function Reveal({
   children,
@@ -47,6 +47,70 @@ export function Reveal({
     >
       {children}
     </div>
+  );
+}
+
+
+export type NavGroupLink = { href: string; label: string };
+export type NavGroup = { label: string; links: NavGroupLink[] };
+
+/* Dropdown nav berbasis <details> native: perilaku buka/tutup dan keyboard
+ * Tab/Enter/Space tetap bawaan browser. Lapisan ini hanya menambah tutup
+ * lewat Escape (fokus kembali ke summary), klik di luar, dan satu grup
+ * terbuka pada satu waktu. */
+export function NavGroups({ groups, navLabel }: { groups: NavGroup[]; navLabel: string }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  const closeAll = useCallback((except?: HTMLDetailsElement) => {
+    navRef.current?.querySelectorAll<HTMLDetailsElement>("details.lp-navdd").forEach((d) => {
+      if (d !== except) d.open = false;
+    });
+  }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const open = nav.querySelector<HTMLDetailsElement>("details.lp-navdd[open]");
+      if (!open) return;
+      open.open = false;
+      open.querySelector<HTMLElement>("summary")?.focus();
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target;
+      nav.querySelectorAll<HTMLDetailsElement>("details.lp-navdd[open]").forEach((d) => {
+        if (target instanceof Node && !d.contains(target)) d.open = false;
+      });
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  return (
+    <nav className="lp-nav" aria-label={navLabel} ref={navRef}>
+      {groups.map((group) => (
+        <details
+          key={group.label}
+          className="lp-navdd"
+          onToggle={(e) => {
+            const d = e.currentTarget;
+            if (d.open) closeAll(d);
+          }}
+        >
+          <summary className="lp-navdd__btn">{group.label}</summary>
+          <div className="lp-navdd__menu">
+            {group.links.map((link) => (
+              <a key={link.href} href={link.href}>{link.label}</a>
+            ))}
+          </div>
+        </details>
+      ))}
+    </nav>
   );
 }
 
@@ -128,31 +192,57 @@ export type ShowcasePanel = {
   noImageNote?: string;
 };
 
-/* Pola sama dengan Workflow: tombol native + aria-pressed/current, satu panel
-   aktif lewat aria-live. Keyboard: Tab ke tombol, Enter/Space memilih. */
+/* Pola tabs APG dengan aktivasi otomatis: panah/Home/End memindahkan fokus
+ * sekaligus memilih tab aktif (roving tabindex). Beda dari Workflow di
+ * atas yang sengaja tetap tombol + aria-current. */
 export function ShowcaseTabs({ panels, labels }: { panels: ShowcasePanel[]; labels: { group: string; advantage: string } }) {
   const [active, setActive] = useState(0);
   const current = panels[active];
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const select = useCallback((i: number, focus: boolean) => {
+    const next = ((i % panels.length) + panels.length) % panels.length;
+    setActive(next);
+    if (focus) tabRefs.current[next]?.focus();
+  }, [panels.length]);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const last = panels.length - 1;
+    if (e.key === "ArrowRight") { e.preventDefault(); select(active + 1, true); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); select(active - 1, true); }
+    else if (e.key === "Home") { e.preventDefault(); select(0, true); }
+    else if (e.key === "End") { e.preventDefault(); select(last, true); }
+  };
 
   if (!current) return null;
 
+  const tabId = `showcase-tab-${uid}-${current.key}`;
+  const panelId = `showcase-panel-${uid}-${current.key}`;
+
   return (
     <div className="lp-show">
-      <div className="lp-show__rail" role="group" aria-label={labels.group}>
+      <div className="lp-show__rail" role="tablist" aria-label={labels.group}>
         {panels.map((p, i) => (
           <button
             key={p.key}
+            ref={(el) => { tabRefs.current[i] = el; }}
             type="button"
+            role="tab"
+            id={`showcase-tab-${uid}-${p.key}`}
+            aria-selected={i === active}
+            aria-controls={`showcase-panel-${uid}-${p.key}`}
+            tabIndex={i === active ? 0 : -1}
             className={`lp-show__btn ${i === active ? "lp-show__btn--on" : ""}`}
-            aria-current={i === active ? "step" : undefined}
             onClick={() => setActive(i)}
+            onKeyDown={onKeyDown}
           >
             <span>{p.title}</span>
           </button>
         ))}
       </div>
 
-      <div className="lp-show__panel" aria-live="polite">
+      <div className="lp-show__panel" role="tabpanel" id={panelId} aria-labelledby={tabId} tabIndex={0}>
         {current.image ? (
           <figure className="lp-shot lp-shot--panel">
             <img
