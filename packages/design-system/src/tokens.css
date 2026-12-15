@@ -1,0 +1,173 @@
+/* DEXTRA design tokens -- single source for token VALUES.
+   Canonical: packages/design-system/src/tokens.css
+   Consumed by: packages/design-system/src/design-system.css (same :root and
+   [data-theme="dark"] blocks, kept identical by scripts/verify-packages.mjs
+   token-parity check), apps/web via the synced dextra-design-system.css copy,
+   and apps/dashboard via a synced copy at assets/css/tokens.css.
+
+   DASHBOARD LINK ORDER: apps/dashboard/index.html must link tokens.css
+   BEFORE dashboard.css so dashboard-specific rules can override tokens.
+
+   Type scale: exact-step names only (--text-105 = 10.5px, --text-115 = 11.5px,
+   --text-125 = 12.5px, --text-135 = 13.5px; suffix = px with '.' removed).
+   Familiar aliases: --text-2xs (=105), --text-xs (=12), --text-sm (=125),
+   --text-base (=14). Adoption is gradual; existing literal font-size values
+   in components are intentionally not mass-replaced yet.
+*/
+
+:root {
+  /* brand */
+  --brand-700: #4a2fbe;
+  --brand-600: #5b3fd6;
+  --brand-500: #7357e8;
+  --brand-300: #b9a8f7;
+  --brand-100: #efebff;
+  --brand-050: #f6f3ff;
+
+  /* status */
+  --success-600: #17845e;
+  --success-100: #e4f6ee;
+  --warning-600: #a96a11;
+  --warning-100: #fdf2df;
+  --danger-600: #c33a4c;
+  --danger-100: #fdecee;
+  --info-600: #2f6fc0;
+  --info-100: #e8f1fc;
+
+  /* neutrals */
+  --page: #f5f5fa;
+  --surface: #ffffff;
+  --surface-2: #fafafd;
+  --surface-3: #f2f2f8;
+  --border: #e6e6ef;
+  --border-strong: #d6d6e4;
+  --text: #15152a;
+  --text-2: #45455c;
+  /* Kontras: nilai lama (#6f6f88 / #9a9ab0) gagal 4.5:1 untuk teks 10-10.5px
+     yang memakai --faint (.nav-group__label, .page-head__eyebrow, .table th,
+     .statstrip__label, .menu__label, .cp__foot). Diukur di atas --surface
+     (#ffffff): --faint lama 2.75:1 -> 5.18:1, --muted lama 4.88:1 -> 6.19:1. */
+  --muted: #5f5f78;
+  --faint: #6b6b82;
+
+  /* semantic aliases */
+  --bg: var(--page);
+  --card: var(--surface);
+  --ring: 0 0 0 3px rgba(115, 87, 232, .18);
+
+  /* elevation */
+  --shadow-xs: 0 1px 2px rgba(21, 21, 42, .05);
+  --shadow-sm: 0 1px 3px rgba(21, 21, 42, .06), 0 1px 2px rgba(21, 21, 42, .04);
+  --shadow-md: 0 6px 18px -6px rgba(21, 21, 42, .14), 0 2px 6px -2px rgba(21, 21, 42, .06);
+  --shadow-lg: 0 24px 48px -12px rgba(21, 21, 42, .22), 0 8px 16px -8px rgba(21, 21, 42, .10);
+
+  /* radius */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 9px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-full: 999px;
+
+  /* spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* type */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* type scale: exact-step names, values are existing font-size usages only.
+     --text-105 = 10.5px, --text-115 = 11.5px, --text-125 = 12.5px,
+     --text-135 = 13.5px; suffix = px value with '.' removed. Aliases below
+     point at exact steps so adoption can start from familiar names. */
+  --text-10: 10px;
+  --text-105: 10.5px;
+  --text-11: 11px;
+  --text-115: 11.5px;
+  --text-12: 12px;
+  --text-125: 12.5px;
+  --text-13: 13px;
+  --text-135: 13.5px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-24: 24px;
+  --text-28: 28px;
+  --text-2xs: var(--text-105);
+  --text-xs: var(--text-12);
+  --text-sm: var(--text-125);
+  --text-base: var(--text-14);
+
+  /* layout */
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 64px;
+  --tabsbar-h: 44px;
+  --content-max: 1440px;
+
+  /* z-index: satu skala untuk semua lapisan. Komponen memakai token ini,
+     bukan angka, supaya urutan lapisan bisa dibaca dari satu tempat. */
+  --z-base: 1;
+  --z-raise: 2;
+  --z-chart-tip: 5;
+  --z-tabsbar: 40;
+  --z-topbar: 50;
+  --z-scrim: 55;
+  --z-sidebar: 60;
+  /* disediakan untuk afordans mengambang milik aplikasi (FAB / panel),
+     di antara sidebar dan menu: lihat apps/web/app/globals.css */
+  --z-fab: 70;
+  --z-menu: 200;
+  --z-copilot: 250;
+  --z-overlay: 300;
+  --z-toast: 500;
+}
+
+[data-theme="dark"] {
+  --brand-700: #b7a2ff;
+  --brand-600: #a98dff;
+  --brand-500: #9d80ff;
+  --brand-300: #6d55c9;
+  --brand-100: #2a2347;
+  --brand-050: #201b38;
+
+  --success-600: #5fd3a6;
+  --success-100: #17372c;
+  --warning-600: #e8b463;
+  --warning-100: #3a2b15;
+  --danger-600: #f58c9b;
+  --danger-100: #3d1e24;
+  --info-600: #7fb2ec;
+  --info-100: #182b42;
+
+  --page: #0e0e16;
+  --surface: #16161f;
+  --surface-2: #1b1b26;
+  --surface-3: #212130;
+  --border: #282838;
+  --border-strong: #38384c;
+  --text: #ececf6;
+  --text-2: #b9b9cc;
+  /* Kontras di tema gelap: #8f8fa8 / #6f6f8a gagal 4.5:1 di atas --surface
+     (#16161f). Diukur: --faint lama 3.69:1 -> 6.70:1, --muted lama 5.70:1 -> 7.44:1. */
+  --muted: #a5a5bb;
+  --faint: #9c9cb4;
+
+  --ring: 0 0 0 3px rgba(157, 128, 255, .28);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .55);
+  --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, .7);
+  --shadow-lg: 0 28px 56px -16px rgba(0, 0, 0, .8);
+}

@@ -68,8 +68,8 @@
    - Bayangan: namespace --shadow-* bertabrakan nama dengan token DEXTRA
      (--shadow-xs/sm/lg), sehingga memetakannya akan menjadi referensi
      melingkar. Skala bawaan Tailwind dihapus dan token diekspos dengan
-     prefiks ds-: shadow-ds-xs, shadow-ds-sm, shadow-ds-lg. (--shadow-md
-     tidak ada - token itu dihapus dari design system karena tidak dipakai.)
+     prefiks ds-: shadow-ds-xs, shadow-ds-sm, shadow-ds-md, shadow-ds-lg.
+     (--shadow-md kini token kanonik di tokens.css/design-system.css.)
    - Font: font-sans dan font-mono sudah namespace Tailwind dan resolve ke
      stack design system (aturan :root design system tanpa layer menang atas
      nilai bawaan Tailwind yang ber-layer). --font-display tidak bisa
@@ -119,6 +119,7 @@
   --shadow-*: initial;
   --shadow-ds-xs: var(--shadow-xs);
   --shadow-ds-sm: var(--shadow-sm);
+  --shadow-ds-md: var(--shadow-md);
   --shadow-ds-lg: var(--shadow-lg);
 }
 

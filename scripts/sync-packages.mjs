@@ -18,6 +18,13 @@ export const COPIES = [
   {
     from: 'packages/design-system/src/design-system.css',
     to: 'apps/web/app/dextra-design-system.css'
+  },
+  // tokens.css untuk dashboard statis: server-nya hanya melayani
+  // apps/dashboard, jadi token kanonik harus disalin masuk ke sana dan
+  // di-link SEBELUM dashboard.css (lihat apps/dashboard/index.html).
+  {
+    from: 'packages/design-system/src/tokens.css',
+    to: 'apps/dashboard/assets/css/tokens.css'
   }
 ];
 
