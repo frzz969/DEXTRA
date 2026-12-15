@@ -94,6 +94,27 @@ class Approval(Base, IdMixin, TimestampMixin):
     mandate_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
 
+class ApprovalChallenge(Base, IdMixin, TimestampMixin):
+    """Kode sekali pakai yang diterbitkan server untuk satu keputusan approval.
+
+    Hanya hash SHA-256 dari kode 6 digit yang disimpan; kode plaintext hanya
+    dikembalikan sekali saat pembuatan. Terikat ke (tenant, plan, plan_hash
+    server, approver) dan habis dipakai pada konsumsi pertama.
+    """
+
+    __tablename__ = "approval_challenges"
+
+    tenant_id: Mapped[str] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    plan_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    plan_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    approver_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Mandate(Base, IdMixin, TimestampMixin):
     __tablename__ = "mandates"
 

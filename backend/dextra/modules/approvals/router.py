@@ -17,7 +17,7 @@ from ...core.authz import require_tenant, scope_to_tenant
 from ...core.security import CallerContext, get_caller, require_capability
 from ...database.session import get_db
 from ...governance import approval as approval_service
-from ...governance.approval import PolicyDenied
+from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
 from ...models.governance import Approval
 from ...models.office import OfficePlanRequest
@@ -37,6 +37,18 @@ class ApprovalRequest(BaseModel):
     decision: str = Field(pattern="^(approved|rejected|revision)$")
     reason: str = ""
     ttl_minutes: int = 30
+    # Optional during phased rollout: absent preserves the legacy web UI path;
+    # clients enforcing challenges send "<challenge_id>.<code>" (apc_<id>.<6 digits>).
+    approval_token: str = ""
+
+
+class ChallengeRequest(BaseModel):
+    plan_id: str
+
+
+def _server_plan_hash(plan_row) -> str:
+    actions = json.loads(plan_row.actions_json or "[]")
+    return hashlib.sha256(json.dumps(actions, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest(), actions
 
 
 @router.get("/approvals")
@@ -60,6 +72,36 @@ def list_approvals(
         ],
         "note": "approver_id adalah principal terverifikasi dari sesi/token pemanggil.",
     }
+
+
+@router.post("/approvals/challenges", status_code=201)
+def create_challenge(
+    payload: ChallengeRequest,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("approve")),
+) -> dict:
+    tenant_id = require_tenant(caller)
+    approver_id = caller.principal_id or ""
+    plan_row = db.scalar(
+        select(OfficePlanRequest).where(
+            OfficePlanRequest.tenant_id == tenant_id,
+            OfficePlanRequest.plan_id == payload.plan_id,
+        )
+    )
+    if plan_row is None:
+        raise HTTPException(status_code=404, detail="Rencana tidak ditemukan.")
+    server_hash, _actions = _server_plan_hash(plan_row)
+    try:
+        # Plaintext code leaves the server once, in this response; only its hash is stored.
+        row, code = approval_service.create_approval_challenge(
+            db, tenant_id=tenant_id, plan_id=plan_row.plan_id, plan_hash=server_hash,
+            approver_id=approver_id, actor=approver_id, scope=caller.scope,
+        )
+    except MandateError as exc:
+        db.commit()  # denied audit must survive; no mandate is issued on this path
+        raise HTTPException(status_code=403, detail={"code": exc.code, "message": exc.message}) from exc
+    db.commit()
+    return {"challenge_id": row.id, "code": code, "expires_at": row.expires_at.isoformat()}
 
 
 @router.post("/approvals", status_code=201)
@@ -86,7 +128,21 @@ def decide(
     if (stored.get("params") or {}) != payload.params:
         raise HTTPException(status_code=409, detail={"code": "PARAMS_MISMATCH", "message": "params mismatch"})
     # plan_hash klien diabaikan; hash dihitung server dari actions tersimpan.
-    server_hash = hashlib.sha256(json.dumps(actions, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+    server_hash, _actions = _server_plan_hash(plan_row)
+    if payload.approval_token:
+        try:
+            approval_service.consume_approval_challenge(
+                db, approval_token=payload.approval_token, tenant_id=tenant_id,
+                plan_id=plan_row.plan_id, plan_hash=server_hash,
+                approver_id=caller.principal_id or "",
+                actor=caller.principal_id or "", scope=caller.scope,
+            )
+        except ApprovalChallengeError as exc:
+            db.commit()  # denied audit must survive; no mandate is issued on this path
+            status = 409 if exc.code in ("APPROVAL_CHALLENGE_EXPIRED", "APPROVAL_CHALLENGE_CONSUMED") else 403
+            raise HTTPException(status_code=status, detail={"code": exc.code, "message": exc.message}) from exc
+        # Commit consumption before mandate issuance: a later failure must not un-burn a used challenge.
+        db.commit()
     request = approval_service.DecisionRequest(
         plan_id=plan_row.plan_id,
         action_id=stored["action_id"],

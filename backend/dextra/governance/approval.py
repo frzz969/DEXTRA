@@ -7,15 +7,18 @@ tercatat adalah persetujuan yang tidak bisa dipertanggungjawabkan.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
+import re
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..database.base import new_id
-from ..models.governance import Approval, Mandate, PolicyEvaluation
+from ..models.governance import Approval, ApprovalChallenge, Mandate, PolicyEvaluation
 from ..models.office import OfficePlanRequest
 from ..repositories import audit as audit_repo
 from . import mandate as mandate_service
@@ -126,18 +129,121 @@ def _record_policy_evaluation(db, *, request, plan, unknowns):
     return row
 
 
-def _reject_self_approval(db, request) -> None:
-    if not request.approver_id:
+def _reject_self_approval(db, *, plan_id: str, tenant_id: str | None, approver_id: str) -> None:
+    if not approver_id:
         return
-    stmt = select(OfficePlanRequest).where(OfficePlanRequest.plan_id == request.plan_id)
-    if request.tenant_id:
-        stmt = stmt.where(OfficePlanRequest.tenant_id == request.tenant_id)
+    stmt = select(OfficePlanRequest).where(OfficePlanRequest.plan_id == plan_id)
+    if tenant_id:
+        stmt = stmt.where(OfficePlanRequest.tenant_id == tenant_id)
     row = db.scalar(stmt)
     if row is None:
         return
     creator = row.created_by_user_id or row.created_by_service_account_id
-    if creator and creator == request.approver_id:
+    if creator and creator == approver_id:
         raise MandateError("SELF_APPROVAL_DENIED", "Pembuat rencana tidak boleh menyetujui rencananya sendiri.")
+
+
+APPROVAL_CHALLENGE_TTL = timedelta(minutes=10)
+_TOKEN_RE = re.compile(r"^(apc_[A-Za-z0-9]+)\.([0-9]{6})$")
+
+
+class ApprovalChallengeError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def _audit_challenge_denied(db, *, code, actor, scope, tenant_id, plan_id, challenge_id="") -> None:
+    audit_repo.append_event(
+        db, event_type="approval_challenge_denied", actor=actor, scope=scope,
+        action="approval_challenge", resource=plan_id, decision="deny",
+        plan_id=plan_id, tenant_id=tenant_id,
+        detail={"code": code, "challenge_id": challenge_id},
+    )
+
+
+def create_approval_challenge(
+    db: Session, *, tenant_id: str, plan_id: str, plan_hash: str,
+    approver_id: str, actor: str, scope: str = "ops",
+) -> tuple[ApprovalChallenge, str]:
+    if not approver_id:
+        raise MandateError("APPROVER_REQUIRED", "Approver wajib teridentifikasi untuk membuat challenge.")
+    try:
+        _reject_self_approval(db, plan_id=plan_id, tenant_id=tenant_id, approver_id=approver_id)
+    except MandateError as exc:
+        _audit_challenge_denied(
+            db, code=exc.code, actor=actor, scope=scope, tenant_id=tenant_id, plan_id=plan_id,
+        )
+        raise
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    now = datetime.now(timezone.utc)
+    row = ApprovalChallenge(
+        id=new_id("apc"), tenant_id=tenant_id, plan_id=plan_id, plan_hash=plan_hash,
+        approver_id=approver_id, code_hash=hashlib.sha256(code.encode()).hexdigest(),
+        expires_at=now + APPROVAL_CHALLENGE_TTL,
+    )
+    db.add(row)
+    db.flush()
+    audit_repo.append_event(
+        db, event_type="approval_challenge_created", actor=actor, scope=scope,
+        action="approval_challenge", resource=plan_id, decision="allow",
+        plan_id=plan_id, tenant_id=tenant_id, detail={"challenge_id": row.id},
+    )
+    return row, code
+
+
+def consume_approval_challenge(
+    db: Session, *, approval_token: str, tenant_id: str, plan_id: str, plan_hash: str,
+    approver_id: str, actor: str, scope: str = "ops",
+) -> ApprovalChallenge:
+    """Validate and consume the challenge once, under a conditional UPDATE so a racing replay loses."""
+
+    def fail(code: str, message: str, challenge_id: str = "") -> None:
+        _audit_challenge_denied(
+            db, code=code, actor=actor, scope=scope, tenant_id=tenant_id,
+            plan_id=plan_id, challenge_id=challenge_id,
+        )
+        raise ApprovalChallengeError(code, message)
+
+    match = _TOKEN_RE.match((approval_token or "").strip())
+    if match is None:
+        fail("APPROVAL_CHALLENGE_MISSING", "Approval token must be a server-issued challenge (apc_<id>.<6 digits>).")
+    challenge_id, code = match.groups()
+    row = db.scalar(select(ApprovalChallenge).where(ApprovalChallenge.id == challenge_id))
+    if row is None:
+        fail("APPROVAL_CHALLENGE_MISSING", "Approval challenge was not issued by this server or no longer exists.", challenge_id)
+    if row.consumed_at is not None:
+        fail("APPROVAL_CHALLENGE_CONSUMED", "Approval challenge has already been used.", challenge_id)
+    now = datetime.now(timezone.utc)
+    expires = row.expires_at
+    if expires.tzinfo is None:  # SQLite returns naive datetimes.
+        expires = expires.replace(tzinfo=timezone.utc)
+    if expires <= now:
+        fail("APPROVAL_CHALLENGE_EXPIRED", "Approval challenge has expired; request a new one.", challenge_id)
+    if (
+        row.tenant_id != tenant_id or row.plan_id != plan_id
+        or row.plan_hash != plan_hash or row.approver_id != approver_id
+    ):
+        fail("APPROVAL_CHALLENGE_MISMATCH", "Approval challenge is bound to a different plan, plan hash, or approver.", challenge_id)
+    if not hmac.compare_digest(row.code_hash, hashlib.sha256(code.encode()).hexdigest()):
+        fail("APPROVAL_CHALLENGE_MISMATCH", "Approval code does not match the issued challenge.", challenge_id)
+
+    result = db.execute(
+        update(ApprovalChallenge)
+        .where(ApprovalChallenge.id == challenge_id, ApprovalChallenge.consumed_at.is_(None))
+        .values(consumed_at=now)
+    )
+    if result.rowcount != 1:
+        fail("APPROVAL_CHALLENGE_CONSUMED", "Approval challenge has already been used.", challenge_id)
+    row.consumed_at = now
+    db.flush()
+    audit_repo.append_event(
+        db, event_type="approval_challenge_consumed", actor=actor, scope=scope,
+        action="approval_challenge", resource=plan_id, decision="allow",
+        plan_id=plan_id, tenant_id=tenant_id, detail={"challenge_id": challenge_id},
+    )
+    return row
 
 
 def record_decision(
@@ -149,7 +255,7 @@ def record_decision(
 ) -> tuple[Approval, Mandate | None]:
     if not request.tenant_id:
         raise MandateError("TENANT_REQUIRED", "Tenant wajib diisi untuk approval.")
-    _reject_self_approval(db, request)
+    _reject_self_approval(db, plan_id=request.plan_id, tenant_id=request.tenant_id, approver_id=request.approver_id)
     if request.decision == "approved":
         plan, unknowns = plan_input_for_action(request.action_type, request.params, request.findings)
         policy_row = _record_policy_evaluation(db, request=request, plan=plan, unknowns=unknowns)
