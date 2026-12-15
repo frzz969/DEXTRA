@@ -21,6 +21,7 @@ export default function NavItem({
     <Link
       className={`nav-item${active ? " is-active" : ""}`}
       href={href}
+      aria-label={label}
       {...(active ? { "aria-current": "page" as const } : {})}
     >
       <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>

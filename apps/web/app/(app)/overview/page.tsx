@@ -17,54 +17,6 @@ import { mcpHealth } from "@/lib/mcp";
 
 export const dynamic = "force-dynamic";
 
-/* ---------- sparkline 7 hari (dari /analytics/daily) ---------- */
-
-function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
-  const w = 120;
-  const h = 30;
-  const max = Math.max(1, ...values);
-  const step = values.length > 1 ? w / (values.length - 1) : 0;
-  const points = values
-    .map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`)
-    .join(" ");
-  return (
-    <svg className="kpi__spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  icon,
-  tone,
-  foot,
-  spark,
-}: {
-  label: string;
-  value: number;
-  icon: string;
-  tone: string;
-  foot: string;
-  spark: { values: number[]; color: string; label: string };
-}) {
-  return (
-    <div className={`card kpi ${tone}`} role="group" aria-label={`${label}: ${value}`}>
-      <div className="kpi__top">
-        <span className="kpi__label">{label}</span>
-        <span className="kpi__icon" aria-hidden="true"><span className="material-symbols-outlined">{icon}</span></span>
-      </div>
-      <div className="kpi__value">{value}</div>
-      <div className="kpi__foot">
-        <span className="material-symbols-outlined" aria-hidden="true">{icon === "pending_actions" ? "person" : icon === "block" ? "policy" : icon === "task_alt" ? "verified_user" : "schedule"}</span>
-        <span>{foot}</span>
-      </div>
-      <Sparkline values={spark.values} color={spark.color} label={spark.label} />
-    </div>
-  );
-}
-
 /* ---------- chart aktivitas 7 hari ---------- */
 
 function ActivityChart({ daily }: { daily: AnalyticsDay[] }) {
@@ -95,12 +47,10 @@ function ActivityChart({ daily }: { daily: AnalyticsDay[] }) {
     <div className="card">
       <div className="card__head">
         <div>
-          <h2>Aktivitas eksekusi &amp; keputusan</h2>
-          <p>Tujuh hari terakhir, dihitung dari eksekusi nyata</p>
+          <h2>Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2>
+          <p>Dihitung dari eksekusi nyata lewat /analytics/daily</p>
         </div>
         <span className="spacer" />
-        <span className="badge badge--outline">
-          <span className="material-symbols-outlined" style={{ fontSize: 13 }} aria-hidden="true">receipt_long</span>
           Sumber: /analytics/daily
         </span>
       </div>
@@ -161,45 +111,6 @@ function ActivityChart({ daily }: { daily: AnalyticsDay[] }) {
 
 /* ---------- kartu antrean / tata kelola / workforce ---------- */
 
-function QueueCard({ pending, ok, error }: { pending: { id: string; plan_id: string }[]; ok: boolean; error?: string }) {
-  return (
-    <div className="card">
-      <div className="card__head">
-        <div>
-          <h2>Antrean persetujuan</h2>
-          <p>{ok ? `${pending.length} menunggu keputusan manusia` : "Sumber antrean tidak merespons"}</p>
-        </div>
-        <span className="spacer" />
-        {ok && <span className="badge badge--warning">{pending.length}</span>}
-      </div>
-      {!ok ? (
-        <div className="card__body"><UnavailableBanner title="Antrean persetujuan" error={error ?? "Endpoint approval tidak tersedia."} /></div>
-      ) : pending.length === 0 ? (
-        <div className="empty">
-          <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">done_all</span></div>
-          <h3>Antrean bersih</h3>
-          <p>Tidak ada work package yang menunggu keputusan Anda.</p>
-        </div>
-      ) : (
-        <div className="card__body card__body--flush">
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {pending.slice(0, 4).map((a) => (
-              <li key={a.id} style={{ padding: "9px 20px", borderBottom: "1px solid var(--border)" }}>
-                <span className="mono">{a.plan_id}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="card__foot">
-        <Link className="btn btn--primary btn--sm btn--block" href="/approvals">
-          <span className="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>Buka approval inbox
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 function GovernanceCard({
   mandatesActive,
   mandatesOk,
@@ -214,7 +125,7 @@ function GovernanceCard({
   policiesActive: number;
   policiesTotal: number;
   policiesOk: boolean;
-  blocked7: number;
+  blocked7: number | null;
   mcpUp: boolean;
 }) {
   const row = (icon: string, color: string, title: string, sub: string, right: React.ReactNode) => (
@@ -235,18 +146,14 @@ function GovernanceCard({
       <div className="card__body">
         <div className="stack" style={{ gap: 14 }}>
           {row("verified_user", "var(--success-600)", "Mandat aktif", "Terikat plan_hash, satu kali pakai",
-            <span className="strong">{mandatesOk ? mandatesActive : "—"}</span>)}
+            <span className="strong">{mandatesOk ? mandatesActive : "Belum tersedia"}</span>)}
           {row("policy", "var(--brand-600)", "Kebijakan aktif", policiesOk ? `${policiesTotal - policiesActive} nonaktif dalam uji coba` : "Sumber kebijakan tidak merespons",
-            <span className="strong">{policiesOk ? `${policiesActive}/${policiesTotal}` : "—"}</span>)}
+            <span className="strong">{policiesOk ? `${policiesActive}/${policiesTotal}` : "Belum tersedia"}</span>)}
           {row("dns", mcpUp ? "var(--success-600)" : "var(--warning-600)", "Gateway MCP :8765", mcpUp ? "Terhubung ke server MCP lokal" : "Tidak merespons",
             <span className={`badge ${mcpUp ? "badge--success" : "badge--warning"}`}>{mcpUp ? "Live" : "Offline"}</span>)}
           <div className="divider" style={{ margin: "2px 0" }} />
-          {row("report", "var(--danger-600)", "Diblokir", "Eksekusi diblokir 7 hari terakhir",
-            <span className="strong">{blocked7}</span>)}
-        </div>
-        <div className="banner banner--info" style={{ marginTop: 14 }}>
-          <span className="material-symbols-outlined" aria-hidden="true">shield_lock</span>
-          <div>Local-only service exposure · scoped execution authorization</div>
+          {row("report", "var(--danger-600)", "Diblokir", blocked7 === null ? "Sumber analitik tidak merespons" : "Eksekusi diblokir 7 hari terakhir",
+            <span className="strong">{blocked7 ?? "Belum tersedia"}</span>)}
         </div>
       </div>
     </div>
@@ -270,7 +177,7 @@ function WorkforceCard({ agents, ok, error }: { agents: { id: string; display_na
         {!ok ? (
           <UnavailableBanner title="Workforce" error={error ?? "Endpoint agen tidak tersedia."} />
         ) : agents.length === 0 ? (
-          <p className="small muted">Belum ada agen terdaftar.</p>
+          <p className="small muted">Belum ada agen terdaftar. Daftarkan agen dari halaman <Link href="/agents">Workforce</Link>.</p>
         ) : (
           <div>
             {agents.map((a) => (
@@ -308,19 +215,8 @@ export default async function OverviewPage() {
     mcpHealth(),
   ]);
 
-  const days: AnalyticsDay[] = daily.ok
-    ? daily.data.items
-    : Array.from({ length: 7 }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (6 - i));
-        const iso = d.toISOString().slice(0, 10);
-        return { date: iso, total: 0, succeeded: 0, failed: 0, blocked: 0, pending: 0, running: 0, skipped: 0 };
-      });
-  const execSeries = days.map((d) => d.total);
-  const pendingSeries = days.map((d) => d.pending);
-  const blockedSeries = days.map((d) => d.blocked);
-  const exec7 = execSeries.reduce((a, b) => a + b, 0);
-  const blocked7 = blockedSeries.reduce((a, b) => a + b, 0);
+  const days: AnalyticsDay[] = daily.ok ? daily.data.items : [];
+  const blocked7 = daily.ok ? days.reduce((a, d) => a + d.blocked, 0) : null;
 
   const kpi = overview.ok ? overview.data.kpi : null;
   const awaiting = kpi?.pending_approvals ?? 0;
@@ -358,7 +254,7 @@ export default async function OverviewPage() {
             {greeting}{firstName ? `, ${firstName}` : ""}.{" "}
             {overview.ok
               ? awaiting
-                ? <><b>{awaiting} work package menunggu keputusan Anda</b> dan {blocked7} diblokir 7 hari terakhir.</>
+                ? <><b>{awaiting} work package menunggu keputusan Anda</b>{blocked7 !== null ? <> dan {blocked7} diblokir 7 hari terakhir.</> : "."}</>
                 : "Tidak ada keputusan yang menunggu."
               : "Ringkasan operasional belum dapat dimuat."}
           </p>
@@ -387,29 +283,75 @@ export default async function OverviewPage() {
               <span>Belum dapat dihitung: {overview.data.unavailable.join(", ")}. Metrik ini tidak ditampilkan sebagai angka karena datanya belum ada.</span>
             </div>
           )}
-          <section className="grid grid--4" aria-label="Indikator operasional" style={{ marginBottom: "var(--s-5)" }}>
-            <KpiCard label="Work package aktif" value={kpi?.open_work_packages ?? 0} icon="layers" tone="kpi--accent"
-              foot={`${awaiting} masih dalam proses`} spark={{ values: execSeries, color: "var(--brand-500)", label: "Tren eksekusi 7 hari" }} />
-            <KpiCard label="Menunggu persetujuan" value={awaiting} icon="pending_actions" tone="kpi--warn"
-              foot="Butuh keputusan manusia" spark={{ values: pendingSeries, color: "var(--warning-600)", label: "Tren eksekusi menunggu 7 hari" }} />
-            <KpiCard label="Diblokir kebijakan" value={blocked7} icon="block" tone="kpi--danger"
-              foot="Eksekusi diblokir 7 hari terakhir" spark={{ values: blockedSeries, color: "var(--danger-600)", label: "Tren eksekusi diblokir 7 hari" }} />
-            <KpiCard label="Dieksekusi 7 hari" value={exec7} icon="task_alt" tone="kpi--success"
-              foot="Seluruhnya dengan mandat" spark={{ values: execSeries, color: "var(--success-600)", label: "Tren eksekusi 7 hari" }} />
-          </section>
         </>
       )}
 
-      {!daily.ok && (
-        <div className="banner banner--warning" style={{ marginBottom: "var(--s-4)" }}>
-          <span className="material-symbols-outlined" aria-hidden="true">cloud_off</span>
-          <span>Chart 7 hari memakai data kosong karena <code className="mono">/analytics/daily</code> tidak merespons: {daily.error}</span>
+      {/* Satu keputusan pada layar ini: persetujuan yang menunggu manusia.
+          Angka ringkasan di header berasal dari endpoint yang sama. */}
+      <section className="card" aria-label="Menunggu keputusan Anda" style={{ marginBottom: "var(--s-4)" }}>
+        <div className="card__head">
+          <div>
+            <h2>Keputusan yang menunggu Anda</h2>
+            <p>{approvals.ok ? `${pendingApprovals.length} work package menunggu keputusan manusia` : "Sumber antrean persetujuan tidak merespons"}</p>
+          </div>
+          <span className="spacer" />
+          {approvals.ok && pendingApprovals.length > 0 && <span className="badge badge--warning">{pendingApprovals.length}</span>}
         </div>
-      )}
+        {!approvals.ok ? (
+          <div className="card__body">
+            <UnavailableBanner title="Antrean persetujuan" error={approvals.error} />
+            <p className="small muted" style={{ marginTop: 10 }}>Periksa koneksi ke server, lalu muat ulang halaman ini. Keputusan tidak dapat dibuka sebelum antrean terbaca.</p>
+          </div>
+        ) : pendingApprovals.length === 0 ? (
+          <div className="card__body">
+            <div className="empty">
+              <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">done_all</span></div>
+              <h3>Tidak ada keputusan yang menunggu</h3>
+              <p>Work package muncul di sini setelah diajukan untuk persetujuan. Buat permintaan baru untuk mulai.</p>
+              <Link className="btn btn--primary btn--sm" href="/assistant" style={{ marginTop: 12 }}>Buat permintaan</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="card__body card__body--flush">
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {pendingApprovals.slice(0, 5).map((a) => (
+                <li key={a.id} style={{ padding: "10px 20px", borderBottom: "1px solid var(--border)" }}>
+                  <Link href="/approvals" className="cell-title mono">{a.plan_id}</Link>
+                  <span className="tiny muted"> · menunggu keputusan Anda</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="card__foot">
+          <Link className="btn btn--primary btn--sm btn--block" href="/approvals">
+            <span className="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>Buka approval inbox
+          </Link>
+        </div>
+      </section>
 
       <div className="grid grid--sidebar">
         <div className="stack">
-          <ActivityChart daily={days} />
+          {daily.ok && days.length > 0 ? (
+            <ActivityChart daily={days} />
+          ) : (
+            <div className="card">
+              <div className="card__head"><div><h2>Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2><p>Dihitung dari eksekusi nyata lewat /analytics/daily</p></div></div>
+              <div className="card__body">
+                {daily.ok ? (
+                  <>
+                    <p className="small muted">Belum ada eksekusi tercatat dalam 7 hari terakhir, jadi grafik tidak digambar. Eksekusi pertama akan muncul di sini otomatis.</p>
+                    <Link className="btn btn--secondary btn--sm" href="/executions" style={{ marginTop: 12 }}>Lihat riwayat eksekusi</Link>
+                  </>
+                ) : (
+                  <>
+                    <UnavailableBanner title="Aktivitas 7 hari" error={daily.error} />
+                    <p className="small muted" style={{ marginTop: 10 }}>Endpoint /analytics/daily tidak merespons, jadi angka 7 hari tidak ditampilkan. Periksa server, lalu <Link href="/overview">muat ulang halaman ini</Link>.</p>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="card">
             <div className="card__head">
@@ -427,7 +369,8 @@ export default async function OverviewPage() {
                 <div className="empty">
                   <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">inventory_2</span></div>
                   <h3>Belum ada work package</h3>
-                  <p>Belum ada work package yang tercatat di workspace ini.</p>
+                  <p>Belum ada work package yang tercatat di workspace ini. Buat permintaan pertama lewat AI Assistant.</p>
+                  <Link className="btn btn--secondary btn--sm" href="/assistant" style={{ marginTop: 12 }}>Buat permintaan</Link>
                 </div>
               ) : (
                 <div className="table-wrap">
@@ -464,7 +407,7 @@ export default async function OverviewPage() {
                 {!audit.ok ? (
                   <UnavailableBanner title="Audit" error={audit.error} />
                 ) : audit.data.items.length === 0 ? (
-                  <p className="small muted">Belum ada event audit.</p>
+                  <p className="small muted">Belum ada event audit tercatat. Event pertama muncul setelah ada paket kerja atau eksekusi di workspace ini. <Link href="/audit">Buka Jejak Audit</Link></p>
                 ) : (
                   audit.data.items.map((e) => (
                     <div key={e.id} className="row" style={{ alignItems: "flex-start", gap: 9, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
@@ -473,7 +416,7 @@ export default async function OverviewPage() {
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="tiny strong">{e.event_type.replace(/_/g, " ")}</div>
-                        <div className="tiny muted truncate">{e.actor ?? "—"} · {e.action ?? "—"}</div>
+                        <div className="tiny muted truncate">{e.actor ?? "Tanpa aktor tercatat"} · {e.action ?? "Tanpa aksi tercatat"}</div>
                       </div>
                       <span className="tiny faint nowrap">{fmtDateTime(e.at)}</span>
                     </div>
@@ -521,7 +464,6 @@ export default async function OverviewPage() {
         </div>
 
         <div className="stack">
-          <QueueCard pending={pendingApprovals} ok={approvals.ok} error={approvals.ok ? undefined : approvals.error} />
           <GovernanceCard
             mandatesActive={kpi?.active_mandates ?? 0}
             mandatesOk={overview.ok}

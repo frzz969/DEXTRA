@@ -1,5 +1,5 @@
 /* 
-   DEXTRA Console — design system
+   DEXTRA Console: design system
    Layer 1 visual foundation: Adminator-style enterprise shell (sidebar /
    topbar / cards / tables / tokens). Layer 3 identity: DEXTRA violet,
    Plus Jakarta Sans + Inter, calm governance surfaces.
@@ -237,7 +237,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--s-5) 0; }
   font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--faint);
 }
 .nav-item {
-  display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px;
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px;
   border-radius: var(--r-md); color: var(--text-2); font-size: 13px; font-weight: 500;
   position: relative; transition: background .13s, color .13s; width: 100%; text-align: left;
 }
@@ -246,7 +246,13 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--s-5) 0; }
 .nav-item__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-item:hover { background: var(--surface-3); color: var(--text); }
 .nav-item:hover .material-symbols-outlined { color: var(--text-2); }
-.nav-item.is-active { background: var(--brand-100); color: var(--brand-700); font-weight: 600; }
+.nav-item.is-active { background: var(--brand-100); color: var(--brand-700); font-weight: 700; }
+/* Penanda halaman aktif berbentuk, bukan warna saja: tetap terbaca saat
+   rail diciutkan menjadi ikon dan untuk pengguna yang tidak membedakan warna. */
+.nav-item.is-active::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 0 2px 2px 0; background: var(--brand-600);
+}
 .nav-item.is-active .material-symbols-outlined { color: var(--brand-600); font-variation-settings: 'FILL' 1, 'wght' 500; }
 .nav-item.is-disabled { opacity: .5; cursor: not-allowed; }
 .nav-item.is-disabled:hover { background: transparent; }
@@ -261,10 +267,16 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--s-5) 0; }
 .sidebar__foot { flex: 0 0 auto; border-top: 1px solid var(--border); padding: var(--s-3); }
 .sidebar__foot .user-chip { width: 100%; }
 .sidebar-toggle {
-  position: absolute; right: -11px; top: 76px; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-  display: grid; place-items: center; box-shadow: var(--shadow-xs); z-index: var(--z-raise);
+  position: absolute; right: -22px; top: 65px; width: 44px; height: 44px; border-radius: 50%;
+  background: transparent; border: 0; color: var(--muted);
+  display: grid; place-items: center; z-index: var(--z-raise);
 }
+/* Lingkaran visual 22px di dalam area sentuh 44px. */
+.sidebar-toggle::before {
+  content: ""; position: absolute; inset: 11px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs);
+}
+.sidebar-toggle .material-symbols-outlined { position: relative; }
 .sidebar-toggle:hover { color: var(--brand-600); border-color: var(--brand-300); }
 .sidebar-toggle .material-symbols-outlined { font-size: 15px; }
 
@@ -957,7 +969,7 @@ body.is-bare .page { max-width: none; }
   font-size: 12.5px; line-height: 1.6; color: var(--text-2); overflow-wrap: anywhere;
 }
 
-/* user bubble — declared after the default so it wins the cascade */
+/* user bubble: declared after the default so it wins the cascade */
 .msg--user .msg__bubble,
 .msg--user > div > .msg__bubble {
   background: var(--brand-600); color: #fff; border-color: transparent;
@@ -1017,7 +1029,7 @@ body.is-bare .page { max-width: none; }
   body.is-collapsed .nav-item { justify-content: flex-start; padding: 0 10px; }
   body.is-collapsed .sidebar__brand { justify-content: flex-start; padding: 0 var(--s-4); }
   .sidebar-toggle { display: none; }
-  .menu-btn { display: grid; }
+  .menu-btn { display: grid; width: 44px; height: 44px; flex: 0 0 44px; }
   .mobile-scrim { position: fixed; inset: 0; background: rgba(14,14,24,.45); z-index: var(--z-scrim); animation: fade .15s; }
   .search-trigger { min-width: 0; width: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   .search-trigger span.label, .search-trigger kbd { display: none; }

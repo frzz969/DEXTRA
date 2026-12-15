@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import UserMenu from "@/components/UserMenu";
 import NotificationBellClient from "@/components/NotificationBellClient";
@@ -15,7 +15,7 @@ function applyTheme(dark: boolean) {
   try {
     localStorage.setItem(STORAGE_KEY, dark ? "dark" : "light");
   } catch {
-    /* penyimpanan tidak tersedia — tema tetap berlaku sesi ini */
+    /* penyimpanan tidak tersedia: tema tetap berlaku sesi ini */
   }
 }
 
@@ -92,27 +92,48 @@ export default function Topbar({
       return next;
     });
   };
+  /* Navigasi seluler: drawer ditutup dengan Escape, klik scrim, dan
+   * perubahan rute. Fokus kembali ke pemicu saat ditutup manual, dan pindah
+   * ke item navigasi pertama saat dibuka, supaya pengguna keyboard tidak
+   * kehilangan posisi. */
+  const [navOpen, setNavOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const closeNav = useCallback((returnFocus: boolean) => {
+    setNavOpen(false);
+    document.body.classList.remove("is-mobile-open");
+    if (returnFocus) menuBtnRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return;
+    document.body.classList.add("is-mobile-open");
+    const first = document.querySelector<HTMLElement>("#app-sidebar .nav-item");
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeNav(true); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navOpen, closeNav]);
+  useEffect(() => { closeNav(false); }, [pathname, closeNav]);
   return (
     <header className="topbar" role="banner">
       <div className="topbar__left">
         <button
+          ref={menuBtnRef}
           type="button"
           className="icon-btn menu-btn"
           aria-label={t("Buka navigasi")}
-          onClick={() => {
-            document.body.classList.add("is-mobile-open");
-            document.querySelector(".mobile-scrim")?.remove();
-            const s = document.createElement("div");
-            s.className = "mobile-scrim";
-            s.addEventListener("click", () => {
-              document.body.classList.remove("is-mobile-open");
-              s.remove();
-            });
-            document.body.appendChild(s);
-          }}
+          aria-expanded={navOpen}
+          aria-controls="app-sidebar"
+          onClick={() => (navOpen ? closeNav(true) : setNavOpen(true))}
         >
           <span className="material-symbols-outlined" aria-hidden="true">menu</span>
         </button>
+        {navOpen && (
+          <div
+            className="mobile-scrim"
+            role="presentation"
+            onClick={() => closeNav(true)}
+          />
+        )}
         <nav className="breadcrumbs" aria-label={t("Breadcrumb")}>
           <Link href="/">DEXTRA</Link>
           <span className="sep" aria-hidden="true">/</span>
@@ -141,7 +162,7 @@ export default function Topbar({
           <span className="label">Copilot</span><kbd>⌘J</kbd>
         </button>
         {/* Pemicu palette. Sebelumnya ini <Link ke /explorer> yang mencetak
-            <kbd>⌘K</kbd> tanpa handler — janji tanpa pelaksana. Sekarang ia
+            <kbd>⌘K</kbd> tanpa handler: janji tanpa pelaksana. Sekarang ia
             mengirim event yang sama polanya dengan tombol Copilot, sehingga
             Topbar tidak perlu tahu isi palette. */}
         <button
