@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..models.identity import User
 from ..models.registry import WorkflowDefinition, WorkflowRun, WorkflowStepRun
 from ..repositories import audit as audit_repo
 
@@ -357,6 +358,28 @@ def approve_gate(
     """Setujui gerbang. Menuntut capability `approve` milik manusia, bukan mesin."""
     if "approve" not in capabilities:
         raise WorkflowError("FORBIDDEN", "Menyetujui gerbang menuntut capability approve.")
+    creator_id = run.created_by_user_id
+    creator_email = ""
+    if creator_id:
+        creator = db.get(User, creator_id)
+        creator_email = (creator.email or "").strip().lower() if creator is not None else ""
+    if creator_id and (
+        (user_id and user_id == creator_id)
+        or (creator_email and actor and actor.strip().lower() == creator_email)
+    ):
+        audit_repo.append_event(
+            db,
+            event_type="workflow_gate_approved",
+            actor=actor,
+            scope="workflow",
+            action="approve_gate",
+            resource=run.id,
+            decision="deny",
+            tenant_id=run.tenant_id,
+            detail={"step_id": step_id, "code": "SELF_APPROVAL_DENIED"},
+        )
+        db.flush()
+        raise WorkflowError("SELF_APPROVAL_DENIED", "Pembuat workflow tidak boleh menyetujui gerbangnya sendiri.")
     rows = _step_rows(db, run)
     row = rows.get(step_id)
     if row is None:

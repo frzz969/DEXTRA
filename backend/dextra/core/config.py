@@ -58,14 +58,16 @@ _DEV_AGENT_TOKEN = "agent-dev-token"
 _DEV_OPS_TOKEN = "ops-dev-token"
 
 
-def _validate_production_secrets(environment: str, agent_token: str, ops_token: str) -> None:
-    """A23: env-only secrets di production mode.
+_DEV_TOKEN_ENVS = frozenset({"development", "local", "test"})
 
-    Nilai default dev tetap ada untuk development/test (TIDAK diubah diam-diam),
-    tetapi bila DEXTRA_ENV=production dan token gateway masih default, startup
-    ditolak eksplisit — jangan sampai token publik menjadi kredensial produksi.
+
+def _validate_production_secrets(environment: str, agent_token: str, ops_token: str) -> None:
+    """Fail closed: token dev hanya boleh dengan env lokal eksplisit.
+
+    Env kosong, tidak diset, atau nilai lain (staging/production/salah eja)
+    menolak token default dev; token eksplisit selalu lolos.
     """
-    if environment.strip().lower() != "production":
+    if environment.strip().lower() in _DEV_TOKEN_ENVS:
         return
     problems = []
     if agent_token == _DEV_AGENT_TOKEN:
@@ -74,9 +76,10 @@ def _validate_production_secrets(environment: str, agent_token: str, ops_token: 
         problems.append("DEXTRA_OPS_TOKEN masih default dev")
     if problems:
         raise RuntimeError(
-            "A23 production mode: token gateway memakai default dev ("
+            "A23: token gateway memakai default dev ("
             + "; ".join(problems)
-            + "). Set env eksplisit sebelum start; default dev tidak boleh dipakai di production."
+            + ") tetapi DEXTRA_ENV bukan development/local/test eksplisit. "
+            + "Set env eksplisit sebelum start; default dev tidak boleh dipakai di luar lingkungan lokal."
         )
 
 
@@ -88,7 +91,7 @@ def get_settings() -> Settings:
     origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
     environment = _env("DEXTRA_ENV", "development")
     _validate_production_secrets(
-        environment,
+        os.environ.get("DEXTRA_ENV") or "",
         _env("DEXTRA_AGENT_TOKEN", _DEV_AGENT_TOKEN),
         _env("DEXTRA_OPS_TOKEN", _DEV_OPS_TOKEN),
     )

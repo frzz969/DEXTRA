@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,7 +20,7 @@ from ...database.session import get_db
 from ...governance import approval as approval_service
 from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
-from ...models.governance import Approval, Mandate
+from ...models.governance import Approval, ApprovalChallenge, Mandate
 from ...models.office import OfficePlanRequest
 
 router = APIRouter(tags=["approvals"])
@@ -157,6 +158,26 @@ def decide(
             raise HTTPException(status_code=status, detail={"code": exc.code, "message": exc.message}) from exc
         # Commit consumption before mandate issuance: a later failure must not un-burn a used challenge.
         db.commit()
+    else:
+        now = datetime.now(timezone.utc)
+        pending = db.scalars(
+            select(ApprovalChallenge).where(
+                ApprovalChallenge.tenant_id == tenant_id,
+                ApprovalChallenge.plan_id == plan_row.plan_id,
+                ApprovalChallenge.approver_id == (caller.principal_id or ""),
+                ApprovalChallenge.consumed_at.is_(None),
+            )
+        ).all()
+        def _unexpired(row) -> bool:
+            exp = row.expires_at
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            return exp > now
+        if any(_unexpired(row) for row in pending):
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi: challenge aktif untuk approver ini."},
+            )
     request = approval_service.DecisionRequest(
         plan_id=plan_row.plan_id,
         action_id=stored["action_id"],

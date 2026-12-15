@@ -17,7 +17,16 @@ from ...core.security import CallerContext, get_caller, require_capability
 from ...database.base import new_id
 from ...database.session import get_db
 from ...models.tasks import Task
-from ...models.workforce import Agent, AgentAssignment, AgentCapability
+from ...models.workforce import (
+    AGENT_LIFECYCLE_STATUSES,
+    Agent,
+    AgentAssignment,
+    AgentCapability,
+    effective_lifecycle_status,
+    find_reserved_agent_capabilities,
+    is_legal_lifecycle_transition,
+)
+from ...repositories import audit as audit_repo
 
 router = APIRouter(tags=["workforce"])
 
@@ -46,6 +55,41 @@ class AgentUpdate(BaseModel):
     status: str | None = None
     is_enabled: bool | None = None
     model_provider: str | None = Field(default=None, min_length=1, max_length=64)
+    #: When sent, replaces the declared capability set (after the reserved
+    #: guard). When omitted, declared capabilities are untouched.
+    capabilities: list[str] | None = None
+
+
+class LifecycleTransitionRequest(BaseModel):
+    target_status: str = Field(min_length=1, max_length=16)
+
+
+def _reject_reserved_capabilities(capabilities) -> None:
+    """HTTP-boundary guard only.
+
+    Seed/internal creation writes AgentCapability rows directly and never
+    passes through here, so seed flows (route_task, create_plan, ...) are
+    unaffected; only capabilities declared over HTTP are rejected.
+    """
+    bad = find_reserved_agent_capabilities(capabilities)
+    if bad:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "RESERVED_CAPABILITY_FORBIDDEN",
+                "message": "Agen tidak boleh memegang capability istimewa: " + ", ".join(bad),
+                "capabilities": list(bad),
+            },
+        )
+
+
+def _replace_capabilities(db: Session, agent: Agent, capabilities: list[str]) -> None:
+    _reject_reserved_capabilities(capabilities)
+    for row in list(agent.capabilities):
+        db.delete(row)
+    db.flush()
+    for cap in dict.fromkeys(capabilities):
+        db.add(AgentCapability(id=new_id("cap"), agent_id=agent.id, capability=cap))
 
 
 def _serialize(agent: Agent) -> dict:
@@ -60,6 +104,11 @@ def _serialize(agent: Agent) -> dict:
         "model_provider": agent.model_provider,
         "provider": agent.model_provider,
         "status": agent.status,
+        #: Stored value as-is: NULL means a legacy row that predates the
+        #: lifecycle column. No fabrication -- ``effective_lifecycle_status``
+        #: (below) is the computed view transition checks use.
+        "lifecycle_status": agent.lifecycle_status,
+        "effective_lifecycle_status": effective_lifecycle_status(agent.lifecycle_status),
         "is_enabled": agent.is_enabled,
         "capabilities": sorted(c.capability for c in agent.capabilities),
         "versions": len(agent.versions),
@@ -123,6 +172,8 @@ def update_agent(
         value = getattr(payload, name)
         if value is not None:
             setattr(agent, name, value)
+    if payload.capabilities is not None:
+        _replace_capabilities(db, agent, payload.capabilities)
 
     db.commit()
     db.refresh(agent)
@@ -165,12 +216,13 @@ def _resolve_by_id(db, agent_id, caller):
 def create_agent(
     payload: AgentCreate,
     db: Session = Depends(get_db),
-    caller: CallerContext = Depends(require_capability("create_request")),
+    caller: CallerContext = Depends(require_capability("manage_integrations")),
 ) -> dict:
     require_tenant(caller)
     tenant_id = require_tenant(caller)
     if payload.status not in AGENT_STATUSES:
         raise HTTPException(status_code=422, detail="Status agen tidak dikenal.")
+    _reject_reserved_capabilities(payload.capabilities)
     slug = payload.name.lower().replace(" ", "-")
     agent = Agent(
         id=new_id("agt"),
@@ -179,6 +231,8 @@ def create_agent(
         display_name=payload.name,
         agent_type=payload.role,
         status=payload.status,
+        #: New agents enter the registry unverified; declared != granted.
+        lifecycle_status="REGISTERED",
     )
     db.add(agent)
     db.flush()
@@ -194,7 +248,7 @@ def update_agent_by_id(
     agent_id: str,
     payload: AgentUpdate,
     db: Session = Depends(get_db),
-    caller: CallerContext = Depends(require_capability("create_request")),
+    caller: CallerContext = Depends(require_capability("manage_integrations")),
 ) -> dict:
     require_tenant(caller)
     agent = _resolve_by_id(db, agent_id, caller)
@@ -204,6 +258,72 @@ def update_agent_by_id(
         value = getattr(payload, name)
         if value is not None:
             setattr(agent, name, value)
+    if payload.capabilities is not None:
+        _replace_capabilities(db, agent, payload.capabilities)
+    db.commit()
+    db.refresh(agent)
+    return _serialize(agent)
+
+
+@router.post("/agents/{agent_id}/lifecycle")
+def transition_agent_lifecycle(
+    agent_id: str,
+    payload: LifecycleTransitionRequest,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("manage_integrations")),
+) -> dict:
+    """Move an agent along REGISTERED->VERIFIED->ACTIVE->SUSPENDED->DEPRECATED->REVOKED.
+
+    Only administrators (``manage_integrations``) may transition; every
+    attempt, allow or deny, is audited with the real caller as actor.
+    """
+    require_tenant(caller)
+    agent = _resolve_by_id(db, agent_id, caller)
+    actor = caller.principal_id or ("service" if caller.auth_kind == "service_token" else "user")
+    target = payload.target_status.strip().upper()
+    current_effective = effective_lifecycle_status(agent.lifecycle_status)
+    detail = {"from": current_effective, "stored_from": agent.lifecycle_status, "to": target, "slug": agent.slug}
+
+    def _audit(decision: str, extra: dict) -> None:
+        audit_repo.append_event(
+            db,
+            event_type="agent_lifecycle_transition",
+            actor=actor,
+            scope=caller.scope,
+            action="transition_agent_lifecycle",
+            resource=agent.id,
+            decision=decision,
+            tenant_id=caller.tenant_id,
+            detail={**detail, **extra},
+        )
+
+    if target not in AGENT_LIFECYCLE_STATUSES:
+        _audit("deny", {"code": "UNKNOWN_LIFECYCLE_STATUS"})
+        db.commit()  #: deny-audit must survive the error raise
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "UNKNOWN_LIFECYCLE_STATUS",
+                "message": "Status lifecycle tidak dikenal. Pilihan: " + ", ".join(AGENT_LIFECYCLE_STATUSES),
+                "from": current_effective,
+                "to": target,
+            },
+        )
+    if not is_legal_lifecycle_transition(agent.lifecycle_status, target):
+        _audit("deny", {"code": "ILLEGAL_LIFECYCLE_TRANSITION"})
+        db.commit()  #: deny-audit must survive the error raise
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "ILLEGAL_LIFECYCLE_TRANSITION",
+                "message": f"Transisi lifecycle {current_effective} -> {target} tidak diizinkan.",
+                "from": current_effective,
+                "to": target,
+            },
+        )
+
+    agent.lifecycle_status = target
+    _audit("allow", {})
     db.commit()
     db.refresh(agent)
     return _serialize(agent)

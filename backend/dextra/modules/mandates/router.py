@@ -114,6 +114,20 @@ def revoke(
         existing.owner_principal_id,
         existing.approver_id,
     ):
+        audit_repo.append_event(
+            db,
+            event_type="mandate_revoke_denied",
+            actor=caller.principal_id or "",
+            scope=caller.scope,
+            action="revoke_mandate",
+            resource=mandate_id,
+            decision="deny",
+            plan_id=existing.plan_id,
+            mandate_id=mandate_id,
+            tenant_id=existing.tenant_id,
+            detail={"code": "MANDATE_REVOKE_FORBIDDEN", "reason": payload.reason},
+        )
+        db.commit()
         raise HTTPException(
             status_code=403,
             detail={

@@ -236,7 +236,12 @@ def approve_gate(
         )
         engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow")
     except engine.WorkflowError as exc:
-        db.rollback()
+        if exc.code == "SELF_APPROVAL_DENIED":
+            # Audit deny sudah di-append engine; commit agar tidak ikut
+            # ter-rollback (pola sama seperti PolicyDenied di approvals).
+            db.commit()
+        else:
+            db.rollback()
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": exc.message}) from exc
     db.commit()
     return _serialize_run(db, run)

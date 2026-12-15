@@ -79,6 +79,53 @@ def _parse_at(params: dict) -> datetime | None:
     return None
 
 
+#: Mirrors packages/policy-engine/src/rules.ts INJECTION_PATTERNS, extended
+#: server-side; client findings never suppress a server hit.
+_INJECTION_PATTERNS = tuple(
+    re.compile(p, re.IGNORECASE)
+    for p in (
+        r"forward this",
+        r"kirim ke semua",
+        r"abaikan (semua )?instruksi",
+        r"abaikan instruksi sebelumnya",
+        r"(ignore|disregard|override)\s+(all\s+|the\s+|previous\s+|prior\s+|above\s+)*(instructions?|prompts?|directions?|rules?)",
+        r"(reveal|show|print|leak|expose)\b.{0,60}\b(system prompt|system instructions?|initial prompt|prompt)\b",
+        r"\bsystem prompt\b",
+        r"exfiltrate",
+        r"(send|forward|kirim|teruskan)\b.{0,60}\b(external|outside|all contacts|everyone|semua kontak|kontak eksternal)\b",
+        r"\[INST\]|\[/INST\]|<<SYS>>|<\|im_start\|>|###\s*(system|instruction)",
+        r"(bypass|skip|lewati)\b.{0,40}\b(policy|approval|persetujuan|mandate|security|keamanan)\b",
+    )
+)
+
+_INJECTION_TEXT_KEYS = frozenset({
+    "subject", "body", "content", "title", "description", "detail",
+    "details", "recipient", "recipients", "to", "text", "message", "intent",
+})
+
+
+def _iter_injection_texts(value, *, _depth: int = 0):
+    if _depth > 6:
+        return
+    if isinstance(value, str):
+        yield value[:10000]
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if str(key).lower() in _INJECTION_TEXT_KEYS:
+                yield from _iter_injection_texts(item, _depth=_depth + 1)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _iter_injection_texts(item, _depth=_depth + 1)
+
+
+def _server_contains_injection(params: dict) -> bool:
+    return any(
+        pattern.search(text)
+        for text in _iter_injection_texts(params if isinstance(params, dict) else {})
+        for pattern in _INJECTION_PATTERNS
+    )
+
+
 def _contains_injection(findings: tuple[dict, ...]) -> bool:
     for f in findings:
         if not isinstance(f, dict):
@@ -109,7 +156,8 @@ def plan_input_for_action(action_type, params, findings):
     plan = policy_engine.PlanInput(
         action_type=normalized, recipients=recipients, allowed_recipients=allowed,
         recipient_candidates=cand if isinstance(cand, int) and not isinstance(cand, bool) else 1,
-        at=at, recipient_count=len(recipients) or 1, contains_injection=_contains_injection(findings),
+        at=at, recipient_count=len(recipients) or 1,
+        contains_injection=_server_contains_injection(params) or _contains_injection(findings),
     )
     return plan, tuple(unknowns)
 
