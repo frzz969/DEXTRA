@@ -178,7 +178,9 @@
   border-bottom: 1px solid var(--border);
 }
 
-.lp-hero__head { max-width: 52rem; }
+/* Hero rata tengah seperti versi awal: seluruh blok teks di tengah,
+   measure dibatasi supaya baris headline dan lead tetap terbaca. */
+.lp-hero__head { max-width: 52rem; margin: 0 auto; text-align: center; }
 
 /* Fluid display: batas bawah token --text-28, batas atas token yang sama
    dikali dua (56px, sama dengan batas lama) supaya tidak ada skala px baru
@@ -188,7 +190,8 @@
   font-weight: 800;
   line-height: 1.08;
   text-wrap: balance;
-  margin-bottom: var(--s-6);
+  max-width: 20ch;
+  margin: 0 auto var(--s-6);
 }
 
 .lp-hero__accent { color: var(--brand-600); }
@@ -198,6 +201,7 @@
   line-height: 1.6;
   color: var(--text-2);
   max-width: 65ch;
+  margin-inline: auto;
 }
 .lp-hero__lead strong { color: var(--text); font-weight: 600; }
 
@@ -215,6 +219,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--s-3);
 }
 
@@ -222,6 +227,7 @@
   margin-top: var(--s-6);
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--s-3) var(--s-6);
   font-size: var(--text-13);
   font-weight: 600;
@@ -597,6 +603,8 @@
 
 @media (max-width: 720px) {
   .lp-hero { padding: var(--s-10) 0; }
+  .lp-shot--hero { max-width: none; width: 100%; }
+  .lp-arch-flow { grid-template-columns: minmax(0, 1fr); }
   .lp-section { padding: var(--s-10) 0; }
   .lp-final { padding: var(--s-10) 0; }
   .lp-sec-head { margin-bottom: var(--s-8); }
@@ -684,7 +692,7 @@
 .lp-phil__statement span { color: var(--brand-700); }
 .lp-principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-12); border-top: 1px solid var(--border); }
 .lp-principle { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-5) 0; border-bottom: 1px solid var(--border); }
-.lp-principle__num { font-family: var(--font-mono); font-size: var(--text-14); font-weight: 700; color: var(--brand-700); padding-top: 2px; }
+.lp-principle__num { font-family: var(--font-mono); font-size: var(--text-14); font-weight: 700; color: var(--brand-700); padding-top: var(--s-1); }
 .lp-principle h3 { font-size: var(--text-16); font-weight: 700; margin-bottom: var(--s-2); }
 .lp-principle p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
 
@@ -695,11 +703,12 @@
   gap: var(--s-8);
   align-items: start;
   padding: var(--s-8);
-  background: var(--brand-050);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   margin-bottom: var(--s-10);
 }
+.lp-worker-featured__media { max-width: 18rem; }
 .lp-worker-featured__media img {
   display: block; width: 100%; height: auto; aspect-ratio: 1;
   object-fit: cover; border-radius: var(--r-md); border: 1px solid var(--border);
@@ -726,10 +735,10 @@
   gap: var(--s-5); align-items: start; padding: var(--s-6) 0; border-bottom: 1px solid var(--border);
 }
 .lp-worker-row__img { width: 72px; height: 72px; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-md); border: 1px solid var(--border); }
-.lp-worker-row h3 { font-size: var(--text-18); font-weight: 700; margin-bottom: 2px; }
+.lp-worker-row h3 { font-size: var(--text-18); font-weight: 700; margin-bottom: var(--s-1); }
 .lp-worker-row__role { font-size: var(--text-12); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-700); margin-bottom: var(--s-2); }
 .lp-worker-row__main p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
-.lp-worker-row__examples { margin-top: var(--s-2); display: grid; gap: 2px; }
+.lp-worker-row__examples { margin-top: var(--s-2); display: grid; gap: var(--s-1); }
 .lp-worker-row__examples li { font-size: var(--text-13); line-height: 1.6; color: var(--muted); }
 .lp-worker-row__caps { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: flex-start; }
 .lp-worker-row__caps .lp-boundary { flex-basis: 100%; }
@@ -746,8 +755,12 @@
 }
 .lp-wf__btn:hover { border-color: var(--brand-600); color: var(--brand-700); }
 .lp-wf__btn:active { transform: translateY(1px); }
-.lp-wf__btn--on { background: var(--brand-050); border-color: var(--brand-600); color: var(--brand-700); }
+/* Aktif = blok brand solid dengan teks --surface (pasangan primary): teks
+   ungu di atas latar ungu pucat terbaca menyatu, blok solid tidak. */
+.lp-wf__btn--on { background: var(--brand-600); border-color: var(--brand-600); color: var(--surface); }
+.lp-wf__btn--on:hover { background: var(--brand-700); border-color: var(--brand-700); color: var(--surface); }
 .lp-wf__num { font-family: var(--font-mono); font-size: var(--text-13); font-weight: 700; color: var(--brand-700); }
+.lp-wf__btn--on .lp-wf__num { color: var(--surface); }
 .lp-wf__panel { padding: var(--s-8); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .lp-wf__panel h3 { font-size: var(--text-24); font-weight: 800; margin-bottom: var(--s-3); }
 .lp-wf__body { font-size: var(--text-15); line-height: 1.65; color: var(--text-2); max-width: 65ch; margin-bottom: var(--s-6); }
@@ -765,11 +778,12 @@
 
 /* Governance: 3 kolom pilar + rantai berpanah. */
 .lp-gov-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-8); margin-bottom: var(--s-10); }
-.lp-gov-col { border-top: 3px solid var(--brand-600); padding-top: var(--s-4); }
+.lp-gov-col { border-top: 3px solid var(--brand-600); padding-top: var(--s-4); display: flex; flex-direction: column; }
 .lp-gov-col h3 { font-size: var(--text-20); font-weight: 800; margin-bottom: var(--s-3); }
 .lp-gov-col p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
-.lp-gov-col__note { margin-top: var(--s-3); font-size: var(--text-13); font-weight: 700; color: var(--brand-700); }
-.lp-gov-chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-6); background: var(--brand-050); border: 1px solid var(--border); border-radius: var(--r-lg); margin-bottom: var(--s-6); }
+/* Catatan pilar sejajar di dasar baris walau isi paragraf berbeda panjang. */
+.lp-gov-col__note { margin-top: auto; padding-top: var(--s-3); font-size: var(--text-13); font-weight: 700; color: var(--brand-700); }
+.lp-gov-chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-6); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-lg); margin-bottom: var(--s-6); }
 .lp-gov-node { display: flex; align-items: center; gap: var(--s-3); font-size: var(--text-14); font-weight: 700; color: var(--brand-700); }
 .lp-gov-arrow { color: var(--brand-700); font-weight: 700; }
 .lp-gov-reject { font-size: var(--text-15); line-height: 1.65; color: var(--muted); max-width: 65ch; }
@@ -784,7 +798,7 @@
 
 /* Use cases */
 .lp-usecases { border-top: 1px solid var(--border); }
-.lp-usecase { padding: var(--s-6) 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-2) var(--s-8); align-items: baseline; }
+.lp-usecase { padding: var(--s-6) 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-2) var(--s-8); align-items: start; }
 .lp-usecase__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .lp-usecase h3 { font-size: var(--text-18); font-weight: 700; }
 .lp-usecase__flow { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
@@ -794,8 +808,10 @@
 .lp-usecase__fields dd { margin: var(--s-1) 0 0; font-size: var(--text-13); line-height: 1.6; color: var(--muted); max-width: 65ch; }
 
 /* Architecture diagram kotak + panah CSS */
-.lp-arch-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-3); margin-bottom: var(--s-10); }
-.lp-arch-box { flex: 1 1 13rem; padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); position: relative; }
+/* Grid 4 kolom sama lebar dan sama tinggi sebaris; panah hanya masuk akal
+   di satu baris, jadi disembunyikan saat grid membungkus (<=960px). */
+.lp-arch-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-10); }
+.lp-arch-box { padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); position: relative; }
 .lp-arch-box h3 { font-size: var(--text-14); font-weight: 700; margin-bottom: var(--s-2); }
 .lp-arch-box p { font-size: var(--text-13); line-height: 1.6; color: var(--muted); }
 .lp-arch-box .lp-status { margin-top: var(--s-2); }
@@ -850,8 +866,7 @@
   .lp-worker-row { grid-template-columns: 56px minmax(0, 1fr); }
   .lp-worker-row__caps { grid-column: 2; }
   .lp-worker-row__img { width: 56px; height: 56px; }
-  .lp-arch-box { flex-basis: 100%; }
-  .lp-arch-box:not(:last-child)::after { right: auto; top: auto; bottom: calc(var(--s-3) * -1 - 8px); left: 50%; transform: translateX(-50%) rotate(90deg); }
+  .lp-arch-box:not(:last-child)::after { display: none; }
   .lp-wf__panel { padding: var(--s-5); }
   .lp-final__cta .lp-btn { width: 100%; white-space: normal; text-align: center; }
 }
@@ -877,17 +892,12 @@
 }
 .lp-skip:focus-visible { top: var(--s-3); }
 
-/* Hero split editorial: teks kiri, preview kanan sekitar separuh kontainer supaya screenshot tidak mendominasi viewport. */
-.lp-hero__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--s-10);
-  align-items: center;
-}
-.lp-hero__grid .lp-hero__head { max-width: none; }
-.lp-hero__grid .lp-hero__title { font-size: clamp(var(--text-28), 3.4vw, calc(var(--text-28) * 1.5)); }
-.lp-hero__grid .lp-hero__lead{ font-size: var(--text-18); }
-.lp-shot--hero { margin: 0; }
+/* Hero rata tengah: teks di atas, preview produk di bawahnya, terpusat dan
+   dibatasi 55rem (880px) supaya screenshot tidak mendominasi viewport.
+   Nama kelas __grid dipertahankan; susunan di dalamnya satu kolom. Judul
+   memakai clamp dasar .lp-hero__title (maks --text-28 x 2 = 56px). */
+.lp-hero__grid { display: block; }
+.lp-shot--hero { margin: var(--s-10) auto 0; max-width: 55rem; }
 .lp-shot--hero img { aspect-ratio: 1440 / 900; object-fit: cover; object-position: top left; }
 
 /* Dropdown nav native details/summary: keyboard-accessible tanpa JS, target >=44px. */
@@ -935,7 +945,7 @@
   color: var(--text-2);
   white-space: nowrap;
 }
-.lp-navdd__menu a:hover { background: var(--brand-050); color: var(--brand-700); }
+.lp-navdd__menu a:hover { background: var(--surface-3); color: var(--brand-700); }
 
 /* Showcase tabs mengikuti pola Workflow: rail tombol + satu panel. */
 .lp-show { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--s-8); align-items: start; margin-bottom: var(--s-10); }
@@ -948,7 +958,8 @@
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .lp-show__btn:hover { border-color: var(--brand-600); color: var(--brand-700); }
-.lp-show__btn--on { background: var(--brand-050); border-color: var(--brand-600); color: var(--brand-700); }
+.lp-show__btn--on { background: var(--brand-600); border-color: var(--brand-600); color: var(--surface); }
+.lp-show__btn--on:hover { background: var(--brand-700); border-color: var(--brand-700); color: var(--surface); }
 .lp-show__panel { padding: var(--s-8); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); display: grid; gap: var(--s-4); justify-items: start; }
 .lp-show__panel h3 { font-size: var(--text-24); font-weight: 800; }
 .lp-show__body { font-size: var(--text-15); line-height: 1.65; color: var(--text-2); max-width: 65ch; }
@@ -977,9 +988,10 @@
 }
 
 @media (max-width: 960px) {
-  .lp-hero__grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
-  .lp-hero__grid .lp-hero__title { font-size: clamp(var(--text-28), 6vw, calc(var(--text-28) * 1.5)); }
-  .lp-shot--hero { max-width: 44rem; }
+  .lp-worker-row { grid-template-columns: 72px minmax(0, 1fr); }
+  .lp-worker-row__caps { grid-column: 2; }
+  .lp-arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-arch-box:not(:last-child)::after { display: none; }
   .lp-nav { overflow-x: visible; flex-wrap: wrap; }
   .lp-navdd { position: static; }
   .lp-navdd__menu { left: var(--s-4); right: var(--s-4); width: auto; min-width: 0; max-height: 60vh; overflow-y: auto; }
@@ -988,6 +1000,7 @@
 }
 
 @media (max-width: 720px) {
+  .lp-worker-row { grid-template-columns: 56px minmax(0, 1fr); }
   .lp-show__rail { grid-template-columns: minmax(0, 1fr); }
   .lp-show__panel { padding: var(--s-5); }
   .lp-dash-block .lp-btn { width: 100%; white-space: normal; text-align: center; }
