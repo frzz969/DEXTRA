@@ -27,7 +27,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DbSession
 
 from ...core.authz import require_tenant
@@ -190,15 +190,39 @@ def submit_plan(
 
 @router.get("/office-agent/plans")
 def list_plans(
+    status: str | None = None,
+    q: str | None = None,
+    action_id: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
     db: DbSession = Depends(get_db),
     caller: CallerContext = Depends(require_capability("view_own")),
 ) -> dict:
     tenant_id = require_tenant(caller)
-    rows = db.scalars(
+    statement = (
         select(OfficePlanRequest)
         .where(OfficePlanRequest.tenant_id == tenant_id)
-        .order_by(OfficePlanRequest.created_at.desc())
-        .limit(100)
+    )
+    if status:
+        statement = statement.where(OfficePlanRequest.status == status)
+    if action_id:
+        statement = statement.where(OfficePlanRequest.actions_json.contains(action_id))
+    if q:
+        pattern = q.lower()
+        statement = statement.where(
+            or_(
+                func.lower(OfficePlanRequest.request_id).contains(pattern),
+                func.lower(OfficePlanRequest.plan_id).contains(pattern),
+                func.lower(OfficePlanRequest.plan_hash).contains(pattern),
+                func.lower(OfficePlanRequest.source_json).contains(pattern),
+                func.lower(OfficePlanRequest.document_json).contains(pattern),
+                func.lower(OfficePlanRequest.actions_json).contains(pattern),
+            )
+        )
+    rows = db.scalars(
+        statement.order_by(OfficePlanRequest.created_at.desc())
+        .limit(min(max(limit, 0), 100))
+        .offset(max(offset, 0))
     ).all()
     return {"items": [_serialize(row) for row in rows]}
 

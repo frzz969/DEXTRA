@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models.governance import Approval, Mandate
+from ..models.office import OfficePlanRequest
 
 
 class MandateError(Exception):
@@ -47,6 +48,20 @@ class IssueRequest:
     ttl_minutes: int = 30
     #: Tenant pemilik mandate. Diwarisi dari approval, bukan dari klien.
     tenant_id: str | None = None
+
+
+def _plan_creator(db: Session, plan_id: str, tenant_id: str) -> str | None:
+    # Pemilik mandate adalah pembuat plan tersimpan, bukan nilai dari klien.
+    # Plan tanpa baris tersimpan (alur generik) tidak punya pemilik: NULL.
+    row = db.scalar(
+        select(OfficePlanRequest).where(
+            OfficePlanRequest.plan_id == plan_id,
+            OfficePlanRequest.tenant_id == tenant_id,
+        )
+    )
+    if row is None:
+        return None
+    return row.created_by_user_id or row.created_by_service_account_id
 
 
 def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Mandate:
@@ -86,6 +101,7 @@ def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Ma
         approval_id=request.approval_id,
         tenant_id=request.tenant_id,
         agent_id=request.agent_id,
+        owner_principal_id=_plan_creator(db, request.plan_id, request.tenant_id),
         action_id=request.action_id,
         action_type=request.action_type,
         resource_scope=request.resource_scope,

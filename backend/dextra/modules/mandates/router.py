@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ...core.authz import assert_tenant_access, scope_to_tenant
@@ -32,6 +32,7 @@ def _serialize(m: Mandate) -> dict:
         "recipient_scope": m.recipient_scope,
         "params_hash": m.params_hash,
         "approver_id": m.approver_id,
+        "owner_principal_id": m.owner_principal_id,
         "status": m.status,
         "issued_at": m.issued_at.isoformat(),
         "expires_at": m.expires_at.isoformat(),
@@ -42,10 +43,40 @@ def _serialize(m: Mandate) -> dict:
 
 @router.get("/mandates")
 def list_mandates(
+    status: str | None = None,
+    q: str | None = None,
+    mandate_id: str | None = None,
+    action_id: str | None = None,
+    limit: int = 200,
+    offset: int = 0,
     db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)
 ) -> dict:
     statement = scope_to_tenant(select(Mandate), Mandate, caller)
-    rows = db.scalars(statement.order_by(Mandate.issued_at.desc()).limit(200)).all()
+    if status:
+        statement = statement.where(Mandate.status == status)
+    if mandate_id:
+        statement = statement.where(Mandate.id == mandate_id)
+    if action_id:
+        statement = statement.where(Mandate.action_id == action_id)
+    if q:
+        pattern = q.lower()
+        statement = statement.where(
+            or_(
+                func.lower(Mandate.id).contains(pattern),
+                func.lower(Mandate.plan_id).contains(pattern),
+                func.lower(Mandate.action_id).contains(pattern),
+                func.lower(Mandate.action_type).contains(pattern),
+                func.lower(Mandate.resource_scope).contains(pattern),
+                func.lower(Mandate.recipient_scope).contains(pattern),
+                func.lower(Mandate.approver_id).contains(pattern),
+                func.lower(Mandate.agent_id).contains(pattern),
+            )
+        )
+    rows = db.scalars(
+        statement.order_by(Mandate.issued_at.desc())
+        .limit(min(max(limit, 0), 200))
+        .offset(max(offset, 0))
+    ).all()
     return {"items": [_serialize(m) for m in rows]}
 
 

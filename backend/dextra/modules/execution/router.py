@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ...core.authz import require_tenant, scope_to_tenant
@@ -25,13 +25,38 @@ class ExecuteRequest(BaseModel):
 
 @router.get("/executions")
 def list_executions(
+    status: str | None = None,
+    q: str | None = None,
+    mandate_id: str | None = None,
+    action_id: str | None = None,
     limit: int = 50,
+    offset: int = 0,
     db: Session = Depends(get_db),
     caller: CallerContext = Depends(get_caller),
 ) -> dict:
     statement = scope_to_tenant(select(Execution), Execution, caller)
+    if status:
+        statement = statement.where(Execution.status == status)
+    if mandate_id:
+        statement = statement.where(Execution.mandate_id == mandate_id)
+    if action_id:
+        statement = statement.where(Execution.action_id == action_id)
+    if q:
+        pattern = q.lower()
+        statement = statement.where(
+            or_(
+                func.lower(Execution.id).contains(pattern),
+                func.lower(Execution.plan_id).contains(pattern),
+                func.lower(Execution.mandate_id).contains(pattern),
+                func.lower(Execution.action_id).contains(pattern),
+                func.lower(Execution.adapter).contains(pattern),
+                func.lower(Execution.correlation_id).contains(pattern),
+            )
+        )
     rows = db.scalars(
-        statement.order_by(Execution.created_at.desc()).limit(min(limit, 200))
+        statement.order_by(Execution.created_at.desc())
+        .limit(min(max(limit, 0), 200))
+        .offset(max(offset, 0))
     ).all()
     return {
         "items": [

@@ -106,6 +106,12 @@ class Mandate(Base, IdMixin, TimestampMixin):
         ForeignKey("approvals.id", ondelete="SET NULL"), nullable=True
     )
     agent_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: Principal pemilik mandate: pembuat plan (user atau service account).
+    #: Tanpa foreign key karena pemilik bisa salah satu dari keduanya.
+    #: NULL pada baris lama: aturan lama tenant+capability tetap berlaku.
+    owner_principal_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
     action_id: Mapped[str] = mapped_column(String(64), nullable=False)
     action_type: Mapped[str] = mapped_column(String(64), nullable=False)
     resource_scope: Mapped[str] = mapped_column(String(120), default="", nullable=False)
