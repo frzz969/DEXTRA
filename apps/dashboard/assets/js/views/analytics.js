@@ -60,12 +60,12 @@
         desc: 'Dihitung server dari ' + s.total + ' rekaman eksekusi. Tidak ada angka yang diperkirakan: yang tidak terukur ditandai, bukan diisi nol.',
         actions: '<a class="btn btn--secondary" href="#/execution"><span class="material-symbols-outlined">play_circle</span>Rekaman eksekusi</a>'
       }) +
-      '<div class="banner banner--info" style="margin-bottom:16px"><span class="material-symbols-outlined">help</span><div>' +
+      '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">help</span><div>' +
         '<b>"Diterima adapter" bukan "pekerjaan selesai".</b> Status <span class="mono">sent</span> berarti adapter menerima permintaan dan mengembalikan id. ' +
         'Adapter sekarang tiruan, jadi tidak ada pesan yang benar-benar keluar dari sistem. Angka ini mengukur penerimaan, bukan hasil akhir pekerjaan — ' +
         'DEXTRA belum punya sinyal yang membuktikan sebuah tugas mencapai tujuannya.' +
       '</div></div>' +
-      '<div class="grid grid--4" style="margin-bottom:16px">' +
+      '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({ label: 'Total eksekusi', value: num(s.total), icon: 'bolt', foot: '<span class="tiny muted">seluruh rekaman tersimpan</span>' }) +
         ui.kpi({
           label: 'Diterima adapter',
@@ -78,7 +78,7 @@
         ui.kpi({ label: 'Latensi p95', value: ms(s.latency.p95_ms), icon: 'timer', foot: '<span class="tiny muted">maks ' + ms(s.latency.max_ms) + '</span>' }) +
       '</div>' +
 
-      '<div class="grid grid--2" style="gap:16px">' +
+      '<div class="grid grid--2 u-gap-4">' +
         ui.card({
           title: 'Distribusi hasil',
           desc: 'Setiap eksekusi berakhir di salah satu dari empat keadaan ini.',
@@ -103,7 +103,7 @@
                 : '<span class="faint">belum ada biaya untuk dilacak asalnya</span>') +
             '</dd>' +
             '</dl>' +
-            '<div class="banner banner--info" style="margin-top:14px"><span class="material-symbols-outlined">science</span><div>' +
+            '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">science</span><div>' +
               '<b>Kenapa token dan biaya kosong.</b> Adapter yang berjalan sekarang adalah tiruan: tidak ada model yang dipanggil, jadi tidak ada token yang dipakai. ' +
               'Menulis 0 di sini akan terlihat seperti penghematan, padahal artinya tidak ada pengukuran. ' +
               'Angka ini terisi sendiri begitu adapter provider sungguhan dipasang.' +

@@ -103,11 +103,11 @@
         title: 'Daftarkan ulang MFA',
         subtitle: 'Demo lokal — bukan pendaftaran sungguhan',
         body:
-          '<div class="ent-warning-card" style="margin-bottom:12px"><span class="material-symbols-outlined">science</span>' +
+          '<div class="ent-warning-card u-mb-3"><span class="material-symbols-outlined">science</span>' +
             '<div>Ini contoh tampilan. Kode QR / otpauth URL di bawah <b>tidak valid</b> dan tidak bisa dipakai dengan aplikasi authenticator mana pun.</div></div>' +
           '<div class="field"><label class="field__label" for="ent-otpauth">otpauth URL (DEMO)</label>' +
             '<input class="input mono" id="ent-otpauth" readonly value="otpauth://totp/DEXTRA-DEMO:maya.lestari%40kenari.co.id?secret=DEMO-BUKAN-SECRET-ASLI&issuer=DEXTRA-DEMO"></div>' +
-          '<div class="row" style="margin-top:10px;gap:8px"><button class="btn btn--secondary btn--sm" id="ent-copy-otpauth"><span class="material-symbols-outlined">content_copy</span>Salin string DEMO</button></div>',
+          '<div class="row u-mt-3 u-gap-2"><button class="btn btn--secondary btn--sm" id="ent-copy-otpauth"><span class="material-symbols-outlined">content_copy</span>Salin string DEMO</button></div>',
         footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button><button class="btn btn--primary" id="ent-mfa-confirm">Tandai terdaftar (demo)</button>',
         onMount: function (node, ov) {
           node.querySelector('#ent-copy-otpauth').addEventListener('click', function () {
@@ -155,7 +155,7 @@
 
     function paintPasswordForm(container) {
       container.innerHTML =
-        '<form id="ent-pass-form" class="stack" style="gap:12px;max-width:520px" novalidate>' +
+        '<form id="ent-pass-form" class="stack u-gap-3 narrow-sm" novalidate>' +
           '<div class="field"><label class="field__label" for="ent-cur">Kata sandi saat ini<span class="req">*</span></label>' +
             '<input class="input" id="ent-cur" type="password" autocomplete="current-password" required></div>' +
           '<div class="field"><label class="field__label" for="ent-new">Kata sandi baru<span class="req">*</span></label>' +
@@ -164,8 +164,8 @@
           '<div class="field"><label class="field__label" for="ent-confirm">Ulangi kata sandi baru<span class="req">*</span></label>' +
             '<input class="input" id="ent-confirm" type="password" autocomplete="new-password" required></div>' +
           '<div id="ent-pass-result" aria-live="polite"></div>' +
-          '<div class="row" style="gap:8px"><button type="submit" class="btn btn--primary" id="ent-pass-submit"><span class="material-symbols-outlined">lock_reset</span>Validasi lokal</button></div>' +
-          '<p class="tiny faint" style="line-height:1.5">Tombol ini memanggil backend nyata (POST /api/v1/auth/password) saat mode live. Di mode demo, hanya validasi lokal.</p>' +
+          '<div class="row u-gap-2"><button type="submit" class="btn btn--primary" id="ent-pass-submit"><span class="material-symbols-outlined">lock_reset</span>Validasi lokal</button></div>' +
+          '<p class="tiny faint lh-15">Tombol ini memanggil backend nyata (POST /api/v1/auth/password) saat mode live. Di mode demo, hanya validasi lokal.</p>' +
         '</form>';
       var form = container.querySelector('#ent-pass-form');
       var result = container.querySelector('#ent-pass-result');
@@ -263,8 +263,8 @@
         panel = ui.card({
           title: 'Multi-factor authentication ' + demoChip(),
           body:
-            '<div class="stack" style="gap:12px">' +
-              '<div class="ent-status-line"><span class="material-symbols-outlined" style="color:var(--success-600)">verified_user</span><span><b>Terverifikasi (DEMO)</b> — metode TOTP, didaftarkan ' + esc(U.fmtDay(mfa.enrolledAt)) + '.</span></div>' +
+            '<div class="stack u-gap-3">' +
+              '<div class="ent-status-line"><span class="material-symbols-outlined text-success">verified_user</span><span><b>Terverifikasi (DEMO)</b> — metode TOTP, didaftarkan ' + esc(U.fmtDay(mfa.enrolledAt)) + '.</span></div>' +
               '<div class="ent-warning-card"><span class="material-symbols-outlined">info</span><div>Secret asli tidak pernah ditampilkan di sini. Contoh otpauth hanya berisi penanda <span class="mono">DEMO</span> dan tidak valid.</div></div>' +
               '<div class="btn-group"><button class="btn btn--secondary" id="ent-mfa-reenroll"><span class="material-symbols-outlined">qr_code_2</span>Daftarkan ulang</button>' +
               '<button class="btn btn--danger-soft" id="ent-mfa-disable"><span class="material-symbols-outlined">gpp_bad</span>Nonaktifkan</button></div>' +

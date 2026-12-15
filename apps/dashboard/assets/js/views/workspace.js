@@ -56,26 +56,26 @@
       (ownershipKnown ? '' : ui.partialBanner(
         'Server tidak mencatat siapa pemohon tiap rencana — autentikasi MCP memakai scope (<span class="mono">agent</span>/<span class="mono">ops</span>), bukan identitas orang. ' +
         'Daftar ini menampilkan <b>semua</b> permintaan di workspace, bukan hanya milik satu orang.')) +
-      '<div style="margin-bottom:16px">' + ui.statstrip([
+      '<div class="u-mb-4">' + ui.statstrip([
         { label: 'Menunggu keputusan', value: count(['READY', 'NEEDS_REVIEW']), tone: 'warning', hint: 'Butuh persetujuan manusia' },
         { label: 'Diblokir kebijakan', value: count(['BLOCKED']), tone: 'danger', hint: 'Tidak dapat disetujui apa adanya' },
         { label: 'Draf', value: count(['DRAFT']), hint: 'Belum diajukan' },
         { label: 'Terlaksana', value: count(['EXECUTED']), tone: 'success', hint: 'Dieksekusi dengan mandat' },
         { label: 'Ditolak', value: count(['REJECTED']), hint: 'Versi rencana ditutup' }
       ]) + '</div>' +
-      '<div class="card" style="margin-bottom:16px"><div class="card__body" style="padding:12px 16px">' +
-        '<div class="row row--wrap" style="gap:10px">' +
-          '<div class="input-wrap" style="flex:1 1 260px;max-width:340px"><span class="material-symbols-outlined">search</span>' +
+      '<div class="card u-mb-4"><div class="card__body pad-cell">' +
+        '<div class="row row--wrap u-gap-3">' +
+          '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
             '<input class="input input--icon" id="q" placeholder="Cari ID atau isi permintaan…"></div>' +
-          ui.select('status', STATUS_OPTS, 'all', 'style="width:auto;min-width:150px"') +
-          (specOpts ? ui.select('specialist', specOpts, 'all', 'style="width:auto;min-width:170px"') : '') +
+          ui.select('status', STATUS_OPTS, 'all', 'class="minw-select"') +
+          (specOpts ? ui.select('specialist', specOpts, 'all', 'class="minw-select-lg"') : '') +
           '<button class="btn btn--ghost btn--sm" id="reset"><span class="material-symbols-outlined">restart_alt</span>Reset</button>' +
           '<div class="spacer"></div>' +
           '<span class="tiny muted" id="count"></span>' +
         '</div>' +
       '</div></div>' +
       '<div class="card"><div id="table-host"></div></div>' +
-      '<div class="grid grid--2" style="margin-top:16px">' +
+      '<div class="grid grid--2 u-mt-4">' +
         lifecycleCard() +
         attentionCard() +
       '</div>';
@@ -95,7 +95,7 @@
         desc: 'Lima tahap yang dilalui setiap permintaan',
         body: '<div class="steps">' + steps.map(function (s, i) {
           return '<div class="step"><span class="step__num">' + (i + 1) + '</span>' +
-            '<div style="min-width:0"><div class="step__title">' + esc(s[0]) + '</div>' +
+            '<div class="minw-0"><div class="step__title">' + esc(s[0]) + '</div>' +
             '<div class="step__desc">' + esc(s[1]) + '</div></div></div>';
         }).join('') + '</div>'
       });
@@ -115,7 +115,7 @@
         flush: true,
         body: items.length
           ? items.map(function (p) { return ui.planRow(p, { action: true }); }).join('')
-          : '<div style="padding:26px 16px">' + ui.empty({
+          : '<div class="pad-callout">' + ui.empty({
               icon: 'task_alt', title: 'Tidak ada yang menunggu',
               body: 'Semua permintaan Anda sudah diputuskan atau sedang berjalan.'
             }) + '</div>',
@@ -141,7 +141,7 @@
         columns: [
           { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
           { key: 'intent', label: 'Permintaan', render: function (p) {
-            return '<div class="cell-title truncate" style="max-width:420px">' + esc(p.intent) + '</div>' +
+            return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
               '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '—') + ' · ' + (p.actions || []).length + ' tindakan</div>';
           }},
           { key: 'risk', label: 'Risiko', width: '120px', render: function (p) { return D.riskBadge(p.risk); } },
@@ -221,11 +221,11 @@
 
     function group(title, desc, items, icon, tone, cta) {
       return ui.card({
-        title: title + ' <span class="badge badge--' + tone + '" style="margin-left:6px">' + items.length + '</span>',
+        title: title + ' <span class="badge badge--' + tone + ' u-ml-2">' + items.length + '</span>',
         desc: desc,
         flush: true,
         body: items.length ? items.map(function (p) { return ui.planRow(p, { action: true }); }).join('')
-          : '<div style="padding:22px 16px" class="tiny muted">Tidak ada item.</div>',
+          : '<div class="pad-callout tiny muted">Tidak ada item.</div>',
         foot: items.length && cta ? '<a class="btn btn--secondary btn--sm" href="' + cta.href + '">' + esc(cta.label) + '<span class="material-symbols-outlined">arrow_forward</span></a>' : ''
       });
     }
@@ -244,15 +244,15 @@
         flush: true,
         body: rows.length ? rows.map(function (e) {
           var tone = U.eventTone(e.type);
-          return '<a class="row" href="#/work-packages/' + encodeURIComponent(e.plan_id) + '" style="padding:9px 16px;border-bottom:1px solid var(--border);gap:8px;align-items:flex-start">' +
-            '<span class="dot dot--' + (tone || 'neutral') + '" style="margin-top:5px"></span>' +
-            '<div style="flex:1;min-width:0">' +
+          return '<a class="row u-gap-2 items-start row-link" href="#/work-packages/' + encodeURIComponent(e.plan_id) + '">' +
+            '<span class="dot dot--' + (tone || 'neutral') + ' u-mt-1"></span>' +
+            '<div class="fill minw-0">' +
               '<div class="tiny strong">' + esc(U.eventLabel(e.type)) + '</div>' +
               '<div class="tiny muted truncate">' + esc(e.plan_id) + ' · ' + esc(U.actorName(e.actor)) + '</div>' +
             '</div>' +
-            '<span class="tiny faint" style="white-space:nowrap">' + esc(U.rel(e.at)) + '</span></a>';
-        }).join('') : '<div style="padding:22px 16px" class="tiny muted">Belum ada aktivitas.</div>',
-        foot: '<a class="btn btn--ghost btn--sm" href="#/audit" style="padding-left:0">Audit trail<span class="material-symbols-outlined">arrow_forward</span></a>'
+            '<span class="tiny faint nowrap">' + esc(U.rel(e.at)) + '</span></a>';
+        }).join('') : '<div class="pad-callout tiny muted">Belum ada aktivitas.</div>',
+        foot: '<a class="btn btn--ghost btn--sm pl-0" href="#/audit">Audit trail<span class="material-symbols-outlined">arrow_forward</span></a>'
       });
     }
 
@@ -269,7 +269,7 @@
       (ownershipKnown ? '' : ui.partialBanner(
         'Antrean ini disusun dari status rencana, bukan dari penugasan. Server belum menyimpan siapa yang ditugaskan pada tiap work package, ' +
         'jadi yang tampil adalah seluruh item terbuka di workspace.')) +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">' +
+      '<div class="grid grid--sidebar-sm">' +
         '<div class="stack">' +
           group(ownershipKnown ? 'Menunggu keputusan Anda' : 'Menunggu keputusan', 'Lolos validasi kebijakan, siap disetujui atau ditolak.', awaiting, 'pending_actions', 'warning', { href: '/approvals', label: 'Buka approval inbox' }) +
           group('Butuh klarifikasi', 'Ada temuan yang hanya dapat diputuskan manusia.', needs, 'help', 'info', { href: '/review', label: 'Buka review & validation' }) +
@@ -279,23 +279,23 @@
         '<div class="stack rail">' +
           ui.card({
             title: 'Ringkasan beban',
-            body: '<div class="stack" style="gap:12px">' +
+            body: '<div class="stack u-gap-3">' +
               [['Menunggu keputusan', awaiting.length, 'var(--warning-600)'],
                ['Butuh klarifikasi', needs.length, 'var(--info-600)'],
                ['Diblokir', blocked.length, 'var(--danger-600)'],
                ['Draf', drafts.length, 'var(--faint)']].map(function (r) {
-                return '<div class="row"><span class="small muted" style="flex:1">' + r[0] + '</span>' +
-                  '<span class="strong" style="font-size:15px">' + r[1] + '</span></div>';
+                return '<div class="row"><span class="small muted fill">' + r[0] + '</span>' +
+                  '<span class="strong fs-15">' + r[1] + '</span></div>';
               }).join('') +
-              '<div class="divider" style="margin:4px 0"></div>' +
-              '<div class="tiny muted" style="line-height:1.5">Beban dihitung dari work package yang menunggu tindakan manusia, bukan dari jumlah pekerjaan yang sedang berjalan di spesialis.</div>' +
+              '<div class="divider u-my-1"></div>' +
+              '<div class="tiny muted lh-15">Beban dihitung dari work package yang menunggu tindakan manusia, bukan dari jumlah pekerjaan yang sedang berjalan di spesialis.</div>' +
             '</div>'
           }) +
           recentActivityCard() +
           ui.card({
             title: 'Wewenang Anda',
             desc: D.session.roleLabel(),
-            body: '<div class="stack" style="gap:8px">' +
+            body: '<div class="stack u-gap-2">' +
               store.capabilities.map(function (c) {
                 var st = D.session.capState(c.key);
                 var lim = D.session.limited(c.key);
@@ -303,11 +303,11 @@
                 var tone = st === 'granted' ? 'var(--success-600)' : st === 'unavailable' ? 'var(--warning-600)' : 'var(--faint)';
                 var suffix = lim ? ' <span class="tiny faint">(terbatas)</span>'
                   : st === 'unavailable' ? ' <span class="tiny faint">(belum ada di server)</span>' : '';
-                return '<div class="row" style="gap:8px"><span class="material-symbols-outlined" style="font-size:15px;color:' + tone + '">' + icon + '</span>' +
+                return '<div class="row u-gap-2"><span class="material-symbols-outlined fs-15" style="color:' + tone + '">' + icon + '</span>' +
                   '<span class="small ' + (st === 'granted' ? '' : 'muted') + '">' + esc(c.label) + suffix + '</span></div>';
               }).join('') +
-              '<div class="tiny faint" style="line-height:1.5;margin-top:2px">' + esc(D.session.identityLine()) + '</div>' +
-              '<a class="btn btn--ghost btn--sm" href="#/permissions" style="justify-content:flex-start;padding-left:0">Lihat izin<span class="material-symbols-outlined">arrow_forward</span></a>' +
+              '<div class="tiny faint lh-15 u-mt-1">' + esc(D.session.identityLine()) + '</div>' +
+              '<a class="btn btn--ghost btn--sm justify-start pl-0" href="#/permissions">Lihat izin<span class="material-symbols-outlined">arrow_forward</span></a>' +
             '</div>'
           }) +
           ui.card({

@@ -13,20 +13,20 @@
     var blocked = p.status === 'BLOCKED';
     return '<article class="card" style="padding:0;overflow:hidden' + (blocked ? ';border-left:3px solid var(--danger-600)' : '') + '">' +
       '<div style="padding:14px 16px">' +
-        '<div class="row" style="gap:8px;margin-bottom:6px">' +
+        '<div class="row u-gap-2 u-mb-2">' +
           '<span class="mono tiny faint">' + esc(p.plan_id) + '</span>' + D.planStatusBadge(p) + D.riskBadge(p.risk) +
           '<span class="spacer"></span><span class="tiny faint">' + U.rel(p.created_at) + '</span>' +
         '</div>' +
-        '<div class="small strong" style="font-size:13.5px;line-height:1.4;margin-bottom:6px">' + esc(p.intent) + '</div>' +
-        '<div class="row row--wrap" style="gap:14px;font-size:11.5px;color:var(--muted)">' +
-          '<span class="row" style="gap:4px"><span class="material-symbols-outlined" style="font-size:14px">person</span>' + esc(p.requester || '—') + '</span>' +
-          '<span class="row" style="gap:4px"><span class="material-symbols-outlined" style="font-size:14px">smart_toy</span>' + esc((store.specialist(p.specialist) || {}).name || '—') + '</span>' +
-          '<span class="row" style="gap:4px"><span class="material-symbols-outlined" style="font-size:14px">mail</span>' + esc(first.target ? first.target.masked_address : '—') + '</span>' +
-          '<span class="row" style="gap:4px"><span class="material-symbols-outlined" style="font-size:14px">layers</span>' + acts.length + ' tindakan</span>' +
+        '<div class="small strong fs-135 u-mb-2" style="line-height:1.4">' + esc(p.intent) + '</div>' +
+        '<div class="row row--wrap u-gap-3 fs-115 text-muted">' +
+          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">person</span>' + esc(p.requester || '—') + '</span>' +
+          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">smart_toy</span>' + esc((store.specialist(p.specialist) || {}).name || '—') + '</span>' +
+          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">mail</span>' + esc(first.target ? first.target.masked_address : '—') + '</span>' +
+          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">layers</span>' + acts.length + ' tindakan</span>' +
         '</div>' +
-        (blocking.length ? '<div class="banner banner--danger" style="margin-top:10px;padding:8px 10px"><span class="material-symbols-outlined">block</span>' +
+        (blocking.length ? '<div class="banner banner--danger u-mt-3" style="padding:8px 10px"><span class="material-symbols-outlined">block</span>' +
           '<div><b>' + esc(blocking[0].code) + '</b> — ' + esc(blocking[0].message) + '</div></div>'
-          : warn.length ? '<div class="banner banner--warning" style="margin-top:10px;padding:8px 10px"><span class="material-symbols-outlined">warning</span>' +
+          : warn.length ? '<div class="banner banner--warning u-mt-3" style="padding:8px 10px"><span class="material-symbols-outlined">warning</span>' +
           '<div><b>' + esc(warn[0].code) + '</b> — ' + esc(warn[0].message) + '</div></div>' : '') +
       '</div>' +
       '<div class="card__foot" style="background:var(--surface-2)">' +
@@ -76,15 +76,15 @@
         flush: true,
         body: rows.length ? rows.map(function (e) {
           var d = DECISION[e.type];
-          return '<a class="row" href="#/review/' + encodeURIComponent(e.plan_id) + '" style="padding:10px 16px;border-bottom:1px solid var(--border);gap:9px">' +
-            '<span class="material-symbols-outlined" style="font-size:16px;color:var(--' + d.tone + '-600)">' + d.icon + '</span>' +
-            '<div style="flex:1;min-width:0">' +
-              '<div class="row" style="gap:6px"><span class="mono tiny faint">' + esc(e.plan_id) + '</span>' +
+          return '<a class="row u-gap-2" href="#/review/' + encodeURIComponent(e.plan_id) + '" style="padding:10px 16px;border-bottom:1px solid var(--border)">' +
+            '<span class="material-symbols-outlined fs-16" style="color:var(--' + d.tone + '-600)">' + d.icon + '</span>' +
+            '<div class="fill minw-0">' +
+              '<div class="row u-gap-2"><span class="mono tiny faint">' + esc(e.plan_id) + '</span>' +
               '<span class="badge badge--' + d.tone + '">' + d.label + '</span></div>' +
-              '<div class="tiny muted truncate" style="margin-top:2px">' + esc(U.actorName(e.actor)) + ' · ' + esc(U.rel(e.at)) + '</div>' +
+              '<div class="tiny muted truncate u-mt-1">' + esc(U.actorName(e.actor)) + ' · ' + esc(U.rel(e.at)) + '</div>' +
             '</div></a>';
-        }).join('') : '<div style="padding:22px 16px" class="tiny muted">Belum ada keputusan tercatat.</div>',
-        foot: '<a class="btn btn--ghost btn--sm" href="#/audit" style="padding-left:0">Buka audit trail<span class="material-symbols-outlined">arrow_forward</span></a>'
+        }).join('') : '<div class="pad-callout tiny muted">Belum ada keputusan tercatat.</div>',
+        foot: '<a class="btn btn--ghost btn--sm pl-0" href="#/audit">Buka audit trail<span class="material-symbols-outlined">arrow_forward</span></a>'
       });
     }
 
@@ -96,36 +96,36 @@
         actions: '<a class="btn btn--secondary" href="#/review"><span class="material-symbols-outlined">fact_check</span>Review &amp; validation</a>'
       }) +
       ui.demoBanner() +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">' +
-        '<div class="card"><div class="card__head" style="flex-wrap:wrap;gap:8px">' +
+      '<div class="grid grid--sidebar-sm">' +
+        '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
           '<div class="segmented" id="tabs">' +
             '<button data-t="awaiting" class="is-active">Menunggu <span class="faint">' + awaiting.length + '</span></button>' +
             '<button data-t="blocked">Diblokir <span class="faint">' + blocked.length + '</span></button>' +
             '<button data-t="decided">Diputuskan <span class="faint">' + decided.length + '</span></button>' +
           '</div><div class="spacer"></div>' +
           '<span class="tiny muted" id="tab-desc"></span>' +
-        '</div><div class="card__body" id="list" style="display:flex;flex-direction:column;gap:12px"></div></div>' +
+        '</div><div class="card__body u-gap-3" id="list" style="display:flex;flex-direction:column"></div></div>' +
         '<div class="stack rail">' +
           ui.card({ title: 'Ringkasan antrean', body:
-            '<div class="stack" style="gap:12px">' +
+            '<div class="stack u-gap-3">' +
               [['Menunggu keputusan', awaiting.length, 'warning'], ['Diblokir kebijakan', blocked.length, 'danger'], ['Sudah diputuskan', decided.length, 'success']].map(function (r) {
-                return '<div class="row"><span class="small muted" style="flex:1">' + r[0] + '</span>' +
+                return '<div class="row"><span class="small muted fill">' + r[0] + '</span>' +
                   '<span class="badge badge--' + r[2] + '">' + r[1] + '</span></div>';
               }).join('') +
-              '<div class="divider" style="margin:2px 0"></div>' +
-              '<div class="tiny muted" style="line-height:1.5">Antrean hanya berisi work package yang lolos validasi. Item yang diblokir dipisahkan agar tidak tercampur dengan keputusan normal.</div>' +
+              '<div class="divider u-my-1"></div>' +
+              '<div class="tiny muted lh-15">Antrean hanya berisi work package yang lolos validasi. Item yang diblokir dipisahkan agar tidak tercampur dengan keputusan normal.</div>' +
             '</div>'
           }) +
           recentDecisionsCard() +
           ui.card({ title: 'Sebelum menyetujui', body:
-            '<div class="stack" style="gap:9px">' +
+            '<div class="stack u-gap-2">' +
               ['Periksa penerima — alamat selalu ter-mask.', 'Baca isi persis yang akan dikirim.', 'Cek jadwal dan zona waktu.', 'Pastikan lingkup sesuai mandat yang akan terbit.'].map(function (t, i) {
-                return '<div class="row" style="align-items:flex-start;gap:8px"><span class="badge badge--outline" style="min-width:20px;justify-content:center">' + (i + 1) + '</span><span class="small muted">' + esc(t) + '</span></div>';
+                return '<div class="row items-start u-gap-2"><span class="badge badge--outline justify-center" style="min-width:20px">' + (i + 1) + '</span><span class="small muted">' + esc(t) + '</span></div>';
               }).join('') +
             '</div>'
           }) +
           ui.card({ title: 'Batas wewenang Anda', body:
-            '<div class="row" style="gap:8px"><span class="avatar avatar--sm">' + esc(U.initials(D.session.displayName())) + '</span>' +
+            '<div class="row u-gap-2"><span class="avatar avatar--sm">' + esc(U.initials(D.session.displayName())) + '</span>' +
             '<div><div class="small strong">' + esc(D.session.roleLabel()) + '</div><div class="tiny muted">' +
             (D.session.can('issue_mandate') ? 'Dapat menerbitkan mandat' : 'Tidak dapat menerbitkan mandat') + '</div></div></div>'
           }) +
@@ -178,7 +178,7 @@
       columns: [
         { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
         { key: 'intent', label: 'Work package', render: function (p) {
-          return '<div class="cell-title truncate" style="max-width:380px">' + esc(p.intent) + '</div>' +
+          return '<div class="cell-title truncate narrow-xs">' + esc(p.intent) + '</div>' +
             '<div class="cell-sub">' + esc(p.requester || '—') + '</div>';
         }},
         { key: 'why', label: 'Alasan perlu tinjauan', render: function (p) {
@@ -214,14 +214,14 @@
     var decided = p.status === 'APPROVED' || p.status === 'REJECTED' || p.status === 'EXECUTED';
 
     root.innerHTML =
-      '<div class="breadcrumbs" style="margin-bottom:10px"><a href="#/approvals">Approval Inbox</a><span class="sep">/</span>' +
+      '<div class="breadcrumbs u-mb-3"><a href="#/approvals">Approval Inbox</a><span class="sep">/</span>' +
         '<a href="#/work-packages/' + encodeURIComponent(p.plan_id) + '" class="mono">' + esc(p.plan_id) + '</a><span class="sep">/</span><span class="current">Review</span></div>' +
       '<div class="page-head"><div class="page-head__text">' +
-        '<div class="row" style="gap:8px;margin-bottom:6px">' + D.planStatusBadge(p) + D.riskBadge(p.risk) +
+        '<div class="row u-gap-2 u-mb-2">' + D.planStatusBadge(p) + D.riskBadge(p.risk) +
           '<span class="badge badge--outline">' + acts.length + ' tindakan</span>' +
           (isBlocked ? '<span class="badge badge--danger">Tidak dapat disetujui</span>' : '') + '</div>' +
-        '<h1 style="max-width:66ch">' + esc(p.intent) + '</h1>' +
-        '<p style="margin-top:4px">Diajukan oleh <b>' + esc(p.requester || '—') + '</b> · ' + esc(U.fmtDate(p.created_at)) +
+        '<h1 class="title-narrow">' + esc(p.intent) + '</h1>' +
+        '<p class="u-mt-1">Diajukan oleh <b>' + esc(p.requester || '—') + '</b> · ' + esc(U.fmtDate(p.created_at)) +
           ' · spesialis ' + esc((store.specialist(p.specialist) || {}).name || '—') + '</p>' +
       '</div><div class="page-head__actions">' +
         '<a class="btn btn--secondary" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '"><span class="material-symbols-outlined">open_in_new</span>Detail</a>' +
@@ -234,14 +234,14 @@
             '<div class="spacer"></div><span class="mono mono--wrap tiny faint">' + esc(p.plan_hash) + '</span></div>' +
             '<div class="card__body">' +
               acts.map(function (a, i) {
-                return '<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:' + (i === acts.length - 1 ? 0 : '12px') + '">' +
-                  '<div class="row" style="padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);gap:8px">' +
+                return '<div class="action-box action-box--clip' + (i === acts.length - 1 ? '' : ' u-mb-3') + '">' +
+                  '<div class="row u-gap-2 action-box--head">' +
                     '<span class="badge badge--brand">' + (i + 1) + '</span>' +
                     '<span class="small strong">' + esc(a.action_type.replace(/_/g, ' ')) + '</span>' +
                     '<div class="spacer"></div>' + D.riskBadge(a.risk) +
                   '</div>' +
-                  '<div style="padding:12px">' +
-                    '<div class="grid grid--2" style="gap:10px 18px;margin-bottom:10px">' +
+                  '<div class="action-box--body">' +
+                    '<div class="grid grid--2 u-mb-3 u-gap-3">' +
                       '<div><div class="tiny muted">Penerima</div><div class="small strong">' + esc(a.target.display_name) + '</div>' +
                         '<div class="tiny mono muted">' + esc(a.target.masked_address) + '</div></div>' +
                       '<div><div class="tiny muted">Kanal</div><div class="small">' + esc(a.target.channel) + '</div></div>' +
@@ -249,8 +249,8 @@
                         '<div class="tiny muted">' + esc(a.schedule.timezone) + '</div></div>' +
                       '<div><div class="tiny muted">Subjek</div><div class="small">' + esc(a.content.subject) + '</div></div>' +
                     '</div>' +
-                    '<div class="tiny muted" style="margin-bottom:4px">Isi persis</div>' +
-                    '<pre style="margin:0;white-space:pre-wrap;font-family:var(--font-sans);font-size:12.5px;line-height:1.6;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:11px;color:var(--text-2);max-height:220px;overflow:auto">' + esc(a.content.body) + '</pre>' +
+                    '<div class="tiny muted u-mb-1">Isi persis</div>' +
+                    '<pre class="code-block code-block--tall">' + esc(a.content.body) + '</pre>' +
                   '</div></div>';
               }).join('') +
             '</div></div>' +
@@ -260,10 +260,10 @@
               ((p.findings || []).length ? p.findings.map(function (f) {
                 var tone = f.severity === 'blocking' ? 'danger' : f.severity === 'warning' ? 'warning' : 'info';
                 var icon = f.severity === 'blocking' ? 'block' : f.severity === 'warning' ? 'warning' : 'info';
-                return '<div class="banner banner--' + tone + '" style="margin-bottom:8px"><span class="material-symbols-outlined">' + icon + '</span>' +
-                  '<div><b>' + esc(f.code) + '</b> <span class="badge badge--outline" style="margin-left:4px">' + esc(f.severity) + '</span><div style="margin-top:2px">' + esc(f.message) + '</div></div></div>';
+                return '<div class="banner banner--' + tone + ' u-mb-2"><span class="material-symbols-outlined">' + icon + '</span>' +
+                  '<div><b>' + esc(f.code) + '</b> <span class="badge badge--outline u-ml-1">' + esc(f.severity) + '</span><div class="u-mt-1">' + esc(f.message) + '</div></div></div>';
               }).join('') : '<div class="banner banner--success"><span class="material-symbols-outlined">check_circle</span><div>Semua pemeriksaan lulus. Tidak ada temuan.</div></div>') +
-              (p.review && p.review.notes ? '<div class="tiny muted" style="margin-top:10px;line-height:1.5"><b>Catatan reviewer:</b> ' + esc(p.review.notes) + '</div>' : '') +
+              (p.review && p.review.notes ? '<div class="tiny muted u-mt-3 lh-15"><b>Catatan reviewer:</b> ' + esc(p.review.notes) + '</div>' : '') +
             '</div></div>' +
 
           '<div class="card"><div class="card__head"><div><h2>Jejak audit work package ini</h2></div>' +
@@ -287,14 +287,14 @@
               '<dt>Pemohon</dt><dd>' + esc(p.requester || '—') + '</dd>' +
               '<dt>Spesialis</dt><dd>' + esc((store.specialist(p.specialist) || {}).name || '—') + '</dd>' +
               '<dt>Risiko</dt><dd>' + D.riskBadge(p.risk) + '</dd>' +
-              '<dt>Sidik rencana</dt><dd class="mono tiny" style="word-break:break-all">' + esc(p.plan_hash) + '</dd>' +
+              '<dt>Sidik rencana</dt><dd class="mono tiny break-all">' + esc(p.plan_hash) + '</dd>' +
               '<dt>Mandat</dt><dd>' + (p.mandate_id ? '<span class="mono">' + esc(p.mandate_id) + '</span>' : 'belum terbit') + '</dd>' +
             '</dl>'
           }) +
           ui.card({ title: 'Kebijakan yang dievaluasi', body:
-            '<div class="stack" style="gap:7px">' + store.policies.filter(function (x) { return x.active; }).slice(0, 5).map(function (x) {
+            '<div class="stack u-gap-2">' + store.policies.filter(function (x) { return x.active; }).slice(0, 5).map(function (x) {
               var violated = (p.findings || []).some(function (f) { return f.code && f.code.indexOf(x.id.split('-')[0]) > -1; });
-              return '<div class="row" style="gap:7px"><span class="material-symbols-outlined" style="font-size:14px;color:' +
+              return '<div class="row u-gap-2"><span class="material-symbols-outlined fs-14" style="color:' +
                 (violated ? 'var(--danger-600)' : 'var(--success-600)') + '">' + (violated ? 'error' : 'check_circle') + '</span>' +
                 '<span class="tiny ' + (violated ? 'strong' : 'muted') + '">' + esc(x.id) + ' · ' + esc(x.name) + '</span></div>';
             }).join('') + '</div>'
@@ -310,19 +310,19 @@
       return '<div class="card__body"><div class="banner banner--' + (p.status === 'REJECTED' ? 'danger' : 'success') + '">' +
         '<span class="material-symbols-outlined">' + (p.status === 'REJECTED' ? 'cancel' : 'verified') + '</span>' +
         '<div><b>' + (p.status === 'REJECTED' ? 'Work package ditolak' : 'Mandat sudah terbit') + '</b>' +
-        '<div style="margin-top:2px">' + (p.mandate_id ? 'Mandat ' + esc(p.mandate_id) : 'Keputusan tercatat di audit trail.') + '</div></div></div>' +
-        '<a class="btn btn--secondary btn--block" style="margin-top:12px" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">Lihat detail</a></div>';
+        '<div class="u-mt-1">' + (p.mandate_id ? 'Mandat ' + esc(p.mandate_id) : 'Keputusan tercatat di audit trail.') + '</div></div></div>' +
+        '<a class="btn btn--secondary btn--block u-mt-3" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">Lihat detail</a></div>';
     }
     return '<div class="card__head"><div><h2>Keputusan Anda</h2><p>Setiap keputusan tercatat atas nama Anda</p></div></div>' +
       '<div class="card__body">' +
         (o.isBlocked
-          ? '<div class="banner banner--danger" style="margin-bottom:12px"><span class="material-symbols-outlined">block</span>' +
+          ? '<div class="banner banner--danger u-mb-3"><span class="material-symbols-outlined">block</span>' +
             '<div><b>Persetujuan dinonaktifkan.</b> Kebijakan memblokir rencana ini. Perbaiki temuan lebih dulu, atau tolak dengan alasan.</div></div>'
-          : '<p class="small muted" style="margin-bottom:12px;line-height:1.55">Dengan menyetujui, Anda menerbitkan mandat untuk tindakan persis di samping. Mandat terikat pada sidik rencana dan tidak dapat dipakai untuk versi lain.</p>') +
-        '<div class="field" style="margin-bottom:12px"><label class="field__label" for="note">Catatan (opsional)</label>' +
+          : '<p class="small muted u-mb-3 lh-15">Dengan menyetujui, Anda menerbitkan mandat untuk tindakan persis di samping. Mandat terikat pada sidik rencana dan tidak dapat dipakai untuk versi lain.</p>') +
+        '<div class="field u-mb-3"><label class="field__label" for="note">Catatan (opsional)</label>' +
           '<textarea class="textarea" id="note" placeholder="Alasan keputusan, konteks tambahan…" style="min-height:72px"></textarea>' +
           '<div class="field__hint">Catatan tersimpan di audit trail bersama keputusan.</div></div>' +
-        '<div class="stack" style="gap:8px">' +
+        '<div class="stack u-gap-2">' +
           (o.canApprove
             ? '<button class="btn btn--primary btn--block" id="approve" ' + (o.isBlocked ? 'disabled aria-disabled="true"' : '') + '>' +
               '<span class="material-symbols-outlined">verified_user</span>Setujui &amp; terbitkan mandat</button>'
@@ -330,7 +330,7 @@
           '<button class="btn btn--secondary btn--block" id="revise"><span class="material-symbols-outlined">edit</span>Minta revisi</button>' +
           '<button class="btn btn--danger-soft btn--block" id="reject"><span class="material-symbols-outlined">cancel</span>Tolak work package</button>' +
         '</div>' +
-        '<div class="tiny muted" style="margin-top:10px;line-height:1.5">Persetujuan tidak menjalankan eksekusi. Executor memvalidasi mandat secara terpisah sebelum tindakan apa pun.</div>' +
+        '<div class="tiny muted u-mt-3 lh-15">Persetujuan tidak menjalankan eksekusi. Executor memvalidasi mandat secara terpisah sebelum tindakan apa pun.</div>' +
       '</div>';
   }
 
@@ -344,7 +344,7 @@
         title: 'Terbitkan mandat untuk ' + p.plan_id + '?',
         subtitle: 'Tindakan ini mengubah wewenang',
         confirmLabel: 'Ya, setujui & terbitkan',
-        body: '<div class="banner banner--warning" style="margin-bottom:12px"><span class="material-symbols-outlined">warning</span>' +
+        body: '<div class="banner banner--warning u-mb-3"><span class="material-symbols-outlined">warning</span>' +
           '<div>Mandat memberi wewenang eksekusi untuk <b>tindakan persis</b> yang Anda tinjau. Setelah terbit, mandat tidak dapat diubah — hanya dicabut.</div></div>' +
           '<dl class="def-list"><dt>Work package</dt><dd class="mono">' + esc(p.plan_id) + '</dd>' +
           '<dt>Tindakan</dt><dd>' + (p.actions || []).length + ' tindakan · ' + esc(p.actions[0].action_type) + '</dd>' +
@@ -362,9 +362,9 @@
         title: 'Tolak ' + p.plan_id + '?', tone: 'danger', confirmLabel: 'Tolak work package',
         subtitle: 'Keputusan permanen untuk versi rencana ini',
         body: 'Penolakan tercatat di audit trail. Pemohon harus mengajukan work package baru; versi ini tidak dapat disetujui lagi.',
-        extra: '<div class="field" style="margin-top:12px"><label class="field__label">Alasan penolakan <span class="req">*</span></label>' +
+        extra: '<div class="field u-mt-3"><label class="field__label">Alasan penolakan <span class="req">*</span></label>' +
           '<textarea class="textarea" id="reject-reason" placeholder="Jelaskan alasan agar pemohon dapat memperbaiki."></textarea>' +
-          '<div class="tiny muted" style="margin-top:4px">Alasan ini masuk ke audit trail dan dikirim ke pemohon.</div></div>',
+          '<div class="tiny muted u-mt-1">Alasan ini masuk ke audit trail dan dikirim ke pemohon.</div></div>',
         required: ['reject-reason']
       }).then(function (r) {
         if (!r || !r.ok) return;
@@ -377,7 +377,7 @@
       ui.confirm({
         title: 'Minta revisi ' + p.plan_id + '?', confirmLabel: 'Kirim permintaan revisi',
         body: 'Work package tetap terbuka tetapi tidak dapat dieksekusi. Pemohon dan spesialis menerima catatan revisi Anda.',
-        extra: '<div class="field" style="margin-top:12px"><label class="field__label">Apa yang perlu diubah? <span class="req">*</span></label>' +
+        extra: '<div class="field u-mt-3"><label class="field__label">Apa yang perlu diubah? <span class="req">*</span></label>' +
           '<textarea class="textarea" id="revise-note" placeholder="Contoh: pilih penerima yang benar, atau kurangi lingkup penerima."></textarea></div>',
         required: ['revise-note']
       }).then(function (r) {
@@ -481,24 +481,24 @@
         actions: '<button class="btn btn--secondary" id="export"><span class="material-symbols-outlined">download</span>Ekspor</button>'
       }) +
       ui.demoBanner() +
-      '<div class="grid grid--3" style="margin-bottom:16px">' +
+      '<div class="grid grid--3 u-mb-4">' +
         ui.kpi({ label: 'Mandat aktif', value: active.length, icon: 'verified_user', tone: 'success', foot: '<span class="material-symbols-outlined">bolt</span>Siap dipakai sekali' }) +
         ui.kpi({ label: 'Kedaluwarsa', value: expired.length, icon: 'schedule', foot: '<span class="material-symbols-outlined">history</span>Tidak dapat dipakai ulang' }) +
         ui.kpi({ label: 'Dicabut', value: revoked.length, icon: 'undo', tone: 'danger', foot: '<span class="material-symbols-outlined">report</span>Dicabut manusia' }) +
       '</div>' +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">' +
+      '<div class="grid grid--sidebar-sm">' +
         '<div class="card"><div class="card__head"><div><h2>Direktori mandat</h2><p>Terikat pada sidik rencana (plan_hash)</p></div><div class="spacer"></div>' +
           '<span class="badge badge--outline">' + store.mandates.length + ' total</span></div><div id="host"></div></div>' +
         '<div class="stack rail">' +
           mandatesAttentionCard(active) +
           ui.card({ title: 'Cara mandat bekerja', body:
-            '<div class="stack" style="gap:9px">' +
+            '<div class="stack u-gap-2">' +
               ['Mandat menyebut tindakan persis, penerima, dan masa berlaku.',
                'Terikat pada plan_hash — rencana yang berubah butuh mandat baru.',
                'Sekali pakai: pemakaian tercatat dan tidak dapat diulang.',
                'Tidak dapat diubah setelah terbit, hanya dicabut.',
                'Pencabutan dan alasan wajib tercatat di audit trail.'].map(function (t) {
-                return '<div class="row" style="align-items:flex-start;gap:8px"><span class="material-symbols-outlined" style="font-size:15px;color:var(--brand-600);margin-top:1px">check</span><span class="small muted">' + esc(t) + '</span></div>';
+                return '<div class="row items-start u-gap-2"><span class="material-symbols-outlined fs-15 text-brand u-mt-1">check</span><span class="small muted">' + esc(t) + '</span></div>';
               }).join('') +
             '</div>'
           }) +
@@ -515,15 +515,15 @@
         flush: true,
         body: rows.length ? rows.map(function (m) {
           var used = m.uses >= m.max_uses;
-          return '<a class="row" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="padding:9px 16px;border-bottom:1px solid var(--border);gap:8px">' +
-            '<div style="flex:1;min-width:0">' +
+          return '<a class="row u-gap-2" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="padding:9px 16px;border-bottom:1px solid var(--border)">' +
+            '<div class="fill minw-0">' +
               '<div class="mono tiny">' + esc(m.mandate_id) + '</div>' +
               '<div class="tiny muted truncate">' + esc(m.plan_id) + ' · ' + esc(m.scope) + '</div>' +
             '</div>' +
             (used ? '<span class="badge badge--warning">habis</span>'
                   : '<span class="tiny faint">' + m.uses + '/' + m.max_uses + '</span>') +
             '</a>';
-        }).join('') : '<div style="padding:22px 16px" class="tiny muted">Tidak ada mandat aktif.</div>',
+        }).join('') : '<div class="pad-callout tiny muted">Tidak ada mandat aktif.</div>',
         foot: soon.length
           ? '<span class="tiny muted">' + soon.length + ' mandat sudah mencapai batas pakai.</span>'
           : '<span class="tiny muted">Semua mandat aktif masih punya sisa pemakaian.</span>'
@@ -534,11 +534,11 @@
     host.appendChild(ui.table({
       columns: [
         { key: 'mandate_id', label: 'Mandat', width: '104px', render: function (m) { return '<span class="mono">' + esc(m.mandate_id) + '</span>'; } },
-        { key: 'plan_id', label: 'Work package', width: '104px', render: function (m) { return '<a href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="color:var(--brand-600);font-weight:600">' + esc(m.plan_id) + '</a>'; } },
+        { key: 'plan_id', label: 'Work package', width: '104px', render: function (m) { return '<a href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" class="text-brand" style="font-weight:600">' + esc(m.plan_id) + '</a>'; } },
         { key: 'scope', label: 'Lingkup', render: function (m) { return '<span class="small">' + esc(m.scope) + '</span>'; } },
         { key: 'issued_at', label: 'Terbit', width: '148px', raw: function (m) { return m.issued_at; }, render: function (m) {
-          return '<div class="tiny" style="white-space:nowrap">' + esc(U.fmtDate(m.issued_at)) + '</div>' +
-            '<div class="tiny muted" style="white-space:nowrap">oleh ' + esc(m.issued_by) + '</div>';
+          return '<div class="tiny nowrap">' + esc(U.fmtDate(m.issued_at)) + '</div>' +
+            '<div class="tiny muted nowrap">oleh ' + esc(m.issued_by) + '</div>';
         }},
         { key: 'uses', label: 'Pakai', width: '64px', align: 'right', raw: function (m) { return m.uses; }, render: function (m) {
           if (m.uses == null) return '<span class="tiny faint" title="Server tidak melaporkan pemakaian">—</span>';
@@ -556,7 +556,7 @@
       var drawer = ui.drawer({
         eyebrow: 'Mandat', title: m.mandate_id, subtitle: 'Terikat pada ' + m.plan_id,
         body:
-          '<div class="row" style="gap:8px;margin-bottom:14px">' + D.mandateBadge(m.status) +
+          '<div class="row u-gap-2 u-mb-3">' + D.mandateBadge(m.status) +
             '<span class="badge badge--outline">' + esc(m.scope) + '</span></div>' +
           '<dl class="def-list">' +
             '<dt>Work package</dt><dd>' + esc(m.plan_id) + (p ? ' · ' + esc(p.intent) : '') + '</dd>' +
@@ -564,15 +564,15 @@
             '<dt>Oleh</dt><dd>' + esc(m.issued_by) + '</dd>' +
             '<dt>Berlaku s.d.</dt><dd>' + esc(m.expires_at ? U.fmtDate(m.expires_at) : '—') + '</dd>' +
             '<dt>Pemakaian</dt><dd>' + (m.uses == null ? '— <span class="tiny faint">(tidak dilaporkan server)</span>' : m.uses + ' dari ' + m.max_uses) + '</dd>' +
-            '<dt>Sidik rencana</dt><dd class="mono tiny" style="word-break:break-all">' + esc(m.plan_hash) + '</dd>' +
+            '<dt>Sidik rencana</dt><dd class="mono tiny break-all">' + esc(m.plan_hash) + '</dd>' +
           '</dl>' +
           '<div class="divider"></div>' +
-          '<div class="row" style="justify-content:space-between;margin-bottom:6px">' +
+          '<div class="row justify-between u-mb-2">' +
             '<h3 class="small strong">Aksi dalam mandat</h3>' +
             '<span class="tiny faint">' + (m.status === 'active' ? 'mandat aktif' : 'mandat ' + m.status) + '</span></div>' +
           '<div id="drawer-exec">' + actionsSection(m, p) + '</div>' +
-          (m.status === 'revoked' ? '<div class="banner banner--danger" style="margin-top:14px"><span class="material-symbols-outlined">undo</span><div><b>Dicabut</b> · ' + esc(U.fmtDate(m.revoked_at)) + '<div>' + esc(m.revoke_reason || '') + '</div></div></div>' : '') +
-          '<div class="banner banner--info" style="margin-top:14px"><span class="material-symbols-outlined">info</span>' +
+          (m.status === 'revoked' ? '<div class="banner banner--danger u-mt-3"><span class="material-symbols-outlined">undo</span><div><b>Dicabut</b> · ' + esc(U.fmtDate(m.revoked_at)) + '<div>' + esc(m.revoke_reason || '') + '</div></div></div>' : '') +
+          '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">info</span>' +
           '<div>Mandat tidak dapat diubah setelah terbit. Perubahan lingkup memerlukan work package dan persetujuan baru.</div></div>'
         ,
         footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>' +
@@ -584,7 +584,7 @@
           title: 'Cabut ' + m.mandate_id + '?', tone: 'danger', confirmLabel: 'Cabut mandat',
           subtitle: 'Tindakan ini mengubah wewenang',
           body: 'Mandat yang dicabut tidak dapat dipakai lagi. Eksekusi yang belum berjalan akan gagal validasi mandat.',
-          extra: '<div class="field" style="margin-top:12px"><label class="field__label">Alasan <span class="req">*</span></label><textarea class="textarea" id="mr" placeholder="Alasan pencabutan…"></textarea></div>',
+          extra: '<div class="field u-mt-3"><label class="field__label">Alasan <span class="req">*</span></label><textarea class="textarea" id="mr" placeholder="Alasan pencabutan…"></textarea></div>',
           required: ['mr']
         }).then(function (r) {
           if (!r || !r.ok) return;
@@ -640,10 +640,10 @@
             : (canRun
               ? '<button class="btn btn--secondary btn--sm" data-exec="' + esc(a.action_id) + '">Jalankan</button>'
               : '<span class="badge badge--outline">' + (mandate.status === 'active' ? 'Tanpa izin' : 'Tidak aktif') + '</span>');
-          return '<div class="row" style="justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">' +
-            '<div style="min-width:0"><div class="small strong mono">' + esc(a.action_id) + ' · ' + esc(a.action_type) + '</div>' +
+          return '<div class="row justify-between u-gap-3" style="padding:9px 0;border-bottom:1px solid var(--border)">' +
+            '<div class="minw-0"><div class="small strong mono">' + esc(a.action_id) + ' · ' + esc(a.action_type) + '</div>' +
               '<div class="tiny muted">ke ' + esc(a.target.display_name) + ' · ' + esc(a.target.masked_address) + '</div></div>' +
-            '<div style="flex:0 0 auto">' + right + '</div></div>';
+            '<div class="shrink-0">' + right + '</div></div>';
         }).join('');
       }
 
@@ -664,7 +664,7 @@
             (demo
               ? '<span class="badge badge--warning">Mode demo</span> Tidak ada panggilan server. Hasilnya hanya dicatat di sesi ini.'
               : '<span class="badge badge--outline">Adapter mock</span> Executor saat ini memakai adapter mock: pesan dicatat dengan ID bukti, tetapi tidak dikirim ke layanan eksternal.'),
-          extra: '<div class="tiny muted" style="margin-top:10px">Eksekusi yang sama tidak dapat diulang — idempotensi dijaga oleh pasangan mandat + aksi.</div>'
+          extra: '<div class="tiny muted u-mt-3">Eksekusi yang sama tidak dapat diulang — idempotensi dijaga oleh pasangan mandat + aksi.</div>'
         }).then(function (r) {
           if (!r || !r.ok) return;
           runExecute(mandate, action);
@@ -762,12 +762,12 @@
           '<a class="btn btn--secondary" href="#/execution"><span class="material-symbols-outlined">play_circle</span>Eksekusi</a>'
       }) +
       ui.demoBanner() +
-      '<div class="card"><div class="card__head" style="flex-wrap:wrap;gap:8px">' +
-        '<div class="input-wrap" style="flex:1 1 240px;max-width:320px"><span class="material-symbols-outlined">search</span>' +
+      '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
+        '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…" style="height:32px"></div>' +
-        ui.select('type', [{ value: 'all', label: 'Semua tipe event' }].concat(types.sort().map(function (t) { return { value: t, label: t.replace(/_/g, ' ') }; })), 'all', 'style="width:auto;height:32px;font-size:12px"') +
+        ui.select('type', [{ value: 'all', label: 'Semua tipe event' }].concat(types.sort().map(function (t) { return { value: t, label: t.replace(/_/g, ' ') }; })), 'all', 'class="select-sm"') +
         '<div class="spacer"></div>' +
-        '<span class="badge badge--outline"><span class="material-symbols-outlined" style="font-size:13px">lock</span>Append-only</span>' +
+        '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Append-only</span>' +
       '</div><div id="host"></div></div>';
 
     var host = root.querySelector('#host');
@@ -799,7 +799,7 @@
           { key: 'reason_code', label: 'Reason code', width: '160px', render: function (e) {
             return e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '<span class="faint tiny">—</span>';
           }},
-          { key: 'detail', label: 'Detail', render: function (e) { return '<span class="tiny muted truncate" style="display:block;max-width:280px">' + esc(U.detailText(e.detail) || '—') + '</span>'; } }
+          { key: 'detail', label: 'Detail', render: function (e) { return '<span class="tiny muted truncate cell-truncate-block">' + esc(U.detailText(e.detail) || '—') + '</span>'; } }
         ],
         rows: rows(), pageSize: 12,
         onRowClick: function (e) {
@@ -813,7 +813,7 @@
               '<dt>Reason code</dt><dd>' + (e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '—') + '</dd>' +
               '<dt>Detail</dt><dd>' + esc(U.detailText(e.detail) || '—') + '</dd>' +
               '<dt>Waktu</dt><dd class="mono tiny">' + esc(e.at) + '</dd>' +
-            '</dl><div class="banner banner--info" style="margin-top:14px"><span class="material-symbols-outlined">lock</span>' +
+            '</dl><div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">lock</span>' +
             '<div>Event audit tidak dapat diubah atau dihapus. Koreksi dilakukan dengan menambahkan event baru.</div></div>',
             footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
           });
@@ -841,26 +841,26 @@
         actions: (canEdit ? '<button class="btn btn--primary" id="new-policy"><span class="material-symbols-outlined">add</span>Kebijakan baru</button>' : '') +
           '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit</a>'
       }) +
-      (canEdit ? '' : '<div class="banner banner--info" style="margin-bottom:16px"><span class="material-symbols-outlined">lock</span>' +
+      (canEdit ? '' : '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">lock</span>' +
         '<div>Peran <b>' + esc(D.session.roleLabel()) + '</b> dapat melihat kebijakan tetapi tidak dapat mengubahnya. Perubahan memerlukan peran Governance Lead.</div></div>') +
       ui.demoBanner() +
-      '<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">' +
+      '<div class="grid grid--sidebar-sm">' +
         '<div class="card"><div class="card__head"><div><h2>Aturan aktif</h2><p>' +
           store.policies.filter(function (p) { return p.active; }).length + ' aktif dari ' + store.policies.length + ' aturan</p></div>' +
           '<div class="spacer"></div><span class="badge badge--outline">Deterministik</span></div>' +
           '<div class="card__body card__body--flush">' +
             store.policies.map(function (p, i) {
               var tone = p.severity === 'blocking' ? 'danger' : 'warning';
-              return '<div class="policy-row" data-policy="' + esc(p.id) + '" style="padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer">' +
-                '<div class="row" style="gap:10px;align-items:flex-start">' +
+              return '<div class="policy-row cursor-pointer" data-policy="' + esc(p.id) + '" style="padding:14px 16px;border-bottom:1px solid var(--border)">' +
+                '<div class="row u-gap-3 items-start">' +
                   '<span style="width:30px;height:30px;border-radius:8px;background:var(--' + tone + '-100);color:var(--' + tone + '-600);display:grid;place-items:center;flex:0 0 auto">' +
-                    '<span class="material-symbols-outlined" style="font-size:16px">' + (p.severity === 'blocking' ? 'block' : 'warning') + '</span></span>' +
-                  '<div style="flex:1;min-width:0">' +
-                    '<div class="row" style="gap:8px;margin-bottom:2px"><span class="mono tiny faint">' + esc(p.id) + '</span>' +
+                    '<span class="material-symbols-outlined fs-16">' + (p.severity === 'blocking' ? 'block' : 'warning') + '</span></span>' +
+                  '<div class="fill minw-0">' +
+                    '<div class="row u-gap-2 u-mb-1"><span class="mono tiny faint">' + esc(p.id) + '</span>' +
                       '<span class="small strong">' + esc(p.name) + '</span>' +
                       (p.active ? '<span class="badge badge--success">aktif</span>' : '<span class="badge badge--outline">nonaktif</span>') + '</div>' +
-                    '<div class="tiny muted" style="line-height:1.45">' + esc(p.desc) + '</div>' +
-                    '<div class="row" style="gap:12px;margin-top:5px"><span class="tiny faint">' + esc(p.category) + '</span>' +
+                    '<div class="tiny muted lh-145">' + esc(p.desc) + '</div>' +
+                    '<div class="row u-gap-3 u-mt-1"><span class="tiny faint">' + esc(p.category) + '</span>' +
                       '<span class="tiny faint">' + esc(p.scope) + '</span>' +
                       '<span class="tiny faint">diperbarui ' + U.rel(p.updated) + '</span></div>' +
                   '</div>' +
@@ -871,7 +871,7 @@
           '</div></div>' +
         '<div class="stack">' +
           ui.card({ title: 'Distribusi keparahan', body:
-            '<div class="stack" style="gap:10px">' +
+            '<div class="stack u-gap-3">' +
               '<div class="bar-row"><span class="bar-row__label">Blocking</span><span class="bar-row__track"><i class="bar-row__fill" style="width:' +
                 Math.round(store.policies.filter(function (p) { return p.severity === 'blocking'; }).length / store.policies.length * 100) + '%;background:var(--danger-600)"></i></span>' +
                 '<span class="bar-row__val">' + store.policies.filter(function (p) { return p.severity === 'blocking'; }).length + '</span></div>' +
@@ -891,7 +891,7 @@
             })()
           }) +
           ui.card({ title: 'Catatan', body:
-            '<p class="small muted" style="line-height:1.6">Policy Validator adalah mesin aturan deterministik, bukan agen AI. Untuk masukan yang sama ia selalu memberi hasil yang sama — sehingga boleh memblokir tanpa persetujuan manusia.</p>'
+            '<p class="small muted lh-16">Policy Validator adalah mesin aturan deterministik, bukan agen AI. Untuk masukan yang sama ia selalu memberi hasil yang sama — sehingga boleh memblokir tanpa persetujuan manusia.</p>'
           }) +
         '</div>' +
       '</div>';
@@ -903,11 +903,11 @@
         ui.drawer({
           eyebrow: 'Kebijakan', title: p.id + ' · ' + p.name, subtitle: p.category,
           body:
-            '<div class="row" style="gap:8px;margin-bottom:12px">' +
+            '<div class="row u-gap-2 u-mb-3">' +
               '<span class="badge badge--' + (p.severity === 'blocking' ? 'danger' : 'warning') + '">' + esc(p.severity) + '</span>' +
               (p.active ? '<span class="badge badge--success">aktif</span>' : '<span class="badge badge--outline">nonaktif</span>') +
             '</div>' +
-            '<p class="small" style="line-height:1.6;color:var(--text-2)">' + esc(p.desc) + '</p>' +
+            '<p class="small lh-16 text-2">' + esc(p.desc) + '</p>' +
             '<div class="divider"></div>' +
             '<dl class="def-list">' +
               '<dt>Cakupan</dt><dd>' + esc(p.scope) + '</dd>' +
@@ -916,9 +916,9 @@
               '<dt>Oleh</dt><dd>' + esc(p.by) + '</dd>' +
             '</dl>' +
             '<div class="divider"></div>' +
-            '<h3 style="margin-bottom:8px">Blokir terkait</h3>' +
+            '<h3 class="u-mb-2">Blokir terkait</h3>' +
             (blocks.length ? blocks.slice(0, 4).map(function (e) {
-              return '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--border)"><div style="flex:1;min-width:0">' +
+              return '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--border)"><div class="fill minw-0">' +
                 '<div class="tiny mono faint">' + esc(e.plan_id || '—') + '</div><div class="tiny muted">' + esc(U.detailText(e.detail) || e.reason_code || '—') + '</div></div>' +
                 '<span class="tiny faint">' + U.rel(e.at) + '</span></div>';
             }).join('') : '<p class="tiny muted">Belum ada blokir tercatat untuk aturan ini.</p>')

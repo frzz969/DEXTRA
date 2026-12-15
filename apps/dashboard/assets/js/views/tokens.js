@@ -88,7 +88,7 @@
         title: 'Terbitkan token API',
         subtitle: live ? 'Tercatat di backend (/api/v1/tokens)' : 'Demo lokal — tidak tercatat di backend',
         body:
-          '<div class="stack" style="gap:12px">' +
+          '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="ent-token-name">Nama token<span class="req">*</span></label>' +
               '<input class="input" id="ent-token-name" placeholder="mis. ci-deploy-prod"></div>' +
             '<div class="field"><label class="field__label" for="ent-token-expiry">Kedaluwarsa</label>' +
@@ -212,9 +212,9 @@
           notice +
           '<div class="field"><label class="field__label" for="ent-reveal-secret">Plaintext (sekali tampil)</label>' +
             '<input class="input mono" id="ent-reveal-secret" readonly value="' + esc(r.plaintext) + '"></div>' +
-          '<div class="row" style="gap:8px;margin-top:10px">' +
+          '<div class="row u-gap-2 u-mt-3">' +
             '<button class="btn btn--secondary btn--sm" id="ent-reveal-copy"><span class="material-symbols-outlined">content_copy</span>Salin' + (r.demo ? ' string DEMO' : '') + '</button>' +
-            '<label class="tiny" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="ent-reveal-ack"> Saya sudah menyalin</label>' +
+            '<label class="tiny u-gap-2" style="display:flex;align-items:center"><input type="checkbox" id="ent-reveal-ack"> Saya sudah menyalin</label>' +
             '<button class="btn btn--primary btn--sm" id="ent-reveal-close" disabled>Tutup</button>' +
           '</div>'
       });

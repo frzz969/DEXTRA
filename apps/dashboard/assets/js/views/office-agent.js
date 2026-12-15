@@ -271,15 +271,15 @@
               '<p class="tiny muted">.md atau .txt, maksimum 1 MB. Berkas dibaca di peramban dan tidak diunggah ke mana pun pada mode demo.</p></div>' +
             '<input type="file" id="oa-file" accept=".md,.txt,text/markdown,text/plain" hidden>' +
           '</div>' +
-          (local.fileError ? '<div class="field__error" style="margin-top:8px"><span class="material-symbols-outlined">error</span>' + esc(local.fileError) + '</div>' : '') +
+          (local.fileError ? '<div class="field__error u-mt-2"><span class="material-symbols-outlined">error</span>' + esc(local.fileError) + '</div>' : '') +
           (local.file ? fileCardHtml() : '');
       } else {
         body =
           '<div class="oa-voice">' +
-            '<div class="row" style="margin-bottom:8px"><span class="material-symbols-outlined" style="color:var(--faint)">mic_off</span>' +
+            '<div class="row u-mb-2"><span class="material-symbols-outlined text-faint">mic_off</span>' +
               '<b>Input suara belum tersedia</b><span class="badge badge--outline">Belum tersedia</span></div>' +
             '<p class="small muted">Layanan pengenalan suara (ASR) belum terhubung ke backend, jadi rekaman tidak dapat diproses. Tidak ada tombol rekam di layar ini karena tidak ada yang bisa dilakukan tombol itu.</p>' +
-            '<p class="tiny faint" style="margin-top:8px">Gunakan tab Teks atau Dokumen untuk melanjutkan.</p>' +
+            '<p class="tiny faint u-mt-2">Gunakan tab Teks atau Dokumen untuk melanjutkan.</p>' +
           '</div>';
       }
 
@@ -324,7 +324,7 @@
       var src = m.sumber || {};
       return '<div class="stack">' +
         '<section class="card">' +
-          '<div class="card__head"><div style="min-width:0"><h2>' + esc(m.title || 'Ringkasan rapat') + '</h2>' +
+          '<div class="card__head"><div class="minw-0"><h2>' + esc(m.title || 'Ringkasan rapat') + '</h2>' +
             '<p>' + esc(U.fmtDay(m.tanggal)) + (m.waktu ? ' · ' + esc(m.waktu.start) + '–' + esc(m.waktu.end) + ' ' + esc(m.waktu.timezone) : '') + '</p></div>' +
             '<div class="spacer"></div><span class="badge badge--info">Hasil ekstraksi</span></div>' +
           '<div class="card__body">' +
@@ -412,15 +412,15 @@
     function clarificationPanelHtml(s) {
       if (!s.clarifications || !s.clarifications.length) {
         return '<section class="card"><div class="card__body oa-clarify-done">' +
-          '<span class="material-symbols-outlined" style="color:var(--success-600)">check_circle</span>' +
+          '<span class="material-symbols-outlined text-success">check_circle</span>' +
           '<div><b>Tidak ada klarifikasi diperlukan.</b>' +
           '<p class="small muted">Semua tindakan sudah memiliki penerima dan jadwal yang jelas.</p></div></div></section>';
       }
       var answered = s.answers && Object.keys(s.answers).length > 0;
       if (answered) {
         return '<section class="card oa-clarify"><div class="card__body oa-clarify-done">' +
-          '<span class="material-symbols-outlined" style="color:var(--success-600)">task_alt</span>' +
-          '<div style="flex:1;min-width:0"><b>Klarifikasi dijawab</b>' +
+          '<span class="material-symbols-outlined text-success">task_alt</span>' +
+          '<div class="fill minw-0"><b>Klarifikasi dijawab</b>' +
           '<p class="small muted">Penerima dan jadwal pada tindakan di atas sudah diperbarui dari jawaban Anda.</p></div>' +
           '<button class="btn btn--primary btn--sm" data-oa="stage" data-n="4">Tinjau rencana<span class="material-symbols-outlined">arrow_forward</span></button>' +
           '</div></section>';
@@ -459,7 +459,7 @@
           '<div class="oa-q__title"><span class="oa-q__badge">1</span><div><b>' + esc(q.question) + '</b>' +
             '<div class="tiny faint">Tindakan ' + esc(q.action_id) + ' · pilih satu kontak atau isi email lain.</div></div></div>' +
           '<div class="oa-options">' + options + '</div>' +
-          '<div class="field" style="margin-top:10px">' +
+          '<div class="field u-mt-3">' +
             '<label class="field__label" for="oa-recipient-email">Atau email lain</label>' +
             '<input class="input" id="oa-recipient-email" type="email" autocomplete="off" placeholder="nama@kenari.co.id" value="' + esc((selected && selected.email) || '') + '">' +
             '<div class="field__hint">Dipakai hanya bila kontak yang benar tidak ada pada daftar di atas.</div>' +
@@ -493,7 +493,7 @@
           '<div class="tiny faint">Tindakan ' + esc(q.action_id) + ' · nama peserta dipakai pada undangan rapat.</div></div></div>' +
         '<div class="field"><label class="field__label" for="oa-loc">Lokasi<span class="req">*</span></label>' +
           '<input class="input" id="oa-loc" type="text" placeholder="Ruang Rapat Melati, Lantai 3" value="' + esc(lc.location || '') + '"></div>' +
-        '<div class="field" style="margin-top:10px"><span class="field__label">Peserta<span class="req">*</span></span>' +
+        '<div class="field u-mt-3"><span class="field__label">Peserta<span class="req">*</span></span>' +
           '<div class="oa-checks">' + (q.attendees || []).map(function (p) {
             var on = chosen.indexOf(p.name) >= 0;
             return '<label class="oa-check"><input type="checkbox" name="oa-attendee" value="' + esc(p.name) + '"' + (on ? ' checked' : '') + '>' +
@@ -568,7 +568,7 @@
       return '<section class="oa-plan-action">' +
         '<div class="oa-plan-action__head">' +
           '<span class="oa-plan-action__num">' + String(index + 1).padStart(2, '0') + '</span>' +
-          '<div style="min-width:0;flex:1"><h3>Action ' + String(index + 1).padStart(2, '0') + ' — ' + esc(a.title || a.action_id) + '</h3>' +
+          '<div class="minw-0 fill"><h3>Action ' + String(index + 1).padStart(2, '0') + ' — ' + esc(a.title || a.action_id) + '</h3>' +
             '<p class="tiny muted">' + esc(a.action_type || '') + ' · ' + esc(a.channel || '') + ' · adapter ' + esc(a.adapter || 'mock') + '</p></div>' +
           '<span class="oa-adapter">MOCK ADAPTER</span>' +
         '</div>' +
@@ -607,7 +607,7 @@
           : '') +
         (s.planChanged
           ? '<div class="banner banner--warning"><span class="material-symbols-outlined">history</span>' +
-            '<div style="flex:1;min-width:0"><b>Rencana berubah — hash dan persetujuan sebelumnya tidak berlaku.</b>' +
+            '<div class="fill minw-0"><b>Rencana berubah — hash dan persetujuan sebelumnya tidak berlaku.</b>' +
             ' Lakukan validasi ulang sebelum meminta persetujuan.' +
             (isDemo()
               ? ' <span class="tiny">Di demo, hash dihitung ulang di peramban dan bukan sha256 server.</span>'
@@ -616,13 +616,13 @@
             '</div>'
           : '') +
         '<section class="card">' +
-          '<div class="card__head"><div style="min-width:0"><h2>Pratinjau rencana</h2>' +
+          '<div class="card__head"><div class="minw-0"><h2>Pratinjau rencana</h2>' +
             '<p>Isi persis yang akan dijalankan bila disetujui.</p></div><div class="spacer"></div>' + statusBadge(p.status) + '</div>' +
           '<div class="card__body">' +
             dl([
               ['Plan ID', '<span class="mono mono--wrap">' + esc(p.plan_id) + '</span>'],
-              ['Plan hash', '<span class="row" style="gap:8px;align-items:flex-start">' +
-                '<span class="mono mono--wrap" style="flex:1;min-width:0">' + esc(p.plan_hash || '—') + '</span>' +
+              ['Plan hash', '<span class="row u-gap-2 items-start">' +
+                '<span class="mono mono--wrap fill minw-0">' + esc(p.plan_hash || '—') + '</span>' +
                 '<button class="btn btn--ghost btn--sm" data-oa="copy-hash" data-hash="' + esc(p.plan_hash || '') + '" aria-label="Salin plan hash">' +
                 '<span class="material-symbols-outlined">content_copy</span>Salin</button></span>'],
               ['Status', statusBadge(p.status) + (p.status === 'PENDING_APPROVAL' && p.plan_hash && p.plan_hash.indexOf('demo_') === 0
@@ -701,11 +701,11 @@
               var decision = h.decision === 'REJECTED' ? 'REJECTED' : 'APPROVED';
               return '<div class="oa-history__row">' +
                 statusBadge(decision) +
-                '<div style="flex:1;min-width:0"><b>' + esc(h.approver_name || (h.demo ? 'Demo lokal' : 'Tidak dilaporkan server')) + '</b>' +
+                '<div class="fill minw-0"><b>' + esc(h.approver_name || (h.demo ? 'Demo lokal' : 'Tidak dilaporkan server')) + '</b>' +
                   (h.demo ? ' ' + demoChip() : '') +
                   '<div class="tiny muted">' + esc(U.fmtDate(h.at)) + '</div>' +
-                  (h.reason ? '<div class="small" style="margin-top:4px">' + esc(h.reason) + '</div>' : '') +
-                  (h.note ? '<div class="tiny faint" style="margin-top:2px">' + esc(h.note) + '</div>' : '') +
+                  (h.reason ? '<div class="small u-mt-1">' + esc(h.reason) + '</div>' : '') +
+                  (h.note ? '<div class="tiny faint u-mt-1">' + esc(h.note) + '</div>' : '') +
                 '</div></div>';
             }).join('') + '</div>'
             : '<p class="small muted">Belum ada keputusan pada permintaan ini.</p>') +
@@ -733,7 +733,7 @@
           (blocks.length
             ? blocks.map(function (f) { return '<span class="mono">' + esc(f.code) + '</span> — ' + esc(f.message); }).join('<br>')
             : 'Kebijakan memblokir rencana ini.') +
-          '<div style="margin-top:6px"><b>Langkah berikutnya:</b> perbaiki penerima pada permintaan atau susun rencana baru dari tahap 1. Persetujuan tidak dapat diberikan selama temuan memblokir masih ada.</div>' +
+          '<div class="u-mt-2"><b>Langkah berikutnya:</b> perbaiki penerima pada permintaan atau susun rencana baru dari tahap 1. Persetujuan tidak dapat diberikan selama temuan memblokir masih ada.</div>' +
           '</div></div>';
       } else if (ex.length) {
         var dispatched = ex.filter(function (e) { return e.status === 'DISPATCHED_MOCK'; }).length;
@@ -746,7 +746,7 @@
             return '<div class="oa-exec">' +
               '<div class="oa-exec__head">' +
                 '<span class="mono">' + esc(e.action_id) + '</span>' +
-                '<span class="small strong" style="flex:1;min-width:0">' + esc(actionTitle(p, e.action_id)) + '</span>' +
+                '<span class="small strong fill minw-0">' + esc(actionTitle(p, e.action_id)) + '</span>' +
                 statusBadge(e.status) +
               '</div>' +
               dl([
@@ -759,13 +759,13 @@
             '</div>';
           }).join('') + '</div>' +
           (isDemo()
-            ? '<div class="banner banner--info" style="margin-top:12px"><span class="material-symbols-outlined">science</span>' +
+            ? '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">science</span>' +
               '<div><b>Adapter mock tidak membuat apa pun di sistem eksternal.</b> Tidak ada email terkirim, tidak ada jadwal di kalender, dan tidak ada tugas di papan tugas. "Didispatch (mock)" bukan "terkirim".</div></div>'
-            : '<div class="banner banner--info" style="margin-top:12px"><span class="material-symbols-outlined">science</span>' +
+            : '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">science</span>' +
               '<div><b>Execution Gateway server.</b> Hasil per tindakan akan dicatat lewat rantai audit setelah eksekusi diproses.</div></div>');
       } else if (p.status === 'APPROVED') {
-        body = '<p class="small muted" style="margin-bottom:12px">Rencana sudah disetujui. Eksekusi harus diminta terpisah; persetujuan tidak menjalankan tindakan.</p>' +
-          '<div class="banner ' + (isDemo() ? 'banner--demo' : 'banner--info') + '" style="margin-bottom:12px"><span class="material-symbols-outlined">science</span>' +
+        body = '<p class="small muted u-mb-3">Rencana sudah disetujui. Eksekusi harus diminta terpisah; persetujuan tidak menjalankan tindakan.</p>' +
+          '<div class="banner ' + (isDemo() ? 'banner--demo' : 'banner--info') + ' u-mb-3"><span class="material-symbols-outlined">science</span>' +
             '<div><b>' + (isDemo() ? 'Mode demo.' : 'Mode live — eksekusi lewat server.') + '</b> Eksekusi hanya menghasilkan catatan hasil per tindakan di layar. Tidak ada email, jadwal, atau tugas yang dibuat.</div></div>' +
           '<button class="btn btn--primary" data-oa="execute"><span class="material-symbols-outlined">play_arrow</span>Minta eksekusi</button>';
       } else if (p.status === 'REJECTED') {
@@ -828,7 +828,7 @@
       if (s.mode === 'demo' && req) {
         variants = '<div class="divider"></div><div class="oa-variants">' +
           '<span class="tiny faint">Varian skenario demo</span>' +
-          '<div class="row row--wrap" style="gap:6px;margin-top:6px">' +
+          '<div class="row row--wrap u-gap-2 u-mt-2">' +
           [['normal', 'Normal'], ['blocked', 'Diblokir'], ['rejected', 'Ditolak'], ['changed', 'Rencana berubah']].map(function (v) {
             return '<button class="chip chip--sm" data-oa="variant" data-variant="' + v[0] + '">' + esc(v[1]) + '</button>';
           }).join('') +
@@ -844,7 +844,7 @@
     function authorityCardHtml() {
       return ui.card({
         title: 'Batas kewenangan',
-        body: '<div class="stack" style="gap:8px">' +
+        body: '<div class="stack u-gap-2">' +
           [
             'Office Agent tidak pernah mengirim email atau membuat jadwal atas namanya sendiri.',
             'Persetujuan hanya sah bila datang dari respons server, bukan dari peramban.',
@@ -855,8 +855,8 @@
               ? 'Mode demo tidak mengirim data apa pun; semua proses berjalan di peramban.'
               : 'Mode live: permintaan, persetujuan, dan eksekusi berjalan lewat tool server.')
           ].map(function (x) {
-            return '<div class="row" style="gap:8px;align-items:flex-start"><span class="material-symbols-outlined" style="font-size:15px;color:var(--faint);margin-top:1px">remove</span>' +
-              '<span class="small muted" style="line-height:1.5">' + esc(x) + '</span></div>';
+            return '<div class="row u-gap-2 items-start"><span class="material-symbols-outlined fs-15 text-faint u-mt-1">remove</span>' +
+              '<span class="small muted lh-15">' + esc(x) + '</span></div>';
           }).join('') +
         '</div>'
       });
@@ -1155,8 +1155,8 @@
         confirmLabel: 'Setujui',
         body: 'Anda menyetujui rencana <b>' + esc(p.plan_id) + '</b> dengan hash ' +
           '<span class="mono mono--wrap">' + esc(p.plan_hash) + '</span>.' +
-          '<p class="small muted" style="margin-top:8px">Persetujuan tidak menjalankan tindakan. Eksekusi diminta terpisah pada tahap 5.</p>' +
-          (isDemo() ? '<div class="banner banner--demo" style="margin-top:10px"><span class="material-symbols-outlined">science</span><div>Demo lokal: keputusan tidak dikirim ke backend dan tidak tercatat di mana pun.</div></div>' : '')
+          '<p class="small muted u-mt-2">Persetujuan tidak menjalankan tindakan. Eksekusi diminta terpisah pada tahap 5.</p>' +
+          (isDemo() ? '<div class="banner banner--demo u-mt-3"><span class="material-symbols-outlined">science</span><div>Demo lokal: keputusan tidak dikirim ke backend dan tidak tercatat di mana pun.</div></div>' : '')
       }).then(function (r) {
         if (!r.ok) return;
         doApprove('APPROVED', null);
@@ -1172,14 +1172,14 @@
         tone: 'danger',
         confirmLabel: 'Tolak',
         required: ['oa-reason'],
-        body: '<div class="small" style="color:var(--text-2);margin-bottom:10px">Alasan dicatat bersama keputusan dan tidak dapat dikosongkan.</div>' +
+        body: '<div class="small text-2 u-mb-3">Alasan dicatat bersama keputusan dan tidak dapat dikosongkan.</div>' +
           ui.field({
             id: 'oa-reason',
             label: 'Alasan penolakan',
             required: true,
             control: '<textarea class="textarea" id="oa-reason" rows="3" placeholder="Jelaskan alasan penolakan"></textarea>'
           }) +
-          (isDemo() ? '<div class="banner banner--demo" style="margin-top:10px"><span class="material-symbols-outlined">science</span><div>Demo lokal: penolakan tidak dikirim ke backend.</div></div>' : '')
+          (isDemo() ? '<div class="banner banner--demo u-mt-3"><span class="material-symbols-outlined">science</span><div>Demo lokal: penolakan tidak dikirim ke backend.</div></div>' : '')
       }).then(function (r) {
         if (!r.ok) return;
         doApprove('REJECTED', r.values['oa-reason'] || '');
@@ -1199,8 +1199,8 @@
         body: (isDemo()
           ? 'Eksekusi dijalankan per tindakan dengan adapter mock. Hasilnya adalah catatan di layar, bukan pengiriman nyata.'
           : 'Eksekusi dijalankan per tindakan melalui Execution Gateway dengan mandate server. Hasilnya adalah catatan di layar, bukan pengiriman nyata.') +
-          '<p class="small muted" style="margin-top:8px">Tidak ada email, jadwal, atau tugas yang dibuat di sistem eksternal.</p>' +
-          (isDemo() ? '<div class="banner banner--demo" style="margin-top:10px"><span class="material-symbols-outlined">science</span><div>Demo lokal: tidak ada permintaan eksekusi yang dikirim ke backend.</div></div>' : '')
+          '<p class="small muted u-mt-2">Tidak ada email, jadwal, atau tugas yang dibuat di sistem eksternal.</p>' +
+          (isDemo() ? '<div class="banner banner--demo u-mt-3"><span class="material-symbols-outlined">science</span><div>Demo lokal: tidak ada permintaan eksekusi yang dikirim ke backend.</div></div>' : '')
       }).then(function (r) {
         if (!r.ok) return;
         doExecute();
@@ -1235,7 +1235,7 @@
       var live = !isDemo();
       var body =
         (live
-          ? '<div class="banner banner--warning" style="margin-bottom:14px"><span class="material-symbols-outlined">rule</span>' +
+          ? '<div class="banner banner--warning u-mb-3"><span class="material-symbols-outlined">rule</span>' +
             '<div><b>Ubah rencana belum didukung server.</b> Kontrak Office Agent belum memiliki tool untuk menyimpan perubahan rencana, jadi tombol simpan dinonaktifkan. Perubahan tidak dikirim dan tidak disimpan.</div></div>'
           : '') +
         ui.field({
@@ -1244,15 +1244,15 @@
           required: true,
           control: '<input class="input" id="oa-edit-subject" type="text" value="' + esc((a1 && a1.subject) || '') + '"' + (live ? ' disabled' : '') + '>'
         }) +
-        '<div class="field" style="margin-top:12px"><label class="field__label" for="oa-edit-body">Isi email</label>' +
+        '<div class="field u-mt-3"><label class="field__label" for="oa-edit-body">Isi email</label>' +
           '<textarea class="textarea" id="oa-edit-body" rows="12"' + (live ? ' disabled' : '') + '>' + esc((a1 && a1.body) || '') + '</textarea></div>' +
-        '<div class="oa-grid-2" style="margin-top:12px">' +
+        '<div class="oa-grid-2 u-mt-3">' +
           '<div class="field"><label class="field__label" for="oa-edit-date">Tanggal rapat</label>' +
             '<input class="input" id="oa-edit-date" type="date" value="' + esc(sch.date) + '"' + (live ? ' disabled' : '') + '></div>' +
           '<div class="field"><label class="field__label" for="oa-edit-time">Waktu rapat</label>' +
             '<input class="input" id="oa-edit-time" type="time" value="' + esc(sch.time) + '"' + (live ? ' disabled' : '') + '></div>' +
         '</div>' +
-        '<div class="tiny faint" style="margin-top:10px">Menyimpan tidak langsung memvalidasi. Setelah disimpan, rencana ditandai berubah dan harus divalidasi ulang sebelum dapat disetujui.</div>';
+        '<div class="tiny faint u-mt-3">Menyimpan tidak langsung memvalidasi. Setelah disimpan, rencana ditandai berubah dan harus divalidasi ulang sebelum dapat disetujui.</div>';
 
       ui.drawer({
         eyebrow: 'Tinjauan rencana',

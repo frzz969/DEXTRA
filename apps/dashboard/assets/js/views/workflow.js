@@ -93,8 +93,8 @@
               '<dt>Diminta oleh</dt><dd>' + esc(run.requestedBy) + '</dd>' +
               (run.error ? '<dt>Error (DEMO)</dt><dd class="small">' + esc(run.error) + '</dd>' : '') +
             '</dl>' +
-            '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Linimasa eksekusi</div>' +
-              '<div class="stack" style="gap:8px">' + (trace || []).map(function (t) {
+            '<div class="u-mt-3"><div class="small strong u-mb-2">Linimasa eksekusi</div>' +
+              '<div class="stack u-gap-2">' + (trace || []).map(function (t) {
                 return '<div class="ent-status-line"><span class="material-symbols-outlined" style="color:var(--' + (t.status === 'ok' ? 'success' : (t.status === 'error' ? 'danger' : 'warning')) + '-600)">' + (t.status === 'ok' ? 'check_circle' : (t.status === 'error' ? 'error' : 'schedule')) + '</span>' +
                   '<span><b>' + esc(t.stepId) + '</b> · ' + esc(t.type) + ' · ' + esc(t.message) + (t.durationMs ? ' (' + Math.round(t.durationMs / 1000) + ' dtk)' : '') + '</span></div>';
               }).join('') + '</div></div>',
@@ -129,15 +129,15 @@
             '<dt>Jumlah run (DEMO)</dt><dd>' + esc(w.runCountDemo) + '</dd>' +
             '<dt>Pembaruan</dt><dd>' + esc(U.fmtDate(w.updatedAt)) + '</dd>' +
           '</dl>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Langkah</div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Langkah</div>' +
             '<ol class="ent-stepper">' + (w.steps || []).map(function (s, i) {
               return '<li><span class="ent-stepper__icon"><span class="material-symbols-outlined">' + (STEP_ICON[s.type] || 'circle') + '</span></span>' +
                 '<div><div class="small strong">' + esc(s.name) + '</div>' +
                 '<div class="tiny muted">' + esc(s.type) + (s.tool ? ' · ' + esc(s.tool) : '') + (s.approverRole ? ' · approver ' + esc(s.approverRole) : '') + (s.condition ? ' · kondisi ' + esc(s.condition) : '') + '</div></div></li>';
             }).join('') + '</ol></div>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Run terkait (DEMO)</div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Run terkait (DEMO)</div>' +
             (rows.length ? rows.map(function (r) {
-              return '<button class="btn btn--secondary btn--sm" data-run-id="' + esc(r.runId) + '" style="margin:2px"><span class="material-symbols-outlined">play_circle</span>' + esc(r.runId) + ' · ' + esc(RUN_LABEL[r.status] || r.status) + '</button>';
+              return '<button class="btn btn--secondary btn--sm u-my-1" data-run-id="' + esc(r.runId) + '"><span class="material-symbols-outlined">play_circle</span>' + esc(r.runId) + ' · ' + esc(RUN_LABEL[r.status] || r.status) + '</button>';
             }).join(' ') : '<p class="tiny muted">Belum ada run pada fixture.</p>') + '</div>',
         footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
       });
@@ -238,13 +238,13 @@
                   '<dt>Pemicu</dt><dd>' + esc((sel.triggers || []).join(', ')) + '</dd>' +
                   '<dt>Run terakhir (DEMO)</dt><dd>' + esc(sel.lastRunAt ? U.fmtDate(sel.lastRunAt) : '—') + '</dd>' +
                 '</dl>' +
-                '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Langkah</div>' +
+                '<div class="u-mt-3"><div class="small strong u-mb-2">Langkah</div>' +
                   '<ol class="ent-stepper">' + (sel.steps || []).map(function (s) {
                     return '<li><span class="ent-stepper__icon"><span class="material-symbols-outlined">' + (STEP_ICON[s.type] || 'circle') + '</span></span>' +
                       '<div><div class="small strong">' + esc(s.name) + '</div>' +
                       '<div class="tiny muted">' + esc(s.type) + (s.tool ? ' · ' + esc(s.tool) : '') + (s.approverRole ? ' · approver ' + esc(s.approverRole) : '') + (s.condition ? ' · kondisi ' + esc(s.condition) : '') + (s.optional ? ' · opsional' : '') + '</div></div></li>';
                   }).join('') + '</ol></div>' +
-                '<div style="margin-top:14px"><button class="btn btn--secondary btn--sm" id="wf-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
+                '<div class="u-mt-3"><button class="btn btn--secondary btn--sm" id="wf-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
               foot: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
             });
           }

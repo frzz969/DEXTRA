@@ -141,7 +141,7 @@
             '<dt>Accepted at</dt><dd>' + esc(m.acceptedAt ? U.fmtDate(m.acceptedAt) : '— (undangan belum diterima)') + '</dd>' +
             '<dt>Sumber</dt><dd>' + esc(m.source || (live ? 'backend' : 'demo fixture')) + '</dd>' +
           '</dl>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Kapabilitas peran</div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Kapabilitas peran</div>' +
             (caps.length
               ? '<div class="ent-scope-list">' + caps.map(function (c) {
                   var isUnbacked = unbacked.indexOf(c) >= 0;
@@ -170,12 +170,12 @@
           '<dl class="ent-kv"><dt>Role ID</dt><dd class="mono">' + esc(role.id) + '</dd>' +
             '<dt>Tipe</dt><dd>' + (role.system ? 'Peran sistem' : 'Peran kustom') + '</dd>' +
             '<dt>Kapabilitas</dt><dd>' + role.capabilities.length + ' terdaftar' + (role.unbacked.length ? ', ' + role.unbacked.length + ' belum tersedia di server' : '') + '</dd></dl>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Kapabilitas</div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Kapabilitas</div>' +
             '<div class="ent-scope-list">' + role.capabilities.map(function (c) {
               var isUnbacked = role.unbacked.indexOf(c) >= 0;
               return '<span class="badge ' + (isUnbacked ? 'badge--outline ent-unbacked' : 'badge--brand') + '">' + esc(c) + (isUnbacked ? ' · belum tersedia' : '') + '</span>';
             }).join('') + '</div></div>' +
-          '<div class="ent-warning-card" style="margin-top:14px"><span class="material-symbols-outlined">rule</span><div>Keputusan otorisasi nyata tetap di server.</div></div>',
+          '<div class="ent-warning-card u-mt-3"><span class="material-symbols-outlined">rule</span><div>Keputusan otorisasi nyata tetap di server.</div></div>',
         footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
       });
     }
@@ -271,15 +271,15 @@
             title: esc(r.label) + ' ' + (live ? liveChip() : demoChip()),
             desc: esc(r.description),
             body:
-              '<div class="row" style="gap:14px;margin-bottom:10px">' +
-                '<div><div class="kpi__label">Kapabilitas</div><div class="kpi__value" style="font-size:22px">' + r.capabilities.length + '</div></div>' +
-                '<div><div class="kpi__label">Belum tersedia</div><div class="kpi__value" style="font-size:22px;color:var(--warning-600)">' + r.unbacked.length + '</div></div>' +
+              '<div class="row u-gap-3 u-mb-3">' +
+                '<div><div class="kpi__label">Kapabilitas</div><div class="kpi__value fs-22">' + r.capabilities.length + '</div></div>' +
+                '<div><div class="kpi__label">Belum tersedia</div><div class="kpi__value fs-22 text-warning">' + r.unbacked.length + '</div></div>' +
               '</div>' +
               (r.unbacked.length ? '<div class="tiny muted">Belum tersedia di server: ' + esc(r.unbacked.join(', ')) + '</div>' : '<div class="tiny muted">Semua kapabilitas peran ini didukung server.</div>'),
             foot: '<button class="btn btn--secondary btn--sm" data-role-id="' + esc(r.id) + '"><span class="material-symbols-outlined">visibility</span>Detail peran</button>'
           });
         }).join('') + '</div>' +
-        '<div class="ent-warning-card" style="margin-top:12px"><span class="material-symbols-outlined">block</span><div>Membuat atau mengubah peran dinonaktifkan: belum ada endpoint backend POST/PATCH /roles. Tidak ada tombol simpan yang berpura-pura berfungsi.</div></div>';
+        '<div class="ent-warning-card u-mt-3"><span class="material-symbols-outlined">block</span><div>Membuat atau mengubah peran dinonaktifkan: belum ada endpoint backend POST/PATCH /roles. Tidak ada tombol simpan yang berpura-pura berfungsi.</div></div>';
       } else if (state.tab === 'matriks') {
         var cols = state.permissions;
         var roleIds = live ? state.roles.map(function (r) { return r.id; }) : ['governance_lead', 'operations_manager', 'auditor', 'finance_approver', 'requester'];

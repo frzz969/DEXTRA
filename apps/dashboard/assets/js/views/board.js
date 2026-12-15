@@ -48,11 +48,11 @@
           '<a class="btn btn--primary" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a>'
       }) +
       (store.mode === 'live' ? ui.prototypeBanner('Kartu dibaca dari work package di server; kolom mengikuti statusnya. Memindahkan kartu hanya mengubah tampilan di peramban ini — status tata kelola tidak berubah tanpa persetujuan dan mandat.') : ui.prototypeBanner('Memindahkan kartu hanya mengubah tampilan lokal di peramban ini. Status tata kelola sebuah work package tidak berubah tanpa persetujuan dan mandat.')) +
-      '<div class="card" style="margin-bottom:16px"><div class="card__body" style="padding:10px 14px">' +
-        '<div class="row row--wrap" style="gap:10px">' +
-          '<div class="input-wrap" style="flex:1 1 220px;max-width:300px"><span class="material-symbols-outlined">search</span>' +
+      '<div class="card u-mb-4"><div class="card__body pad-bar">' +
+        '<div class="row row--wrap u-gap-3">' +
+          '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
             '<input class="input input--icon" id="q" placeholder="Cari kartu…" style="height:32px"></div>' +
-          (assigneeOptions().length ? ui.select('spec', [{ value: 'all', label: 'Semua penerima tugas' }].concat(assigneeOptions().map(function (id) { return { value: id, label: id }; })), 'all', 'style="width:auto;height:32px;font-size:12px"') : '') +
+          (assigneeOptions().length ? ui.select('spec', [{ value: 'all', label: 'Semua penerima tugas' }].concat(assigneeOptions().map(function (id) { return { value: id, label: id }; })), 'all', 'class="select-sm"') : '') +
           '<div class="spacer"></div>' +
           '<span class="tiny muted">Seret kartu antar kolom · ' + cards().length + ' kartu</span>' +
         '</div>' +
@@ -116,13 +116,13 @@
             (inCol.length ? inCol.map(function (c) {
               var plan = store.plan(c.id);
               return '<article class="kcard" draggable="true" data-id="' + esc(c.id) + '" tabindex="0">' +
-                '<div class="row" style="gap:6px;margin-bottom:5px"><span class="mono tiny faint">' + esc(c.id) + '</span>' +
+                '<div class="row u-gap-2 u-mb-1"><span class="mono tiny faint">' + esc(c.id) + '</span>' +
                   '<span class="spacer"></span>' + (plan ? D.planStatusBadge(plan) : '') + '</div>' +
                 '<div class="kcard__title">' + esc(c.title) + '</div>' +
                 '<div class="kcard__meta">' + D.riskBadge(c.risk) + ownerTag(c) +
-                  '<span class="tiny faint" style="margin-left:auto">' + esc(c.due) + '</span></div>' +
+                  '<span class="tiny faint ml-auto">' + esc(c.due) + '</span></div>' +
                 '</article>';
-            }).join('') : '<div class="tiny faint" style="padding:14px;text-align:center">Kosong</div>') +
+            }).join('') : '<div class="tiny faint text-center" style="padding:14px">Kosong</div>') +
           '</div></section>';
       }).join('');
 

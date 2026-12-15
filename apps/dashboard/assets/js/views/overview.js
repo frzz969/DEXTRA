@@ -70,8 +70,8 @@
     return ui.card({
       title: 'Aktivitas eksekusi &amp; keputusan',
       desc: 'Tujuh hari terakhir, dihitung dari audit log',
-      actions: '<span class="badge badge--outline"><span class="material-symbols-outlined" style="font-size:13px">receipt_long</span>Sumber: audit trail</span>',
-      body: '<div class="chart-legend" style="margin-bottom:10px">' +
+      actions: '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">receipt_long</span>Sumber: audit trail</span>',
+      body: '<div class="chart-legend u-mb-3">' +
           '<span><i style="background:var(--brand-500)"></i>Dieksekusi</span>' +
           '<span><i style="background:var(--success-600)"></i>Disetujui</span>' +
           '<span><i style="background:var(--danger-600)"></i>Diblokir</span>' +
@@ -86,10 +86,10 @@
             { name: 'Diblokir', color: 'var(--danger-600)', values: blocked }
           ]
         }) +
-        '<div class="row" style="margin-top:14px;gap:18px;flex-wrap:wrap">' +
-          '<div><div class="tiny muted">Total dieksekusi</div><div class="strong" style="font-size:16px">' + exec.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
-          '<div><div class="tiny muted">Total disetujui</div><div class="strong" style="font-size:16px">' + appr.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
-          '<div><div class="tiny muted">Diblokir kebijakan</div><div class="strong" style="font-size:16px">' + blocked.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
+        '<div class="row u-mt-3 u-gap-4 flex-wrap">' +
+          '<div><div class="tiny muted">Total dieksekusi</div><div class="strong fs-16">' + exec.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
+          '<div><div class="tiny muted">Total disetujui</div><div class="strong fs-16">' + appr.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
+          '<div><div class="tiny muted">Diblokir kebijakan</div><div class="strong fs-16">' + blocked.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
           '<div class="spacer"></div>' +
           '<a class="btn btn--ghost btn--sm" href="#/audit">Buka audit trail<span class="material-symbols-outlined">arrow_forward</span></a>' +
         '</div>'
@@ -102,7 +102,7 @@
       columns: [
         { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
         { key: 'intent', label: 'Work package', render: function (p) {
-          return '<div class="cell-title truncate" style="max-width:340px">' + esc(p.intent) + '</div>' +
+          return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
             '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '—') + ' · ' + esc(p.requester || '—') + '</div>';
         }},
         { key: 'risk', label: 'Risiko', width: '116px', render: function (p) { return D.riskBadge(p.risk); } },
@@ -148,22 +148,22 @@
       title: 'Status tata kelola',
       desc: 'Batas wewenang yang sedang berlaku',
       body:
-        '<div class="stack" style="gap:14px">' +
-          '<div class="row"><span class="material-symbols-outlined" style="font-size:18px;color:var(--success-600)">verified_user</span>' +
-            '<div style="flex:1"><div class="small strong">Mandat aktif</div><div class="tiny muted">Terikat plan_hash, satu kali pakai</div></div>' +
+        '<div class="stack u-gap-3">' +
+          '<div class="row"><span class="material-symbols-outlined fs-18 text-success">verified_user</span>' +
+            '<div class="fill"><div class="small strong">Mandat aktif</div><div class="tiny muted">Terikat plan_hash, satu kali pakai</div></div>' +
             '<span class="strong">' + mandatesActive + '</span></div>' +
-          '<div class="row"><span class="material-symbols-outlined" style="font-size:18px;color:var(--brand-600)">policy</span>' +
-            '<div style="flex:1"><div class="small strong">Kebijakan aktif</div><div class="tiny muted">' + (store.policies.length - active) + ' nonaktif dalam uji coba</div></div>' +
+          '<div class="row"><span class="material-symbols-outlined fs-18 text-brand">policy</span>' +
+            '<div class="fill"><div class="small strong">Kebijakan aktif</div><div class="tiny muted">' + (store.policies.length - active) + ' nonaktif dalam uji coba</div></div>' +
             '<span class="strong">' + active + '/' + store.policies.length + '</span></div>' +
-          '<div class="row"><span class="material-symbols-outlined" style="font-size:18px;color:var(--warning-600)">schedule</span>' +
-            '<div style="flex:1"><div class="small strong">Jendela terlindungi</div><div class="tiny muted">Salat Jumat 11:30–13:00 WIB</div></div>' +
+          '<div class="row"><span class="material-symbols-outlined fs-18 text-warning">schedule</span>' +
+            '<div class="fill"><div class="small strong">Jendela terlindungi</div><div class="tiny muted">Salat Jumat 11:30–13:00 WIB</div></div>' +
             '<span class="badge badge--success">Aktif</span></div>' +
-          '<div class="divider" style="margin:2px 0"></div>' +
-          '<div class="row"><span class="material-symbols-outlined" style="font-size:18px;color:var(--danger-600)">report</span>' +
-            '<div style="flex:1"><div class="small strong">Diblokir</div><div class="tiny muted">Tidak ada eksekusi tanpa mandat</div></div>' +
+          '<div class="divider u-my-1"></div>' +
+          '<div class="row"><span class="material-symbols-outlined fs-18 text-danger">report</span>' +
+            '<div class="fill"><div class="small strong">Diblokir</div><div class="tiny muted">Tidak ada eksekusi tanpa mandat</div></div>' +
             '<span class="strong">' + c.blocked + '</span></div>' +
         '</div>' +
-        '<div class="banner banner--info" style="margin-top:14px"><span class="material-symbols-outlined">shield_lock</span>' +
+        '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">shield_lock</span>' +
         '<div>Local-only service exposure · scoped execution authorization</div></div>'
     });
   }
@@ -176,22 +176,22 @@
 
     var rows = roster.map(function (s) {
       return '<a href="#/workforce" class="row" style="padding:9px 0;border-bottom:1px solid var(--border)">' +
-        '<span class="spec-avatar" style="width:30px;height:30px;border-radius:8px"><span class="material-symbols-outlined" style="font-size:16px">smart_toy</span></span>' +
-        '<div style="flex:1;min-width:0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
+        '<span class="spec-avatar" style="width:30px;height:30px;border-radius:8px"><span class="material-symbols-outlined fs-16">smart_toy</span></span>' +
+        '<div class="fill minw-0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
         '<div class="tiny muted truncate">' + esc(s.role || s.id) + '</div></div></a>';
     }).join('');
 
     var body = live
       ? (rows || '<p class="small muted" style="padding:8px 0">Server tidak mengembalikan roster.</p>')
-      : '<div class="row" style="gap:9px;align-items:flex-start;padding:6px 0">' +
-          '<span class="material-symbols-outlined" style="font-size:16px;color:var(--warning-600);margin-top:2px">cloud_off</span>' +
+      : '<div class="row u-gap-2 items-start" style="padding:6px 0">' +
+          '<span class="material-symbols-outlined fs-16 text-warning u-mt-1">cloud_off</span>' +
           '<div><div class="small strong">Roster butuh server</div>' +
-          '<div class="tiny muted" style="line-height:1.5;margin-top:2px">Dibaca dari <span class="mono">workbuddy/agents/*.md</span> lewat <span class="mono">list_specialists</span>. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
+          '<div class="tiny muted lh-15 u-mt-1">Dibaca dari <span class="mono">workbuddy/agents/*.md</span> lewat <span class="mono">list_specialists</span>. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
 
     return ui.card({
       title: 'Workforce', desc: 'Spesialis AI, dibaca dari berkas definisi agen',
       actions: '<a class="icon-btn" href="#/workforce" title="Buka workforce"><span class="material-symbols-outlined">arrow_outward</span></a>',
-      body: '<div style="margin-top:-9px">' + body + '</div>'
+      body: '<div class="u-mt-1">' + body + '</div>'
     });
   }
 
@@ -213,11 +213,11 @@
     var body = items.map(function (it) {
       var color = it.tone === 'danger' ? 'var(--danger-600)' : 'var(--warning-600)';
       var bg = it.tone === 'danger' ? 'var(--danger-100)' : 'var(--warning-100)';
-      return '<a href="' + it.href + '" class="row" style="align-items:flex-start;gap:10px;padding:10px;border-radius:9px;border:1px solid var(--border);margin-bottom:8px">' +
+      return '<a href="' + it.href + '" class="row items-start u-gap-3 u-mb-2" style="padding:10px;border-radius:9px;border:1px solid var(--border)">' +
         '<span style="width:26px;height:26px;border-radius:7px;background:' + bg + ';color:' + color + ';display:grid;place-items:center;flex:0 0 auto">' +
-        '<span class="material-symbols-outlined" style="font-size:15px">' + it.icon + '</span></span>' +
-        '<div style="min-width:0"><div class="small strong">' + esc(it.title) + '</div>' +
-        '<div class="tiny muted" style="line-height:1.45">' + esc(it.body) + '</div></div></a>';
+        '<span class="material-symbols-outlined fs-15">' + it.icon + '</span></span>' +
+        '<div class="minw-0"><div class="small strong">' + esc(it.title) + '</div>' +
+        '<div class="tiny muted lh-145">' + esc(it.body) + '</div></div></a>';
     }).join('');
     return ui.card({
       title: 'Perlu perhatian', desc: 'Hal yang tidak dapat diselesaikan sistem sendiri',
@@ -227,10 +227,10 @@
 
   function auditCard() {
     var rows = store.audit.slice(0, 5).map(function (e) {
-      return '<div class="row" style="align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)">' +
-        '<span class="tl-dot" style="width:18px;height:18px;flex:0 0 auto"><span class="material-symbols-outlined" style="font-size:11px">' +
+      return '<div class="row items-start u-gap-2" style="padding:8px 0;border-bottom:1px solid var(--border)">' +
+        '<span class="tl-dot shrink-0" style="width:18px;height:18px"><span class="material-symbols-outlined fs-11">' +
         (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
-        '<div style="flex:1;min-width:0"><div class="tiny strong">' + esc(e.type.replace(/_/g, ' ')) + '</div>' +
+        '<div class="fill minw-0"><div class="tiny strong">' + esc(e.type.replace(/_/g, ' ')) + '</div>' +
         '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + esc(e.plan_id || '—') + (e.reason_code ? ' · ' + esc(e.reason_code) : '') + '</div></div>' +
         '<span class="tiny faint nowrap">' + U.rel(e.at) + '</span></div>';
     }).join('');
@@ -263,7 +263,7 @@
       }) +
       ui.demoBanner() +
       kpis() +
-      '<div class="grid grid--sidebar" style="margin-top:16px">' +
+      '<div class="grid grid--sidebar u-mt-4">' +
         '<div class="stack">' + activityCard() + packagesCard() +
           '<div class="grid grid--2">' + auditCard() + attentionCard() + '</div>' +
         '</div>' +

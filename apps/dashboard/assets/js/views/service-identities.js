@@ -96,7 +96,7 @@
             '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || '—') + '</dd>' +
             '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || '—') + '</dd>' +
           '</dl>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Kredensial (prefix saja)</div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Kredensial (prefix saja)</div>' +
             '<div class="table-wrap"><table class="table"><thead><tr><th>Label</th><th>Prefix</th><th>Status</th><th>Kedaluwarsa</th><th class="num">Aksi</th></tr></thead><tbody>' +
               (creds.length ? creds.map(function (c) {
                 return '<tr><td class="small">' + esc(c.label) + '</td><td class="mono tiny">' + esc(c.prefix) + '</td>' +
@@ -138,7 +138,7 @@
         title: 'Buat akun layanan',
         subtitle: state.mode === 'live' ? 'Membuat akun di backend — kredensial pertama ditampilkan sekali setelah token diterbitkan.' : 'Demo lokal — tidak tercatat di backend',
         body:
-          '<div class="stack" style="gap:12px">' +
+          '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="p11-name">Nama (slug)<span class="req">*</span></label>' +
               '<input class="input mono" id="p11-name" placeholder="mis. executive-assistant-worker"></div>' +
             '<div class="field"><label class="field__label" for="p11-kind">Jenis<span class="req">*</span></label>' +
@@ -374,7 +374,7 @@
                   '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || '—') + '</dd>' +
                   '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || '—') + '</dd>' +
                 '</dl>' +
-                '<div style="margin-top:14px"><button class="btn btn--secondary btn--sm" id="p11-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
+                '<div class="u-mt-3"><button class="btn btn--secondary btn--sm" id="p11-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
               foot: (sel.status === 'revoked' ? '' :
                 '<button class="btn btn--danger-soft" id="p11-disable">' + (live ? '<span class="material-symbols-outlined">pause_circle</span>Nonaktifkan' : '<span class="material-symbols-outlined">pause_circle</span>Nonaktifkan (demo)') + '</button>' +
                 '<button class="btn btn--danger" id="p11-revoke">' + (live ? '<span class="material-symbols-outlined">block</span>Cabut' : '<span class="material-symbols-outlined">block</span>Cabut (demo)') + '</button>')

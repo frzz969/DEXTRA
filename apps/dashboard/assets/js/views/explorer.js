@@ -131,7 +131,7 @@
   }
 
   function relationBlock(title, body) {
-    return '<div style="margin-top:16px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">' + esc(title) + '</div>' + body + '</div>';
+    return '<div class="u-mt-4"><div class="tiny muted u-mb-2" style="text-transform:uppercase;letter-spacing:.06em">' + esc(title) + '</div>' + body + '</div>';
   }
 
   function notFound(text) {
@@ -170,7 +170,7 @@
             'Mandat',
             mandates.length
               ? mandates.map(function (m) {
-                  return '<div class="row" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">' +
+                  return '<div class="row u-gap-2" style="padding:6px 0;border-bottom:1px solid var(--border)">' +
                     '<span class="mono tiny">' + esc(m.mandate_id) + '</span>' +
                     badge(m.status, statusTone(m.status)) +
                     '<span class="tiny muted">berakhir ' + esc(new Date(m.expires_at).toLocaleString('id-ID')) + '</span>' +
@@ -229,7 +229,7 @@
             'Eksekusi di bawah mandat ini',
             rows.length
               ? rows.map(function (e) {
-                  return '<div class="row" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">' +
+                  return '<div class="row u-gap-2" style="padding:6px 0;border-bottom:1px solid var(--border)">' +
                     '<span class="mono tiny">' + esc(e.action_id) + '</span>' +
                     badge(e.result, statusTone(String(e.result).toUpperCase())) +
                     '<span class="tiny muted">' + esc(e.executed_at) + '</span>' +
@@ -268,10 +268,10 @@
         ['Bukti', Object.keys(evidence).length ? evidence : null]
       ]) +
         (usage && usage.tokens_in === null
-          ? '<div style="margin-top:10px">' + notFound('Token dan biaya tidak diukur oleh adapter ini. Nilainya null di data, bukan nol.') + '</div>'
+          ? '<div class="u-mt-3">' + notFound('Token dan biaya tidak diukur oleh adapter ini. Nilainya null di data, bukan nol.') + '</div>'
           : '') +
-        '<div style="margin-top:10px">' + notFound('Adapter saat ini tiruan: bukti di atas tidak berarti ada surel, pesan, atau jadwal yang benar-benar terkirim.') + '</div>' +
-        '<div id="rel-exec"><div class="tiny muted" style="margin-top:12px">Memuat mandat…</div></div>',
+        '<div class="u-mt-3">' + notFound('Adapter saat ini tiruan: bukti di atas tidak berarti ada surel, pesan, atau jadwal yang benar-benar terkirim.') + '</div>' +
+        '<div id="rel-exec"><div class="tiny muted u-mt-3">Memuat mandat…</div></div>',
       onMount: function (node) {
         var box = node.querySelector('#rel-exec');
         D.api.call('list_mandates', { q: execution.mandate_id, limit: 5 }).then(function (d) {
@@ -310,7 +310,7 @@
       ]) +
         (event.hash
           ? ''
-          : '<div style="margin-top:10px">' + notFound('Event ini tidak punya hash: ditulis sebelum rantai hash ada. Tidak terverifikasi — bukan berarti rusak.') + '</div>')
+          : '<div class="u-mt-3">' + notFound('Event ini tidak punya hash: ditulis sebelum rantai hash ada. Tidak terverifikasi — bukan berarti rusak.') + '</div>')
     });
   }
 
@@ -353,15 +353,15 @@
     }
 
     shell.innerHTML =
-      '<div class="card" style="padding:12px;margin-bottom:14px">' +
-        '<div class="row" style="gap:8px;flex-wrap:wrap">' +
-          '<div style="flex:1;min-width:220px;position:relative">' +
-            '<span class="material-symbols-outlined" style="position:absolute;left:10px;top:9px;font-size:18px;color:var(--text-3)">search</span>' +
+      '<div class="card u-mb-3" style="padding:12px">' +
+        '<div class="row u-gap-2 flex-wrap">' +
+          '<div class="fill" style="min-width:220px;position:relative">' +
+            '<span class="material-symbols-outlined fs-18" style="position:absolute;left:10px;top:9px;color:var(--text-3)">search</span>' +
             '<input id="ex-q" class="input" placeholder="Cari di ' + esc(state.entity.label) + '…" style="padding-left:34px" autocomplete="off">' +
           '</div>' +
-          '<div class="row" style="gap:4px" id="ex-tabs"></div>' +
+          '<div class="row u-gap-1" id="ex-tabs"></div>' +
         '</div>' +
-        '<div class="tiny muted" style="margin-top:8px">Hasil diambil per entitas, bukan satu pencarian gabungan. Setiap entitas punya tool baca sendiri, dan angkanya datang dari server.</div>' +
+        '<div class="tiny muted u-mt-2">Hasil diambil per entitas, bukan satu pencarian gabungan. Setiap entitas punya tool baca sendiri, dan angkanya datang dari server.</div>' +
       '</div>' +
       '<div id="ex-body"></div>';
 
@@ -383,7 +383,7 @@
     function renderPager(total) {
       var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       var page = Math.floor(state.offset / PAGE_SIZE) + 1;
-      return '<div class="row" style="gap:8px;margin-top:12px;align-items:center">' +
+      return '<div class="row u-gap-2 u-mt-3" style="align-items:center">' +
         '<button class="btn btn--ghost btn--sm" data-page="prev"' + (state.offset <= 0 ? ' disabled' : '') + '>Sebelumnya</button>' +
         '<span class="tiny muted">Halaman ' + page + ' dari ' + pages + ' · ' + total.toLocaleString('id-ID') + ' baris</span>' +
         '<button class="btn btn--ghost btn--sm" data-page="next"' + (state.offset + PAGE_SIZE >= total ? ' disabled' : '') + '>Berikutnya</button>' +
@@ -424,14 +424,14 @@
           var out = c.render ? c.render(r) : val(r[c.key]);
           return '<td>' + out + '</td>';
         }).join('');
-        return '<tr data-id="' + esc(rowId(state.entity, r)) + '" style="cursor:pointer">' + cells +
+        return '<tr data-id="' + esc(rowId(state.entity, r)) + '" class="cursor-pointer">' + cells +
           '<td><button class="icon-btn" data-open aria-label="Detail"><span class="material-symbols-outlined">open_in_new</span></button></td></tr>';
       }).join('');
 
       body.innerHTML =
-        '<div class="card" style="padding:0;overflow:auto"><table class="table"><thead>' + head + '</thead><tbody>' + html + '</tbody></table></div>' +
+        '<div class="card"><div class="table-wrap"><table class="table"><thead>' + head + '</thead><tbody>' + html + '</tbody></table></div></div>' +
         renderPager(d.total || 0) +
-        '<div class="tiny muted" style="margin-top:8px">' +
+        '<div class="tiny muted u-mt-2">' +
           'total=' + (d.total || 0) + ' dari server' +
           (state.entity.id === 'audit' && typeof d.scanned === 'number' ? ' · ' + d.scanned + ' event dibaca untuk verdict integritas' : '') +
         '</div>';

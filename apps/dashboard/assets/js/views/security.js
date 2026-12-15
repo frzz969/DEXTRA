@@ -115,7 +115,7 @@
                   ? 'Jumlah event lebih sedikit daripada yang tercatat di checkpoint. Isi berkas audit kemungkinan dipotong.'
                   : 'Event pada indeks ' + integrity.broken_index + ' tidak cocok dengan hash pendahulunya.') +
           '</div></div>' +
-          '<dl class="def-list" style="margin-top:12px">' +
+          '<dl class="def-list u-mt-3">' +
             '<dt>Event terverifikasi</dt><dd>' + integrity.verified + '</dd>' +
             '<dt>Event lama tanpa hash</dt><dd>' + integrity.unchained + (integrity.unchained ? ' <span class="tiny muted">(ditulis sebelum rantai ada — tidak terverifikasi, bukan berarti rusak)</span>' : '') + '</dd>' +
             '<dt>Checkpoint</dt><dd>' + (integrity.checkpoint
@@ -123,7 +123,7 @@
               : '<span class="faint">belum ada</span>') + '</dd>' +
             '<dt>Status</dt><dd>' + (integrity.ok ? '<span class="badge badge--success">utuh</span>' : '<span class="badge badge--danger">perlu diperiksa</span>') + '</dd>' +
           '</dl>' +
-          '<p class="tiny muted" style="margin-top:10px">' + esc(ckptText) + '</p>',
+          '<p class="tiny muted u-mt-3">' + esc(ckptText) + '</p>',
         foot: '<span class="tiny muted">Diperiksa server atas seluruh isi log, bukan hanya halaman ini.</span>'
       });
     }
@@ -156,12 +156,12 @@
         desc: 'Penolakan, karantina, mandat kedaluwarsa, dan integritas rekaman. Semua angka berasal dari event yang sudah tercatat — tidak ada skor risiko yang dihitung di sini.',
         actions: '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit trail</a>'
       }) +
-      '<div class="banner banner--info" style="margin-bottom:16px"><span class="material-symbols-outlined">info</span><div>' +
+      '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">info</span><div>' +
         '<b>Bukan pemantauan real-time.</b> Halaman ini membaca ulang data saat dimuat dan setelah setiap tindakan yang mengubah data. ' +
         'Tidak ada sensor yang menunggu kejadian di latar belakang, jadi jangan menganggapnya sebagai peringatan langsung.' +
       '</div></div>' +
 
-      '<div class="grid grid--4" style="margin-bottom:16px">' +
+      '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({
           label: 'Penolakan', value: String(d.length), icon: 'block',
           tone: d.length ? 'warning' : '',
@@ -184,7 +184,7 @@
         }) +
       '</div>' +
 
-      '<div class="grid grid--2" style="gap:16px;margin-bottom:16px">' +
+      '<div class="grid grid--2 u-gap-4 u-mb-4">' +
         integrityCard() +
         ui.card({
           title: 'Mandat yang perlu perhatian',
@@ -204,18 +204,18 @@
         }) +
       '</div>' +
 
-      '<div class="card"><div class="card__head" style="flex-wrap:wrap;gap:8px">' +
-        '<div class="input-wrap" style="flex:1 1 220px;max-width:300px"><span class="material-symbols-outlined">search</span>' +
+      '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
+        '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…" style="height:32px"></div>' +
-        ui.select('window', WINDOWS, filter.window, 'style="width:auto;height:32px;font-size:12px"') +
+        ui.select('window', WINDOWS, filter.window, 'class="select-sm"') +
         ui.select('type', [
           { value: 'all', label: 'Semua event' },
           { value: 'denial', label: 'Penolakan saja' },
           { value: 'quarantine', label: 'Karantina saja' },
           { value: 'integrity', label: 'Pemeriksaan integritas' }
-        ], 'all', 'style="width:auto;height:32px;font-size:12px"') +
+        ], 'all', 'class="select-sm"') +
         '<div class="spacer"></div>' +
-        '<span class="badge badge--outline"><span class="material-symbols-outlined" style="font-size:13px">lock</span>Dari audit log</span>' +
+        '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Dari audit log</span>' +
       '</div><div id="host"></div></div>';
 
     var host = root.querySelector('#host');
@@ -238,7 +238,7 @@
             return e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '<span class="faint tiny">—</span>';
           }},
           { key: 'detail', label: 'Detail', render: function (e) {
-            return '<span class="tiny muted truncate" style="display:block;max-width:240px">' + esc(U.detailText(e.detail) || '—') + '</span>';
+            return '<span class="tiny muted truncate cell-truncate-block">' + esc(U.detailText(e.detail) || '—') + '</span>';
           }}
         ],
         rows: rows(), pageSize: 12,
@@ -255,7 +255,7 @@
               '<dt>Event ID</dt><dd class="mono tiny">' + esc(e.event_id || '—') + '</dd>' +
               '<dt>Hash</dt><dd class="mono tiny">' + esc(e.hash ? e.hash.slice(0, 16) + '…' : 'tanpa hash (event lama)') + '</dd>' +
             '</dl>' +
-            (e.plan_id ? '<div style="margin-top:14px"><a class="btn btn--secondary btn--sm" href="#/work-packages/' + esc(e.plan_id) + '">Buka work package</a></div>' : ''),
+            (e.plan_id ? '<div class="u-mt-3"><a class="btn btn--secondary btn--sm" href="#/work-packages/' + esc(e.plan_id) + '">Buka work package</a></div>' : ''),
             footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
           });
         },

@@ -15,7 +15,7 @@
       '<div class="auth auth--login">' +
         '<div class="auth__card">' +
           '<section class="auth__brand">' +
-            '<div class="auth__brandtop"><div class="brand-mark" style="width:38px;height:38px;font-size:19px">D</div>' +
+            '<div class="auth__brandtop"><div class="brand-mark brand-mark--lg">D</div>' +
               '<div class="brand-text"><b style="color:#fff">DEXTRA</b><span style="color:rgba(255,255,255,.62)">Governed AI Workforce</span></div></div>' +
             '<div class="auth__pitch">' +
               '<h1>Simplify management with our dashboard</h1>' +
@@ -55,34 +55,34 @@
               '<h1 class="auth__title">Selamat datang kembali</h1>' +
               '<p class="auth__sub">Masuk untuk melanjutkan ke workspace</p>' +
               '<div id="login-error" aria-live="polite"></div>' +
-              '<div class="field" style="margin-bottom:12px">' +
+              '<div class="field u-mb-3">' +
                 '<label class="field__label" for="human-email">Email</label>' +
                 '<input class="input" id="human-email" type="email" placeholder="nama@perusahaan.co.id" autocomplete="username"></div>' +
-              '<div class="field" style="margin-bottom:4px">' +
+              '<div class="field u-mb-1">' +
                 '<label class="field__label" for="human-password">Password</label>' +
                 '<div class="input-wrap"><span class="material-symbols-outlined">lock</span>' +
                   '<input class="input input--icon" id="human-password" type="password" placeholder="••••••••" autocomplete="current-password">' +
-                  '<button type="button" class="icon-btn" id="toggle-pass" aria-label="Tampilkan password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)"><span class="material-symbols-outlined" style="font-size:18px">visibility_off</span></button></div></div>' +
+                  '<button type="button" class="icon-btn" id="toggle-pass" aria-label="Tampilkan password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)"><span class="material-symbols-outlined fs-18">visibility_off</span></button></div></div>' +
               '<div class="auth__forgot"><a href="#/login" id="forgot">Lupa password?</a></div>' +
               '<div id="human-error" aria-live="polite"></div>' +
               '<button class="btn btn--primary btn--lg btn--block" id="signin" style="height:46px;border-radius:10px">Masuk</button>' +
               '<div class="auth__divider"><span>atau masuk dengan</span></div>' +
               '<div class="auth__social">' +
-                '<button class="btn btn--secondary" id="google" disabled title="Belum dikonfigurasi di backend (503)"><span class="material-symbols-outlined" style="font-size:18px;color:#ea4335">login</span>Google</button>' +
-                '<button class="btn btn--secondary" id="demo"><span class="material-symbols-outlined" style="font-size:18px">science</span>Demo</button>' +
+                '<button class="btn btn--secondary" id="google" disabled title="Belum dikonfigurasi di backend (503)"><span class="material-symbols-outlined fs-18" style="color:#ea4335">login</span>Google</button>' +
+                '<button class="btn btn--secondary" id="demo"><span class="material-symbols-outlined fs-18">science</span>Demo</button>' +
               '</div>' +
-              '<details class="auth__ops" id="ops-panel" style="margin-top:16px;border:1px solid var(--border);border-radius:10px;padding:10px 12px">' +
-                '<summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted)">Token ops (gateway v1 · MCP 127.0.0.1:8765)</summary>' +
-                '<p class="tiny faint" style="margin:8px 0 10px;line-height:1.5">Data v1 (work package, mandat, eksekusi, audit) dibaca lewat gateway MCP dan butuh bearer token ops. Token disimpan hanya di sessionStorage tab ini.</p>' +
-                '<div class="field" style="margin-bottom:8px"><label class="field__label" for="ops-token">Token ops</label>' +
+              '<details class="auth__ops u-mt-4" id="ops-panel" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px">' +
+                '<summary class="cursor-pointer fs-125 text-muted" style="font-weight:600">Token ops (gateway v1 · MCP 127.0.0.1:8765)</summary>' +
+                '<p class="tiny faint u-mt-2 u-mb-3 lh-15">Data v1 (work package, mandat, eksekusi, audit) dibaca lewat gateway MCP dan butuh bearer token ops. Token disimpan hanya di sessionStorage tab ini.</p>' +
+                '<div class="field u-mb-2"><label class="field__label" for="ops-token">Token ops</label>' +
                   '<input class="input" id="ops-token" type="password" placeholder="ops-…" autocomplete="off"></div>' +
                 '<div id="ops-error" aria-live="polite"></div>' +
                 '<button class="btn btn--secondary btn--block" id="ops-connect">Hubungkan token</button>' +
-                '<div class="row" style="margin-top:8px;gap:8px"><button class="btn btn--ghost tiny" id="ops-clear" type="button">Lepas token</button>' +
+                '<div class="row u-mt-2 u-gap-2"><button class="btn btn--ghost tiny" id="ops-clear" type="button">Lepas token</button>' +
                   '<span class="tiny faint" id="ops-state">—</span></div>' +
               '</details>' +
-              '<p class="tiny faint" style="margin-top:12px;text-align:center;line-height:1.5">Mode demo memakai dataset contoh di peramban. Bila backend tak tercapai, halaman ini tetap jujur berlabel DEMO — tidak pernah disamarkan jadi LIVE.</p>' +
-              '<div class="row" style="margin-top:14px;justify-content:center;gap:14px">' +
+              '<p class="tiny faint u-mt-3 text-center lh-15">Mode demo memakai dataset contoh di peramban. Bila backend tak tercapai, halaman ini tetap jujur berlabel DEMO — tidak pernah disamarkan jadi LIVE.</p>' +
+              '<div class="row u-mt-3 justify-center u-gap-3">' +
                 '<a class="tiny muted" href="#/overview" style="text-decoration:underline">Lewati untuk sekarang</a>' +
                 '<span class="tiny faint">·</span>' +
                 '<a class="tiny muted" href="../../docs/PRD.md">Dokumentasi produk</a>' +
@@ -101,7 +101,7 @@
     var toggleBtn = root.querySelector('#toggle-pass');
 
     function showError(el, msg) {
-      el.innerHTML = '<div class="banner banner--danger" style="margin-bottom:12px"><span class="material-symbols-outlined">error</span><div>' + esc(msg) + '</div></div>';
+      el.innerHTML = '<div class="banner banner--danger u-mb-3"><span class="material-symbols-outlined">error</span><div>' + esc(msg) + '</div></div>';
     }
     function clearError(el) { try { el.innerHTML = ''; } catch (e) { void e; } }
 
@@ -273,14 +273,14 @@
 
   D.views.forbidden = function (root) {
     root.innerHTML =
-      '<div class="auth auth--single"><div class="auth__form" style="justify-content:center">' +
-        '<div class="auth__forminner" style="text-align:center">' +
-          '<div class="empty__icon" style="margin:0 auto 14px;width:52px;height:52px;background:var(--danger-100);color:var(--danger-600)">' +
-            '<span class="material-symbols-outlined" style="font-size:26px">lock</span></div>' +
-          '<h1 style="font-size:22px">Akses ditolak</h1>' +
-          '<p class="small muted" style="margin:8px 0 20px">' + esc(D.session.roleLabel()) + ' tidak memiliki izin untuk halaman ini. ' +
+      '<div class="auth auth--single"><div class="auth__form justify-center">' +
+        '<div class="auth__forminner text-center">' +
+          '<div class="empty__icon u-mx-auto u-mb-3 text-danger" style="width:52px;height:52px;background:var(--danger-100)">' +
+            '<span class="material-symbols-outlined fs-26">lock</span></div>' +
+          '<h1 class="fs-22">Akses ditolak</h1>' +
+          '<p class="small muted u-mt-2 u-mb-5">' + esc(D.session.roleLabel()) + ' tidak memiliki izin untuk halaman ini. ' +
             'Halaman tetap ada — hanya terkunci.</p>' +
-          '<div class="row" style="justify-content:center;gap:8px">' +
+          '<div class="row justify-center u-gap-2">' +
             '<a class="btn btn--primary" href="#/overview">Kembali ke overview</a>' +
             '<a class="btn btn--secondary" href="#/permissions">Lihat matriks izin</a>' +
           '</div>' +
@@ -301,19 +301,19 @@
     var cap = (hit && hit.blockedCap) || 'kemampuan ini';
     var label = (hit && hit.route && hit.route.title) || 'Halaman ini';
     root.innerHTML =
-      '<div class="auth auth--single"><div class="auth__form" style="justify-content:center">' +
-        '<div class="auth__forminner" style="text-align:center">' +
-          '<div class="empty__icon" style="margin:0 auto 14px;width:52px;height:52px;background:var(--warning-100);color:var(--warning-600)">' +
-            '<span class="material-symbols-outlined" style="font-size:26px">construction</span></div>' +
-          '<h1 style="font-size:22px">Belum tersedia</h1>' +
-          '<p class="small muted" style="margin:8px 0 10px">' + esc(label) + ' membutuhkan kemampuan ' +
+      '<div class="auth auth--single"><div class="auth__form justify-center">' +
+        '<div class="auth__forminner text-center">' +
+          '<div class="empty__icon u-mx-auto u-mb-3 text-warning" style="width:52px;height:52px;background:var(--warning-100)">' +
+            '<span class="material-symbols-outlined fs-26">construction</span></div>' +
+          '<h1 class="fs-22">Belum tersedia</h1>' +
+          '<p class="small muted u-mt-2 u-mb-3">' + esc(label) + ' membutuhkan kemampuan ' +
             '<span class="mono">' + esc(cap) + '</span>, dan server belum menyediakan otorisasi untuk kemampuan itu.</p>' +
-          '<p class="small muted" style="margin:0 0 20px">Ini <b>bukan</b> penolakan akses: tidak ada keputusan yang dibuat, ' +
+          '<p class="small muted u-mb-5">Ini <b>bukan</b> penolakan akses: tidak ada keputusan yang dibuat, ' +
             'karena tidak ada yang bisa memutuskan. Tidak ada token, peran, maupun perubahan persona yang membuka halaman ini.</p>' +
-          '<div class="banner banner--warning" style="text-align:left;margin-bottom:18px">' +
+          '<div class="banner banner--warning u-mb-4" style="text-align:left">' +
             '<span class="material-symbols-outlined">rule</span><div>Blocker: server belum memiliki identitas per pengguna, ' +
             'role, maupun tool administrasi. Selama itu belum ada, halaman ini tetap terkunci apa pun yang dipilih di klien.</div></div>' +
-          '<div class="row" style="justify-content:center;gap:8px">' +
+          '<div class="row justify-center u-gap-2">' +
             '<a class="btn btn--primary" href="#/overview">Kembali ke overview</a>' +
             '<a class="btn btn--secondary" href="#/integrations">Lihat peta rute</a>' +
           '</div>' +
@@ -323,13 +323,13 @@
 
   D.views.notFound = function (root) {
     root.innerHTML =
-      '<div class="auth auth--single"><div class="auth__form" style="justify-content:center">' +
-        '<div class="auth__forminner" style="text-align:center">' +
-          '<div class="empty__icon" style="margin:0 auto 14px;width:52px;height:52px">' +
-            '<span class="material-symbols-outlined" style="font-size:26px">explore_off</span></div>' +
-          '<h1 style="font-size:22px">Halaman tidak ditemukan</h1>' +
-          '<p class="small muted" style="margin:8px 0 20px">Alamat <span class="mono">' + esc(location.hash || '—') + '</span> tidak cocok dengan layar mana pun di dashboard ini.</p>' +
-          '<div class="row" style="justify-content:center;gap:8px">' +
+      '<div class="auth auth--single"><div class="auth__form justify-center">' +
+        '<div class="auth__forminner text-center">' +
+          '<div class="empty__icon u-mx-auto u-mb-3" style="width:52px;height:52px">' +
+            '<span class="material-symbols-outlined fs-26">explore_off</span></div>' +
+          '<h1 class="fs-22">Halaman tidak ditemukan</h1>' +
+          '<p class="small muted u-mt-2 u-mb-5">Alamat <span class="mono">' + esc(location.hash || '—') + '</span> tidak cocok dengan layar mana pun di dashboard ini.</p>' +
+          '<div class="row justify-center u-gap-2">' +
             '<a class="btn btn--primary" href="#/overview">Buka overview</a>' +
             '<button class="btn btn--secondary" onclick="history.back()">Kembali</button>' +
           '</div>' +

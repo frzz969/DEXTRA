@@ -118,12 +118,12 @@
       });
 
       var actions =
-        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px">' +
+        '<div class="row u-gap-2 flex-wrap u-mt-1">' +
           '<button class="btn btn--secondary" id="p7-export"><span class="material-symbols-outlined">download</span>Ekspor ringkasan JSON</button>' +
           '<button class="btn btn--secondary" id="p7-reprobe"><span class="material-symbols-outlined">refresh</span>Verifikasi ulang</button>' +
         '</div>' +
         (state.probe
-          ? '<div class="banner banner--demo" style="margin-top:12px"><span class="material-symbols-outlined">science</span><div><b>Hasil verifikasi ulang: mode ' + esc(String(state.probe.mode).toUpperCase()) + '.</b><br>' + esc(state.probe.reason) + '</div></div>'
+          ? '<div class="banner banner--demo u-mt-3"><span class="material-symbols-outlined">science</span><div><b>Hasil verifikasi ulang: mode ' + esc(String(state.probe.mode).toUpperCase()) + '.</b><br>' + esc(state.probe.reason) + '</div></div>'
           : '');
 
       return stats + '<div class="p7-grid">' + truth + scope + '</div>' + actions;
@@ -145,7 +145,7 @@
             '<dt>Dibuat</dt><dd>' + esc(fmtDate(t.createdAt)) + '</dd>' +
             '<dt>Diubah</dt><dd>' + esc(fmtDate(t.updatedAt)) + '</dd>' +
           '</dl>' +
-          '<p class="tiny muted" style="margin-top:10px">Data identitas ini contoh. Tidak ada endpoint tenant di backend (tidak ada router P7); jangan dipakai sebagai acuan operasional.</p>'
+          '<p class="tiny muted u-mt-3">Data identitas ini contoh. Tidak ada endpoint tenant di backend (tidak ada router P7); jangan dipakai sebagai acuan operasional.</p>'
       });
 
       var q = state.memberQuery.trim().toLowerCase();
@@ -213,14 +213,14 @@
         desc: 'Status sebenarnya, bukan yang diinginkan',
         body:
           '<dl class="def-list">' +
-            '<dt>Revisi</dt><dd class="row" style="gap:8px;align-items:center"><code class="mono mono--wrap p7-code">' + esc(m.revision) + '</code>' +
+            '<dt>Revisi</dt><dd class="row u-gap-2" style="align-items:center"><code class="mono mono--wrap p7-code">' + esc(m.revision) + '</code>' +
               '<button class="icon-btn" id="p7-copy-rev" title="Salin revisi" aria-label="Salin revisi"><span class="material-symbols-outlined">content_copy</span></button></dd>' +
             '<dt>Tabel</dt><dd>' + esc(m.tables) + ' tabel</dd>' +
             '<dt>Diterapkan di</dt><dd>' + esc(m.appliedOn) + '</dd>' +
             '<dt>PostgreSQL</dt><dd><span class="badge badge--danger">Belum diverifikasi</span><br><span class="tiny muted">' + esc(m.statusText) + '</span></dd>' +
             '<dt>Perintah cek</dt><dd><code class="mono p7-code">alembic current</code><br><span class="tiny muted">Hanya contoh perintah — tidak dijalankan oleh dashboard.</span></dd>' +
           '</dl>' +
-          '<div class="divider"></div><div class="small strong" style="margin-bottom:6px">Langkah verifikasi berikutnya</div>' +
+          '<div class="divider"></div><div class="small strong u-mb-2">Langkah verifikasi berikutnya</div>' +
           '<ol class="p7-steps">' + m.nextSteps.map(function (step) { return '<li>' + esc(step) + '</li>'; }).join('') + '</ol>'
       });
 
@@ -329,7 +329,7 @@
 
       var sec = ui.card({
         title: 'Catatan keamanan',
-        body: '<div class="banner banner--warning" style="margin:0"><span class="material-symbols-outlined">lock</span><div><b>Frontend tidak pernah menyambung ke database.</b><br>Tidak ada kredensial, host, port, atau string koneksi yang dibaca, disimpan, atau ditampilkan peramban. Semua koneksi harus terjadi di backend; dashboard hanya menampilkan hasil probe yang aman. Bila backend kelak tersedia, halaman ini tetap tidak boleh meminta atau menampilkan secret.</div></div>'
+        body: '<div class="banner banner--warning m-0"><span class="material-symbols-outlined">lock</span><div><b>Frontend tidak pernah menyambung ke database.</b><br>Tidak ada kredensial, host, port, atau string koneksi yang dibaca, disimpan, atau ditampilkan peramban. Semua koneksi harus terjadi di backend; dashboard hanya menampilkan hasil probe yang aman. Bila backend kelak tersedia, halaman ini tetap tidak boleh meminta atau menampilkan secret.</div></div>'
       });
 
       return conn + readiness + contractCard + sec;

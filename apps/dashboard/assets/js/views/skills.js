@@ -80,7 +80,7 @@
         title: 'Daftarkan skill baru',
         subtitle: MODE === 'live' ? 'Skill akan tercatat di backend.' : 'Demo lokal — tidak tercatat di backend',
         body:
-          '<div class="stack" style="gap:12px">' +
+          '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="sk-name">Nama (slug)<span class="req">*</span></label><input class="input mono" id="sk-name" placeholder="mis. meeting-to-action"></div>' +
             '<div class="field"><label class="field__label" for="sk-domain">Domain</label><input class="input" id="sk-domain" value="Produktivitas"></div>' +
             '<div class="field"><label class="field__label" for="sk-owner">Owner<span class="req">*</span></label><input class="input" id="sk-owner" placeholder="Tim Operasional"></div>' +
@@ -165,8 +165,8 @@
             '<dt>Izin</dt><dd><div class="ent-scope-list">' + (s.permissions || []).map(function (p) { return '<span class="badge badge--outline">' + esc(p) + '</span>'; }).join('') + '</div></dd>' +
             '<dt>Policy</dt><dd class="small">Review: ' + (p.reviewRequired ? 'wajib' : 'tidak') + ' · scope data: ' + esc(p.dataScope) + ' · retensi ' + esc(p.retentionDays) + ' hari · audit: ' + esc(p.auditLevel) + '</dd>' +
           '</dl>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Input schema</div><pre class="mono tiny" style="white-space:pre-wrap;margin:0">' + esc(JSON.stringify(s.inputSchema, null, 2)) + '</pre></div>' +
-          '<div style="margin-top:14px"><div class="small strong" style="margin-bottom:6px">Output schema</div><pre class="mono tiny" style="white-space:pre-wrap;margin:0">' + esc(JSON.stringify(s.outputSchema, null, 2)) + '</pre></div>',
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Input schema</div><pre class="mono tiny pre-wrap m-0 code-block">' + esc(JSON.stringify(s.inputSchema, null, 2)) + '</pre></div>' +
+          '<div class="u-mt-3"><div class="small strong u-mb-2">Output schema</div><pre class="mono tiny pre-wrap m-0 code-block">' + esc(JSON.stringify(s.outputSchema, null, 2)) + '</pre></div>',
         footer: footer,
         onMount: function (node, ov) {
           var dis = node.querySelector('#sk-disable');
@@ -261,7 +261,7 @@
               title: esc(s.name) + ' ' + modeChip(),
               desc: 'v' + esc(s.version) + ' · ' + esc(s.domain) + ' · owner ' + esc(s.owner),
               body:
-                '<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:8px">' +
+                '<div class="row u-gap-3 flex-wrap u-mb-2">' +
                   '<span class="badge ' + (c.schemaValid ? 'badge--success' : 'badge--danger') + '">Schema ' + (c.schemaValid ? 'valid' : 'invalid') + '</span>' +
                   '<span class="badge ' + (c.policySet ? 'badge--success' : 'badge--danger') + '">Policy ' + (c.policySet ? 'set' : 'belum') + '</span>' +
                   '<span class="badge ' + (c.testsPassed ? 'badge--success' : 'badge--warning') + '">Uji ' + (c.testsPassed ? 'lulus' : 'gagal/belum') + '</span>' +
@@ -295,7 +295,7 @@
                   '<dt>Pemakaian</dt><dd>' + esc(sel.usage_count) + '</dd>' +
                   '<dt>Izin</dt><dd><div class="ent-scope-list">' + (sel.permissions || []).map(function (p) { return '<span class="badge badge--outline">' + esc(p) + '</span>'; }).join('') + '</div></dd>' +
                 '</dl>' +
-                '<div style="margin-top:14px"><button class="btn btn--secondary btn--sm" id="sk-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
+                '<div class="u-mt-3"><button class="btn btn--secondary btn--sm" id="sk-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
               foot: (sel.lifecycle === 'disabled'
                 ? '<button class="btn btn--primary" id="sk-enable"><span class="material-symbols-outlined">play_circle</span>Aktifkan</button>'
                 : '<button class="btn btn--danger-soft" id="sk-disable"><span class="material-symbols-outlined">pause_circle</span>Nonaktifkan</button>')

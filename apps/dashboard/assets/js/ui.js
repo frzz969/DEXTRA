@@ -46,7 +46,7 @@
   ui.modal = function (opts) {
     var node = U.h('div', { class: 'modal' + (opts.wide ? ' modal--wide' : '') });
     node.innerHTML =
-      '<div class="modal__head"><div style="flex:1;min-width:0">' +
+      '<div class="modal__head"><div class="fill minw-0">' +
         '<h2>' + esc(opts.title || '') + '</h2>' +
         (opts.subtitle ? '<p>' + esc(opts.subtitle) + '</p>' : '') +
       '</div>' +
@@ -65,10 +65,10 @@
   ui.drawer = function (opts) {
     var node = U.h('div', { class: 'drawer' + (opts.wide ? ' drawer--wide' : '') });
     node.innerHTML =
-      '<div class="drawer__head"><div style="flex:1;min-width:0">' +
+      '<div class="drawer__head"><div class="fill minw-0">' +
         (opts.eyebrow ? '<div class="page-head__eyebrow">' + esc(opts.eyebrow) + '</div>' : '') +
         '<h2>' + esc(opts.title || '') + '</h2>' +
-        (opts.subtitle ? '<p class="small muted" style="margin-top:2px">' + esc(opts.subtitle) + '</p>' : '') +
+        (opts.subtitle ? '<p class="small muted u-mt-1">' + esc(opts.subtitle) + '</p>' : '') +
       '</div><button class="icon-btn" data-close aria-label="Tutup"><span class="material-symbols-outlined">close</span></button></div>' +
       '<div class="drawer__body">' + (opts.body || '') + '</div>' +
       (opts.footer ? '<div class="drawer__foot">' + opts.footer + '</div>' : '');
@@ -88,7 +88,7 @@
       var ov = ui.modal({
         title: opts.title || 'Konfirmasi',
         subtitle: opts.subtitle || '',
-        body: '<div class="small" style="color:var(--text-2);line-height:1.6">' + (opts.body || '') + '</div>' +
+        body: '<div class="small text-2 lh-16">' + (opts.body || '') + '</div>' +
           (opts.extra || ''),
         footer: '<button class="btn btn--secondary" data-dismiss>Batal</button>' +
                 '<button class="btn ' + btnClass + '" data-confirm>' + esc(opts.confirmLabel || 'Lanjutkan') + '</button>',
@@ -164,7 +164,7 @@
       if (it.sep) { menu.insertAdjacentHTML('beforeend', '<div class="menu__sep"></div>'); return; }
       if (it.label) { menu.insertAdjacentHTML('beforeend', '<div class="menu__label">' + esc(it.label) + '</div>'); return; }
       var b = U.h('button', { class: 'menu__item' + (it.danger ? ' menu__item--danger' : '') });
-      b.innerHTML = '<span class="material-symbols-outlined">' + (it.icon || 'chevron_right') + '</span><span style="flex:1">' + esc(it.text) + '</span>' +
+      b.innerHTML = '<span class="material-symbols-outlined">' + (it.icon || 'chevron_right') + '</span><span class="fill">' + esc(it.text) + '</span>' +
         (it.hint ? '<span class="tiny faint">' + esc(it.hint) + '</span>' : '');
       b.addEventListener('click', function () {
         menu.remove(); document.removeEventListener('mousedown', outside);
@@ -205,7 +205,7 @@
     return out + '</tbody></table></div>';
   };
   ui.errorState = function (message, retryLabel) {
-    return '<div class="empty"><div class="empty__icon" style="background:var(--danger-100);color:var(--danger-600)"><span class="material-symbols-outlined">cloud_off</span></div>' +
+    return '<div class="empty"><div class="empty__icon text-danger" style="background:var(--danger-100)"><span class="material-symbols-outlined">cloud_off</span></div>' +
       '<h3>Data tidak dapat dimuat</h3><p>' + esc(message || 'Server lokal tidak merespons. Tidak ada tindakan yang dijalankan.') + '</p>' +
       (retryLabel ? '<button class="btn btn--secondary" data-retry><span class="material-symbols-outlined">refresh</span>' + esc(retryLabel) + '</button>' : '') + '</div>';
   };
@@ -291,7 +291,7 @@
         foot = '<div class="card__foot"><span class="tiny muted">' + total + ' baris</span></div>';
       }
 
-      wrap.innerHTML = '<div class="table-wrap"><table class="table' + (opts.compact ? ' table--compact' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + foot;
+      wrap.innerHTML = '<div class="table-wrap"><table class="table' + (opts.compact ? ' table--compact' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>' + foot;
 
       wrap.querySelectorAll('th[data-sort]').forEach(function (th) {
         th.addEventListener('click', function () {
@@ -360,7 +360,7 @@
     for (var g = 0; g <= 4; g++) {
       var y = padT + (innerH / 4) * g;
       out += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" style="stroke:var(--border)" stroke-width="1" stroke-dasharray="' + (g === 4 ? '0' : '3 4') + '"/>';
-      out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" style="fill:var(--faint);font-size:10px;font-family:var(--font-sans)">' + Math.round(niceMax - (niceMax / 4) * g) + '</text>';
+      out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" class="fs-10" style="fill:var(--faint);font-family:var(--font-sans)">' + Math.round(niceMax - (niceMax / 4) * g) + '</text>';
     }
     series.forEach(function (s) {
       var pts = s.values.map(function (v, i) { return [padL + i * stepX, padT + innerH - (v / niceMax) * innerH]; });
@@ -376,7 +376,7 @@
     });
     labels.forEach(function (l, i) {
       if (labels.length > 8 && i % 2) return;
-      out += '<text x="' + (padL + i * stepX) + '" y="' + (hgt - 6) + '" text-anchor="middle" style="fill:var(--faint);font-size:10px;font-family:var(--font-sans)">' + esc(l) + '</text>';
+      out += '<text x="' + (padL + i * stepX) + '" y="' + (hgt - 6) + '" text-anchor="middle" class="fs-10" style="fill:var(--faint);font-family:var(--font-sans)">' + esc(l) + '</text>';
     });
     out += '</svg></div>';
     return out;
@@ -395,8 +395,8 @@
         ' transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"><title>' + esc(s.label) + ': ' + s.value + '</title></circle>';
       off += len;
     });
-    out += '<text x="' + size / 2 + '" y="' + (size / 2 - 2) + '" text-anchor="middle" style="fill:var(--text);font-size:22px;font-weight:700;font-family:var(--font-display)">' + (opts.centerValue !== undefined ? opts.centerValue : total) + '</text>';
-    out += '<text x="' + size / 2 + '" y="' + (size / 2 + 16) + '" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--font-sans)">' + esc(opts.centerLabel || 'total') + '</text>';
+    out += '<text x="' + size / 2 + '" y="' + (size / 2 - 2) + '" text-anchor="middle" class="fs-22" style="fill:var(--text);font-weight:700;font-family:var(--font-display)">' + (opts.centerValue !== undefined ? opts.centerValue : total) + '</text>';
+    out += '<text x="' + size / 2 + '" y="' + (size / 2 + 16) + '" text-anchor="middle" class="fs-10" style="fill:var(--muted);font-family:var(--font-sans)">' + esc(opts.centerLabel || 'total') + '</text>';
     out += '</svg>';
     return out;
   };
@@ -438,7 +438,10 @@
   function attr(s) { return String(s).replace(/"/g, '&quot;'); }
 
   ui.select = function (id, options, value, attrs) {
-    return '<select class="select" id="' + id + '" ' + (attrs || '') + '>' +
+    var extra = attrs || '';
+    var cls = 'select';
+    extra = extra.replace(/class="([^"]*)"/, function (_, c) { cls += ' ' + c; return ''; });
+    return '<select class="' + cls + '" id="' + id + '" ' + extra + '>' +
       options.map(function (o) { return '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value) ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') +
       '</select>';
   };
@@ -447,7 +450,7 @@
   ui.honest = function (text) { return '<span class="honest"><span class="material-symbols-outlined">science</span>' + esc(text) + '</span>'; };
   ui.demoBanner = function (extra) {
     if (D.store.mode !== 'demo') return '';
-    return '<div class="banner banner--demo" style="margin-bottom:16px"><span class="material-symbols-outlined">science</span>' +
+    return '<div class="banner banner--demo u-mb-4"><span class="material-symbols-outlined">science</span>' +
       '<div><b>Data demo.</b> Server MCP lokal tidak terdeteksi, jadi layar ini memakai dataset contoh. Tidak ada tindakan nyata yang dijalankan.' +
       (extra ? ' ' + extra : '') + '</div></div>';
   };
@@ -455,11 +458,11 @@
    * Shown in live mode so the gap is visible instead of papered over. */
   ui.partialBanner = function (text) {
     if (D.store.mode === 'demo') return '';
-    return '<div class="banner banner--warning" style="margin-bottom:16px"><span class="material-symbols-outlined">rule</span>' +
+    return '<div class="banner banner--warning u-mb-4"><span class="material-symbols-outlined">rule</span>' +
       '<div><b>Data sebagian.</b> ' + text + '</div></div>';
   };
   ui.prototypeBanner = function (text) {
-    return '<div class="banner banner--warning" style="margin-bottom:16px"><span class="material-symbols-outlined">construction</span>' +
+    return '<div class="banner banner--warning u-mb-4"><span class="material-symbols-outlined">construction</span>' +
       '<div><b>Prototipe.</b> ' + text + '</div></div>';
   };
   ui.kpi = function (o) {
@@ -472,8 +475,8 @@
       (o.spark ? '<div class="kpi__spark">' + o.spark + '</div>' : '') +
       '</div>';
   };
-  ui.sectionHead = function (title, desc, actions) {    return '<div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:0"><h2>' + esc(title) + '</h2>' +
-      (desc ? '<p class="small muted" style="margin-top:2px">' + desc + '</p>' : '') + '</div>' + (actions || '') + '</div>';
+  ui.sectionHead = function (title, desc, actions) {    return '<div class="row u-mb-3"><div class="fill minw-0"><h2>' + esc(title) + '</h2>' +
+      (desc ? '<p class="small muted u-mt-1">' + desc + '</p>' : '') + '</div>' + (actions || '') + '</div>';
   };
 
   ui.pageHead = function (o) {
@@ -486,7 +489,7 @@
 
   ui.card = function (o) {
     return '<section class="card' + (o.className ? ' ' + o.className : '') + '">' +
-      (o.title ? '<div class="card__head"><div style="min-width:0"><h2>' + o.title + '</h2>' +
+      (o.title ? '<div class="card__head"><div class="minw-0"><h2>' + o.title + '</h2>' +
         (o.desc ? '<p>' + o.desc + '</p>' : '') + '</div><div class="spacer"></div>' + (o.actions || '') + '</div>' : '') +
       '<div class="' + (o.flush ? 'card__body card__body--flush' : 'card__body') + '"' + (o.bodyId ? ' id="' + o.bodyId + '"' : '') + '>' +
       (o.body && o.body.nodeType ? '<div data-mount="1"></div>' : (o.body || '')) + '</div>' +
@@ -509,17 +512,17 @@
     var href = '#/work-packages/' + encodeURIComponent(p.plan_id);
     if (p.status === 'READY' || p.status === 'NEEDS_REVIEW') href = '#/review/' + encodeURIComponent(p.plan_id);
     return '<a class="plan-row" href="' + href + '" style="display:block;padding:12px 16px;border-bottom:1px solid var(--border)">' +
-      '<div class="row" style="align-items:flex-start;gap:10px">' +
-        '<div style="flex:1;min-width:0">' +
-          '<div class="row" style="gap:8px;margin-bottom:2px">' +
-            '<span class="mono faint" style="font-size:10.5px">' + esc(p.plan_id) + '</span>' +
+      '<div class="row items-start u-gap-3">' +
+        '<div class="fill minw-0">' +
+          '<div class="row u-gap-2 u-mb-1">' +
+            '<span class="mono faint fs-105">' + esc(p.plan_id) + '</span>' +
             D.planStatusBadge(p) +
             (risk === 'high' || risk === 'critical' ? D.riskBadge(risk) : '') +
           '</div>' +
           '<div class="small strong truncate" style="color:var(--text)">' + esc(p.intent) + '</div>' +
-          '<div class="tiny muted" style="margin-top:2px">' + esc((D.store.specialist(p.specialist) || {}).name || '-') + ' · ' + U.rel(p.created_at) + '</div>' +
+          '<div class="tiny muted u-mt-1">' + esc((D.store.specialist(p.specialist) || {}).name || '-') + ' · ' + U.rel(p.created_at) + '</div>' +
         '</div>' +
-        (opts.action === false ? '' : '<span class="material-symbols-outlined" style="font-size:17px;color:var(--faint);margin-top:2px">chevron_right</span>') +
+        (opts.action === false ? '' : '<span class="material-symbols-outlined text-faint u-mt-1 fs-17">chevron_right</span>') +
       '</div></a>';
   };
 
