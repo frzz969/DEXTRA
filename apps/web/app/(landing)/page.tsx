@@ -1,7 +1,9 @@
 import Link from "next/link";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { getT } from "@/lib/i18n/server";
-import { WORKERS } from "@/lib/workers";
+import { WORKERS, WORKER_PRINCIPLES } from "@/lib/workers";
+import { agentAvatar } from "@/lib/agents-media";
+import { Reveal, Workflow, type WorkflowStep } from "./interactive";
 import "./landing.css";
 
 export const metadata = {
@@ -10,126 +12,160 @@ export const metadata = {
     "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution currently writes outbox files (.eml, .ics, .task.json), a labeled simulation boundary, not real external sends."
 };
 
-/* Satu ikon kecil untuk baris kepercayaan di hero. Halaman publik tidak
-   menambah pustaka ikon: ikon digambar inline, seperlunya saja. */
 const checkIcon = (
   <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path fillRule="evenodd" clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" />
   </svg>
 );
 
-/* Tiga pilar tata kelola. Isi dipertahankan dari narasi produk yang sudah
-   jujur: tidak ada angka karangan, tidak ada warna per pilar. */
-const PILLARS = [
+/* Contoh alur bersifat ilustrasi, bukan kejadian nyata; persetujuan terikat hash rencana, penolakan tercatat. */
+function workflowSteps(t: (s: string) => string): WorkflowStep[] {
+  return [
+    {
+      key: "request",
+      title: t("Request"),
+      body: t("Anda mengajukan tugas operasional lewat AI Assistant atau formulir Office Agent."),
+      exampleIn: t("Contoh masuk: permintaan ringkasan rapat mingguan beserta agenda dan peserta."),
+      exampleOut: t("Contoh keluar: permintaan tersimpan sebagai pekerjaan yang menunggu dipahami maksudnya.")
+    },
+    {
+      key: "understand",
+      title: t("Understand"),
+      body: t("Workforce Dispatcher memahami maksud permintaan dan memilih spesialis yang sesuai."),
+      exampleIn: t("Contoh masuk: teks permintaan dari tahap pertama."),
+      exampleOut: t("Contoh keluar: rincian langkah dan worker yang ditunjuk untuk tiap langkah.")
+    },
+    {
+      key: "plan",
+      title: t("Plan"),
+      body: t("Executive Assistant menyusun rincian rencana dan tindakan yang akan dijalankan."),
+      exampleIn: t("Contoh masuk: rincian langkah dari koordinator."),
+      exampleOut: t("Contoh keluar: draf rencana berisi tindakan, penerima, dan jadwal yang diusulkan untuk diperiksa manusia.")
+    },
+    {
+      key: "validate",
+      title: t("Validate"),
+      body: t("Adversarial Reviewer menandai risiko. Policy engine memeriksa kapabilitas, kebijakan, dan masa mandat di server."),
+      exampleIn: t("Contoh masuk: draf rencana dari tahap sebelumnya."),
+      exampleOut: t("Contoh keluar: temuan risiko dan hasil pemeriksaan policy. Rencana di luar batas ditolak di sini, sebelum persetujuan diminta.")
+    },
+    {
+      key: "authorize",
+      title: t("Approve"),
+      body: t("Untuk tindakan berisiko atau yang tidak dapat dibalik, Anda memeriksa rencana yang tersimpan lalu menyetujui atau menolak. Persetujuan terikat pada hash rencana itu."),
+      exampleIn: t("Contoh masuk: rencana tersimpan beserta hash-nya di Approval Inbox."),
+      exampleOut: t("Contoh keluar: keputusan Anda yang terikat pada hash rencana tersebut."),
+      approved: {
+        label: t("Disetujui: mandat terbit"),
+        body: t("Mandat terbit dari persetujuan Anda, dengan batas tindakan dan masa berlaku tertulis. Eksekusi hanya berjalan dalam batas itu.")
+      },
+      rejected: {
+        label: t("Ditolak: tidak ada eksekusi"),
+        body: t("Rencana tidak dijalankan. Penolakan ikut tercatat di audit, sama seperti penolakan kebijakan.")
+      }
+    },
+    {
+      key: "execute",
+      title: t("Execute"),
+      body: t("Mandat terbit dari persetujuan Anda. Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit."),
+      exampleIn: t("Contoh masuk: mandat aktif yang terikat pada rencana yang disetujui."),
+      exampleOut: t("Contoh keluar: berkas outbox (.eml, .ics, .task.json) sebagai simulasi berlabel, plus catatan audit.")
+    }
+  ];
+}
+
+/* Batas peran dari instruction lib/workers.ts; tidak ada field boundaries di data worker. */
+const BOUNDARIES: Record<string, string> = {
+  "workforce-dispatcher": "Jangan mengarang detail surat, jadwal, atau data; itu tugas worker lain.",
+  "executive-assistant": "Bila ada informasi yang belum ada (mis. jam kosong atau alamat email), tulis bahwa itu perlu dikonfirmasi manusia, jangan dikarang.",
+  "administrative-officer": "Jangan mengubah data apa pun; sebutkan perubahan yang diusulkan dan tunggu keputusan manusia.",
+  "adversarial-reviewer": "Jangan melunakkan temuan demi kenyamanan. Bila rencana sudah aman, katakan demikian beserta alasan yang bisa diperiksa."
+};
+
+const GOV_PILLARS = [
   {
-    title: "Specialized Intelligence",
-    body: "Bukan bot serba bisa. DEXTRA membagi beban kerja ke empat spesialis dengan batasan kemampuan dan konteks yang berbeda-beda.",
-    bullets: ["Peran fungsional terisolasi dan terukur", "Sintesis berbasis bukti, bukan asumsi"]
+    title: "Policy",
+    body: "Policy engine di backend memeriksa kapabilitas token, aturan kebijakan, dan masa mandat sebelum eksekusi. Hasilnya deterministik, bukan tebakan model.",
+    note: "Policy engine bukan AI worker"
   },
   {
-    title: "Human-Defined Authority",
+    title: "Mandate",
     body: "Batas wewenang dinyatakan sebagai mandat: tindakan, sumber daya, dan masa berlaku tertulis. Membaca boleh otomatis; tulis dan kirim keluar harus lewat mandat dari persetujuan manusia.",
-    bullets: ["Persetujuan manusia untuk tindakan berisiko", "Mandat dengan batas tindakan dan masa berlaku"]
+    note: "Mandat dengan batas tindakan dan masa berlaku"
   },
   {
-    title: "Accountable Execution",
-    body: "Setiap rencana tercatat di audit hash-chain: siapa menyusun, apa yang diperiksa kebijakan, dan siapa yang menyetujui.",
-    bullets: ["Hash rencana yang disetujui ikut tercatat", "Penolakan kebijakan juga tercatat"]
+    title: "Approval",
+    body: "Rencana yang menunggu keputusan, dengan hash rencana dan parameter tindakan. Anda menyetujui untuk menerbitkan mandat, atau menolak.",
+    note: "Persetujuan manusia untuk tindakan berisiko"
   }
 ];
 
-/* Enam langkah alur mandat, persis urutan produknya: dari permintaan sampai
-   eksekusi yang berhenti di outbox sebagai simulasi berlabel. */
-const STEPS = [
-  { n: 1, key: "Request", body: "Anda mengajukan tugas operasional lewat AI Assistant atau formulir Office Agent." },
-  { n: 2, key: "Understand", body: "Workforce Dispatcher memahami maksud permintaan dan memilih spesialis yang sesuai." },
-  { n: 3, key: "Plan", body: "Executive Assistant menyusun rincian rencana dan tindakan yang akan dijalankan." },
-  { n: 4, key: "Validate", body: "Adversarial Reviewer menandai risiko. Policy engine memeriksa kapabilitas, kebijakan, dan masa mandat di server." },
-  { n: 5, key: "Approve", body: "Untuk tindakan berisiko atau yang tidak dapat dibalik, Anda memeriksa rencana yang tersimpan lalu menyetujui atau menolak. Persetujuan terikat pada hash rencana itu." },
-  { n: 6, key: "Execute", body: "Mandat terbit dari persetujuan Anda. Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit." }
+const GOV_CHAIN = ["AI Proposal", "Policy Validation", "Human Approval", "Authorized Action", "Audit Record"];
+
+/* Showcase: hanya approval-inbox.png yang ada; modul lain tautan rute tanpa klaim screenshot. */
+const SHOWCASE_LINKS = [
+  { href: "/approvals", title: "Approval Inbox", body: "Rencana yang menunggu keputusan, dengan hash rencana dan parameter tindakan. Anda menyetujui untuk menerbitkan mandat, atau menolak." },
+  { href: "/office-agent", title: "Office Agent", body: "Anda mengajukan tugas operasional lewat AI Assistant atau formulir Office Agent." },
+  { href: "/board", title: "Task Board", body: "Work package dan tugas di satu papan. Perpindahan status memanggil endpoint tasks, dan backend menolak transisi yang tidak diizinkan." },
+  { href: "/assistant", title: "AI Assistant Console", body: "Percakapan dengan empat peran worker (satu model AI, instruksi berbeda). Tindakan berside-effect tetap harus lewat persetujuan dan mandat." },
+  { href: "/mandates", title: "Mandate & Boundary Limits", body: "Mandat menetapkan apa yang boleh dilakukan, untuk berapa lama, dan atas dasar persetujuan siapa." },
+  { href: "/audit", title: "Audit Ledger", body: "Catatan audit hash-chain. Hash rencana yang disetujui ikut tersimpan, jadi perubahan isi setelah persetujuan terlihat." }
 ];
 
-/* Instrumen kendali. Yang pertama ditampilkan lebar sebagai fitur utama;
-   sisanya daftar asimetris. Isi sama dengan sebelumnya, tanpa kartu seragam. */
-const FEATURES = [
+const USE_CASES = [
   {
-    title: "Approval Inbox",
-    body: "Rencana yang menunggu keputusan, dengan hash rencana dan parameter tindakan. Anda menyetujui untuk menerbitkan mandat, atau menolak."
+    title: "Document Analysis",
+    live: true,
+    flow: "Administrative Officer merapikan dokumen dan menyeragamkan format menjadi draf. Draf diperiksa manusia sebelum dipakai, dan perubahan data apa pun tetap menunggu mandat.",
+    worker: "Administrative Officer"
   },
   {
-    title: "Policy and capability checks",
-    body: "Policy engine di backend memeriksa kapabilitas token, aturan kebijakan, dan masa mandat sebelum eksekusi. Hasilnya deterministik, bukan tebakan model."
+    title: "Operational Planning",
+    live: true,
+    flow: "Workforce Dispatcher memecah permintaan menjadi langkah, Executive Assistant menyusun agenda dan draf undangan. Rencana berhenti di persetujuan Anda sebelum mandat terbit.",
+    worker: "Workforce Dispatcher"
   },
   {
-    title: "Task Board",
-    body: "Work package dan tugas di satu papan. Perpindahan status memanggil endpoint tasks, dan backend menolak transisi yang tidak diizinkan."
+    title: "Research Workflow",
+    live: true,
+    flow: "Lewat AI Assistant Console Anda meminta draf, memecah tugas, dan menilai risiko. Ini alur kerja lewat konsol asisten, bukan worker peneliti khusus.",
+    worker: "AI Assistant Console"
   },
   {
-    title: "Mandate & Boundary Limits",
-    body: "Mandat menetapkan apa yang boleh dilakukan, untuk berapa lama, dan atas dasar persetujuan siapa."
-  },
-  {
-    title: "AI Assistant Console",
-    body: "Percakapan dengan empat peran worker (satu model AI, instruksi berbeda). Tindakan berside-effect tetap harus lewat persetujuan dan mandat."
-  },
-  {
-    title: "Audit Ledger",
-    body: "Catatan audit hash-chain. Hash rencana yang disetujui ikut tersimpan, jadi perubahan isi setelah persetujuan terlihat."
+    title: "Controlled Actions",
+    live: false,
+    flow: "Tindakan keluar hanya berjalan setelah mandat terbit, dan batas saat ini adalah berkas outbox yang dilabeli simulasi. Bukan pengiriman eksternal nyata.",
+    worker: "Execution gateway"
   }
 ];
 
-/* Integrasi dengan status jujur. live=false berarti roadmap: labelnya
-   mengatakan itu, bukan menyamarkannya sebagai sudah tersedia. */
+const ARCH_BOXES = [
+  { title: "Web UI", body: "Landing dan aplikasi web, satu sesi masuk" },
+  { title: "Office Agent", body: "Formulir intake dan rencana di /office-agent" },
+  { title: "Orchestration", body: "Workforce Dispatcher membagi langkah ke spesialis" },
+  { title: "Policy Validator", body: "Mesin aturan deterministik, bukan AI worker" },
+  { title: "Mandate", body: "Batas tindakan dan masa berlaku dari persetujuan manusia" },
+  { title: "Execution (outbox simulasi)", body: "Gateway menulis berkas outbox .eml, .ics, .task.json. Simulasi berlabel, bukan pengiriman nyata.", sim: true },
+  { title: "Audit", body: "Audit hash-chain mencatat rencana, keputusan, dan percobaan eksekusi" }
+];
+
 const INTEGRATIONS = [
-  {
-    title: "Web Dashboard",
-    live: true,
-    body: "Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk."
-  },
-  {
-    title: "AI Assistant Console",
-    live: true,
-    body: "Konsol bahasa alami untuk meminta draf, memecah tugas, dan menilai risiko sebelum diajukan."
-  },
-  {
-    title: "MCP Server",
-    live: true,
-    body: "MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai."
-  },
-  {
-    title: "AI Provider (OpenAI-compatible)",
-    live: true,
-    body: "Model dipilih lewat konfigurasi server, bukan di browser. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri."
-  },
-  {
-    title: "WhatsApp Approval",
-    live: false,
-    body: "Notifikasi dan otorisasi lewat WhatsApp Business API. Belum dirilis; jangan diandalkan untuk demo."
-  },
-  {
-    title: "Telegram Ops Stream",
-    live: false,
-    body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan. Masih tahap pengembangan."
-  }
-];
-
-/* Perubahan cara kerja sehari-hari. Tanpa klaim angka. */
-const VALUES = [
-  { title: "Reduced Manual Coordination", body: "Tidak perlu bolak-balik menanyakan status. Koordinasi antar-spesialis tercatat di satu alur." },
-  { title: "Clear Operational Visibility", body: "Posisi setiap pekerjaan terlihat: sedang disusun, sedang ditinjau, atau menunggu persetujuan Anda." },
-  { title: "Controlled AI Execution", body: "Aksi keluar tidak bergantung pada tebakan model. Validator memeriksa batas, manusia memegang keputusan." },
-  { title: "Traceable Decisions", body: "Setiap persetujuan mencatat siapa yang memberi wewenang dan atas dasar rencana yang mana." },
-  { title: "Centralized Governance", body: "Satu tempat untuk mengatur mandat, peran, dan batas tindakan di seluruh workforce." }
+  { title: "Web Dashboard", live: true, body: "Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk." },
+  { title: "AI Assistant Console", live: true, body: "Konsol bahasa alami untuk meminta draf, memecah tugas, dan menilai risiko sebelum diajukan." },
+  { title: "MCP Server", live: true, body: "MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai." },
+  { title: "AI Provider (OpenAI-compatible)", live: true, body: "Model dipilih lewat konfigurasi server, bukan di browser. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri." },
+  { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API. Belum dirilis; jangan diandalkan untuk demo." },
+  { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan. Masih tahap pengembangan." }
 ];
 
 const NAV = [
-  { href: "#hero", label: "Beranda" },
-  { href: "#governance", label: "Tentang" },
+  { href: "#philosophy", label: "Filosofi" },
   { href: "#workforce", label: "AI Workforce" },
   { href: "#workflow", label: "Cara Kerja" },
-  { href: "#features", label: "Kontrol & Audit" },
-  { href: "#integrations", label: "Integrasi" },
-  { href: "#dashboard", label: "Dashboard" }
+  { href: "#governance", label: "Tata Kelola" },
+  { href: "#features", label: "Showcase" },
+  { href: "#architecture", label: "Arsitektur" },
+  { href: "#faq", label: "FAQ" }
 ];
 
 const FOOTER_COLS = [
@@ -163,10 +199,32 @@ const FOOTER_COLS = [
 
 export default async function LandingPage() {
   const t = await getT();
-  const [featured, ...restFeatures] = FEATURES;
+  const [featuredWorker, ...restWorkers] = WORKERS;
+  const faqs = [
+    {
+      q: t("Model AI apa yang dipakai DEXTRA?"),
+      a: t("Satu model AI yang dipilih lewat konfigurasi server (OpenAI-compatible), dengan instruksi berbeda untuk tiap peran worker. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri. Kuncinya ada di server, bukan di browser.")
+    },
+    {
+      q: t("Apakah MCP sudah selesai?"),
+      a: t("MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai.")
+    },
+    {
+      q: t("Apakah eksekusi mengirim email atau jadwal nyata?"),
+      a: t("Belum. Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata.")
+    },
+    {
+      q: t("Apakah DEXTRA production-ready?"),
+      a: t("Dashboard perusahaan termasuk dalam paket deployment perusahaan dan tidak live di situs demo ini. Pada deployment satu origin, dashboard melayani mode live yang terhubung ke API perusahaan; di demo ini, dashboard menyatakan mode demo.")
+    },
+    {
+      q: t("Bisakah worker bertindak tanpa persetujuan manusia?"),
+      a: t("Tidak untuk tindakan keluar. Baca boleh otomatis. Tulis harus lewat mandat, dan mandat hanya terbit dari persetujuan manusia atas rencana yang tersimpan beserta hash-nya.")
+    }
+  ];
+
   return (
     <div className="lp">
-      {/* ======================= HEADER ======================= */}
       <header className="lp-header">
         <div className="lp-header__inner">
           <Link className="lp-brand" href="/" aria-label={t("DEXTRA, beranda")}>
@@ -185,35 +243,34 @@ export default async function LandingPage() {
 
           <div className="lp-header__actions">
             <LanguageSwitcher compact />
-            <Link className="lp-signin" href="/login">{t("Masuk")}</Link>
-            <Link className="lp-btn lp-btn--primary" href="/overview">
-              <span>{t("Buka Dashboard")}</span>
+            <Link className="lp-btn lp-btn--primary" href="/login">
+              <span>{t("Buka Workspace")}</span>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* ======================= HERO ======================= */}
       <section className="lp-hero" id="hero">
         <div className="lp-wrap">
           <div className="lp-hero__head">
+            <p className="lp-eyebrow">{t("Governed Enterprise AI Workforce")}</p>
             <h1 className="lp-hero__title">
-              {t("AI workers draft the plan. ")}
-              <span className="lp-hero__accent">{t("Humans approve the action.")}</span>
+              {t("Specialized AI workers. ")}
+              <span className="lp-hero__accent">{t("Human-defined authority. ")}</span>
+              {t("Accountable execution.")}
             </h1>
             <p className="lp-hero__lead">
-              {t("Temui")} <strong>DEXTRA</strong>,{" "}
               {t(
-                "mengirim permintaan ke empat peran worker, memeriksa rencana lewat policy engine, lalu meminta keputusan Anda. Baca boleh otomatis. Tulis harus lewat mandat, dan eksekusi saat ini berhenti di outbox sebagai batas simulasi yang diberi label."
+                "DEXTRA mengirim permintaan ke empat peran worker, memeriksa rencana lewat policy engine, lalu meminta keputusan Anda. Baca boleh otomatis. Tulis harus lewat mandat, dan eksekusi saat ini berhenti di outbox sebagai batas simulasi yang diberi label."
               )}
             </p>
 
             <div className="lp-hero__cta">
-              <Link className="lp-btn lp-btn--primary" href="/login">
-                <span>{t("Masuk ke DEXTRA")}</span>
-              </Link>
-              <a className="lp-btn lp-btn--secondary" href="#workflow">
-                <span>{t("Lihat alur mandat")}</span>
+              <a className="lp-btn lp-btn--primary" href="#governance">
+                <span>{t("Explore Platform")}</span>
+              </a>
+              <a className="lp-btn lp-btn--secondary" href="#architecture">
+                <span>{t("View Architecture")}</span>
               </a>
             </div>
 
@@ -224,9 +281,6 @@ export default async function LandingPage() {
             </ul>
           </div>
 
-          {/* Tangkapan layar nyata dari aplikasi DEXTRA (Approval Inbox),
-              diambil saat uji end-to-end. ID rencana dan alamat contoh di
-              dalamnya adalah data uji, bukan data pengguna. */}
           <figure className="lp-shot">
             <img
               src="/landing/approval-inbox.png"
@@ -243,29 +297,43 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== TATA KELOLA: SPLIT ==================== */}
-      <section className="lp-section" id="governance">
-        <div className="lp-wrap lp-split">
-          <div className="lp-split__head">
-            <span className="lp-kicker">{t("Governance Architecture")}</span>
-            <h2>{t("Reads can be automatic. Writes need a mandate.")}</h2>
-            <p>
-              {t(
-                "DEXTRA menutup risiko eksekusi liar dari model yang tidak deterministik. Setiap inisiatif operasional dibatasi tiga fondasi yang sama di semua halaman."
-              )}
-            </p>
-          </div>
+      <section className="lp-section" id="philosophy">
+        <div className="lp-wrap">
+          <Reveal>
+            <div className="lp-phil">
+              <div className="lp-phil__side lp-phil__side--dim">
+                <h2>{t("AI yang tidak terkendali")}</h2>
+                <p>
+                  {t(
+                    "Model yang sama bisa membaca, menyusun rencana, dan mengusulkan tindakan dalam satu tarikan napas. Tanpa batas tertulis, usulan itu mudah berubah menjadi aksi keluar yang tidak pernah disetujui siapa pun."
+                  )}
+                </p>
+              </div>
+              <div className="lp-phil__side">
+                <h2>{t("AI yang diatur DEXTRA")}</h2>
+                <p>
+                  {t(
+                    "Kemampuan membaca dan menyusun rencana tetap otomatis. Yang berubah adalah otoritas: setiap tindakan keluar berhenti di policy validator, lalu di persetujuan manusia, sebelum mandat terbit."
+                  )}
+                </p>
+              </div>
+            </div>
+          </Reveal>
 
-          <ol className="lp-rows">
-            {PILLARS.map((pillar, index) => (
-              <li className="lp-row" key={pillar.title}>
-                <span className="lp-row__num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <Reveal delay={80}>
+            <p className="lp-phil__statement">
+              {t("Intelligence should be capable. ")}
+              <span>{t("Authority should be controlled.")}</span>
+            </p>
+          </Reveal>
+
+          <ol className="lp-principles">
+            {WORKER_PRINCIPLES.map((p, i) => (
+              <li key={p.title} className="lp-principle">
+                <span className="lp-principle__num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
-                  <h3>{t(pillar.title)}</h3>
-                  <p>{t(pillar.body)}</p>
-                  <ul className="lp-row__bullets">
-                    {pillar.bullets.map((bullet) => <li key={bullet}>{t(bullet)}</li>)}
-                  </ul>
+                  <h3>{t(p.title)}</h3>
+                  <p>{t(p.body)}</p>
                 </div>
               </li>
             ))}
@@ -273,11 +341,9 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== WORKERS: TABEL ==================== */}
       <section className="lp-section lp-section--tint" id="workforce">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("The 4 AI Specialists")}</span>
             <h2>{t("Four worker roles, one shared model")}</h2>
             <p>
               {t(
@@ -286,38 +352,52 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          <div className="table-wrap lp-tablewrap">
-            <table className="table">
-              <caption className="sr-only">{t("Four worker roles, one shared model")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("Peran")}</th>
-                  <th scope="col">{t("Pekerjaan")}</th>
-                  <th scope="col">{t("Kapabilitas")}</th>
-                  <th scope="col">{t("Model")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {WORKERS.map((worker) => (
-                  <tr key={worker.slug}>
-                    <th scope="row">
-                      <span className="cell-title">{worker.name}</span>
-                      <span className="cell-sub">{worker.role} · {worker.type}</span>
-                    </th>
-                    <td>{t(worker.purpose)}</td>
-                    <td>
-                      <span className="lp-caps">
-                        {worker.capabilities.map((capability) => (
-                          <code key={capability}>{capability}</code>
-                        ))}
-                      </span>
-                    </td>
-                    <td>{t("Satu model AI, instruksi berbeda per peran")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Reveal>
+            <article className="lp-worker-featured">
+              <div className="lp-worker-featured__media">
+                {agentAvatar(featuredWorker.slug) ? (
+                  <img src={agentAvatar(featuredWorker.slug)!} width={512} height={512} loading="lazy" alt="" />
+                ) : null}
+              </div>
+              <div className="lp-worker-featured__body">
+                <p className="lp-worker-featured__role">{t(featuredWorker.role)} · {featuredWorker.type}</p>
+                <h3>{featuredWorker.name}</h3>
+                <p className="lp-worker-featured__purpose">{t(featuredWorker.purpose)} {t(featuredWorker.summary)}</p>
+                <ul className="lp-worker-featured__examples">
+                  {featuredWorker.examples.map((ex) => <li key={ex}>{t(ex)}</li>)}
+                </ul>
+                <p className="lp-worker-featured__caps">
+                  <span>{t("Kapabilitas")}: </span>
+                  {featuredWorker.capabilities.map((c) => <code key={c}>{c}</code>)}
+                </p>
+                <p className="lp-caps-note">{t("Satu model AI, instruksi berbeda per peran")}. {t("Action type bawaan")}: <code>{featuredWorker.defaultActionType}</code></p>
+                {BOUNDARIES[featuredWorker.slug] ? <p className="lp-boundary"><strong>{t("Batas peran")}: </strong>{t(BOUNDARIES[featuredWorker.slug])}</p> : null}
+              </div>
+            </article>
+          </Reveal>
+
+          <ul className="lp-worker-list">
+            {restWorkers.map((w) => (
+              <li key={w.slug} className="lp-worker-row">
+                {agentAvatar(w.slug) ? (
+                  <img className="lp-worker-row__img" src={agentAvatar(w.slug)!} width={512} height={512} loading="lazy" alt="" />
+                ) : null}
+                <div className="lp-worker-row__main">
+                  <h3>{w.name}</h3>
+                  <p className="lp-worker-row__role">{t(w.role)} · {w.type}</p>
+                  <p>{t(w.purpose)}</p>
+                  <ul className="lp-worker-row__examples">
+                    {w.examples.map((ex) => <li key={ex}>{t(ex)}</li>)}
+                  </ul>
+                </div>
+                <p className="lp-worker-row__caps">
+                  {w.capabilities.map((c) => <code key={c}>{c}</code>)}
+                  <span className="lp-caps-note">{t("Action type bawaan")}: <code>{w.defaultActionType}</code></span>
+                  {BOUNDARIES[w.slug] ? <span className="lp-boundary"><strong>{t("Batas peran")}: </strong>{t(BOUNDARIES[w.slug])}</span> : null}
+                </p>
+              </li>
+            ))}
+          </ul>
 
           <div className="lp-policy">
             <div>
@@ -327,9 +407,7 @@ export default async function LandingPage() {
               </h3>
               <p>
                 {t("Policy Validator adalah mesin aturan yang")} <strong>{t("tidak memakai LLM")}</strong>.{" "}
-                {t(
-                  "Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai. Hasilnya dapat diulang dan tidak bergantung pada tebakan model."
-                )}
+                {t("Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai. Hasilnya dapat diulang dan tidak bergantung pada tebakan model.")}
               </p>
             </div>
             <span className="lp-policy__code">{t("non-LLM · hasil dapat diulang")}</span>
@@ -337,33 +415,25 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== ALUR KERJA: TIMELINE ==================== */}
       <section className="lp-section" id="workflow">
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <h2>{t("Request to audit, step by step")}</h2>
             <p>
-              {t(
-                "Setiap tahap terlihat. Tidak ada kotak hitam, dan tidak ada eksekusi tanpa verifikasi izin serta tinjauan manusia."
-              )}
+              {t("Setiap tahap terlihat. Tidak ada kotak hitam, dan tidak ada eksekusi tanpa verifikasi izin serta tinjauan manusia.")}
             </p>
           </div>
 
-          <ol className="lp-steps">
-            {STEPS.map((step) => {
-              const key = step.n === 5;
-              return (
-                <li className="lp-step" key={step.key}>
-                  <span className="lp-step__num" aria-hidden="true">{step.n}</span>
-                  <h3>
-                    {t(step.key)}
-                    {key ? <span className="lp-step__tag">{t("Langkah")} {step.n} ({t("Kunci")})</span> : null}
-                  </h3>
-                  <p>{t(step.body)}</p>
-                </li>
-              );
-            })}
-          </ol>
+          <Reveal>
+            <Workflow
+              steps={workflowSteps(t)}
+              labels={{
+                exampleIn: t("Contoh masuk"),
+                exampleOut: t("Contoh keluar"),
+                step: t("Langkah")
+              }}
+            />
+          </Reveal>
 
           <div className="lp-callout">
             <div>
@@ -375,186 +445,220 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== FITUR: UNGGULAN + DAFTAR ==================== */}
-      <section className="lp-section lp-section--tint" id="features">
+      <section className="lp-section lp-section--tint" id="governance">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("Enterprise Control Center")}</span>
-            <h2>{t("The control screens in DEXTRA")}</h2>
+            <h2>{t("Reads can be automatic. Writes need a mandate.")}</h2>
             <p>
-              {t(
-                "Instrumen kendali berikut ada di aplikasi yang sama, di balik satu sesi masuk."
-              )}
+              {t("DEXTRA menutup risiko eksekusi liar dari model yang tidak deterministik. Setiap inisiatif operasional dibatasi tiga fondasi yang sama di semua halaman.")}
             </p>
           </div>
 
-          <div className="lp-featured">
-            <div>
-              <h3>{t(featured.title)}</h3>
-              <p>{t(featured.body)}</p>
-            </div>
-            <Link className="lp-btn lp-btn--primary" href="/approvals">{t("Buka Approval Inbox")}</Link>
+          <ol className="lp-gov-cols">
+            {GOV_PILLARS.map((p) => (
+              <li key={p.title} className="lp-gov-col">
+                <h3>{t(p.title)}</h3>
+                <p>{t(p.body)}</p>
+                <p className="lp-gov-col__note">{t(p.note)}</p>
+              </li>
+            ))}
+          </ol>
+
+          <Reveal>
+            <ol className="lp-gov-chain" aria-label={t("Alur tata kelola")}>
+              {GOV_CHAIN.map((node, i) => (
+                <li key={node} className="lp-gov-node">
+                  <span>{t(node)}</span>
+                  {i < GOV_CHAIN.length - 1 ? <span className="lp-gov-arrow" aria-hidden="true">→</span> : null}
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+
+          <p className="lp-gov-reject">
+            <strong>{t("Contoh penolakan policy")}: </strong>
+            {t("Bila rencana mengusulkan tindakan di luar kapabilitas atau batas mandat, validator menolaknya di server sebelum persetujuan diminta. Penolakan itu tercatat di audit, bukan hilang diam-diam.")}
+          </p>
+        </div>
+      </section>
+
+      <section className="lp-section" id="features">
+        <div className="lp-wrap">
+          <div className="lp-sec-head">
+            <h2>{t("The control screens in DEXTRA")}</h2>
+            <p>
+              {t("Instrumen kendali berikut ada di aplikasi yang sama, di balik satu sesi masuk. Satu-satunya tangkapan layar yang ditampilkan di halaman ini adalah Approval Inbox di bawah; modul lain ditautkan langsung ke rutenya.")}
+            </p>
           </div>
 
-          <ul className="lp-featlist">
-            {restFeatures.map((feature) => (
-              <li key={feature.title}>
-                <h3>{t(feature.title)}</h3>
-                <p>{t(feature.body)}</p>
+          <figure className="lp-shot lp-shot--showcase">
+            <img
+              src="/landing/approval-inbox.png"
+              width={1440}
+              height={900}
+              loading="lazy"
+              alt={t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya")}
+            />
+            <figcaption>
+              {t("Approval Inbox di DEXTRA, ditangkap saat uji end-to-end dengan rencana contoh. ID seperti pln_e2e dan alamat example.test adalah data uji. ")}
+              <Link href="/approvals">{t("Buka Approval Inbox")}</Link>
+            </figcaption>
+          </figure>
+
+          <ul className="lp-show-links">
+            {SHOWCASE_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="lp-show-link">
+                  <h3>{t(link.title)}</h3>
+                  <p>{t(link.body)}</p>
+                  <span className="lp-show-link__route">{link.href}</span>
+                </Link>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* ==================== INTEGRASI: TABEL STATUS ==================== */}
-      <section className="lp-section" id="integrations">
+      <section className="lp-section lp-section--tint" id="usecases">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <h2>{t("Where the work enters and where it is checked")}</h2>
-            <p>
-              {t(
-                "Dashboard, konsol asisten, dan MCP server masuk ke backend yang sama. Dua saluran di bawah masih roadmap dan diberi label roadmap."
-              )}
-            </p>
-          </div>
-
-          <div className="table-wrap lp-tablewrap">
-            <table className="table">
-              <caption className="sr-only">{t("Connected surfaces")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("Saluran")}</th>
-                  <th scope="col">{t("Status")}</th>
-                  <th scope="col">{t("Keterangan")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {INTEGRATIONS.map((item) => (
-                  <tr key={item.title}>
-                    <th scope="row"><span className="cell-title">{item.title}</span></th>
-                    <td>
-                      <span className={`lp-status ${item.live ? "lp-status--live" : "lp-status--soon"}`}>
-                        {item.live ? t("Tersedia") : t("Roadmap")}
-                      </span>
-                    </td>
-                    <td>{t(item.body)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== DASHBOARD PERUSAHAAN ==================== */}
-      {/* href="/dashboard/" valid hanya pada deployment satu origin sesuai
-          infra/docker/nginx/default.conf (landing di /, dashboard statis di
-          /dashboard/, API di /api/v1). Pada deployment demo yang hanya
-          menjalankan landing Next.js, path tersebut belum ada rute yang
-          melayaninya (FUTURE sampai gateway satu origin dipasang), karena
-          itu kalimat jujur di seksi ini wajib tampil dan tidak boleh
-          dihapus: dashboard termasuk dalam paket deployment perusahaan,
-          bukan live di situs demo ini. */}
-      <section className="lp-section lp-section--tint" id="dashboard">
-        <div className="lp-wrap">
-          <div className="lp-sec-head">
-            <h2>{t("Dashboard perusahaan dalam paket deployment yang sama")}</h2>
-            <p>
-              {t(
-                "Dashboard statis DEXTRA ikut dalam paket deployment yang sama dengan landing page ini. Saat dipasang di server perusahaan, dashboard melayani mode live yang terhubung ke API perusahaan pada origin yang sama, bukan mode demo."
-              )}
-            </p>
-          </div>
-
-          <div className="lp-dash">
-            <div className="lp-dash__body">
-              <ul className="lp-dash__points">
-                <li>
-                  <strong>{t("Satu origin")}</strong>
-                  <span>{t("Landing di /, dashboard statis di /dashboard/, dan API di /api/v1. Tiga path itu satu paket deployment, bukan tiga situs terpisah.")}</span>
-                </li>
-                <li>
-                  <strong>{t("Mode live mengikuti API perusahaan")}</strong>
-                  <span>{t("Dashboard membaca data dari API perusahaan yang sama dengan landing. Tanpa sesi atau token yang sah, dashboard menyatakan mode demo di layar dan tidak menampilkan data perusahaan.")}</span>
-                </li>
-                <li>
-                  <strong>{t("Batas mandat tetap berlaku")}</strong>
-                  <span>{t("Baca boleh otomatis. Tulis dan kirim keluar tetap harus lewat mandat dari persetujuan manusia, sama seperti di aplikasi web.")}</span>
-                </li>
-              </ul>
-              <p className="lp-dash__note">
-                {t(
-                  "Catatan jujur: dashboard termasuk dalam paket deployment perusahaan dan tidak live di situs demo ini. Tautan di bawah hanya berfungsi pada deployment satu origin yang memasang gateway /dashboard/."
-                )}
-              </p>
-              {/* Elemen <a> biasa, bukan Next Link: /dashboard/ dilayani
-                  gateway statis di luar router Next.js, bukan rute app. */}
-              <a className="lp-btn lp-btn--primary lp-dash__cta" href="/dashboard/">
-                <span>{t("Buka dashboard perusahaan di /dashboard/")}</span>
-              </a>
-            </div>
-            <div className="lp-dash__shot">
-              <img
-                src="/landing/approval-inbox.png"
-                width={1440}
-                height={900}
-                loading="lazy"
-                alt={t("Approval Inbox DEXTRA: daftar rencana menunggu keputusan dengan hash rencana. Tangkapan layar yang sama dipakai kecil di seksi dashboard agar tidak menduplikasi gambar besar di hero.")}
-              />
-              <p>{t("Tangkapan layar Approval Inbox yang sama dengan hero, ditampilkan kecil sebagai bukti tampilan produk. ID rencana dan alamat contoh di dalamnya adalah data uji.")}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== DAMPAK: BARIS ==================== */}
-      <section className="lp-section">
-        <div className="lp-wrap">
-          <div className="lp-sec-head">
-            <span className="lp-kicker">{t("What changes day to day")}</span>
             <h2>{t("Status and decisions you can point to")}</h2>
             <p>
-              {t(
-                "Tanpa klaim angka. Bagian ini hanya menyebut perubahan cara kerja yang bisa Anda periksa di aplikasi: status terlihat, keputusan tercatat, tindakan berisiko berhenti di persetujuan."
-              )}
+              {t("Tanpa klaim angka. Bagian ini hanya menyebut perubahan cara kerja yang bisa Anda periksa di aplikasi: status terlihat, keputusan tercatat, tindakan berisiko berhenti di persetujuan.")}
             </p>
           </div>
 
-          <ol className="lp-rows">
-            {VALUES.map((value) => (
-              <li className="lp-row lp-row--compact" key={value.title}>
-                <div className="lp-row__inline">
-                  <h3>{t(value.title)}</h3>
-                  <p>{t(value.body)}</p>
+          <ul className="lp-usecases">
+            {USE_CASES.map((u) => (
+              <li key={u.title} className="lp-usecase">
+                <div className="lp-usecase__head">
+                  <h3>{t(u.title)}</h3>
+                  <span className={`lp-status ${u.live ? "lp-status--live" : "lp-status--soon"}`}>
+                    {u.live ? t("Tersedia") : t("Simulasi")}
+                  </span>
                 </div>
+                <p className="lp-usecase__flow">{t(u.flow)}</p>
+                <p className="lp-usecase__worker">{t("Lewat")}: {t(u.worker)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="lp-section" id="architecture">
+        <div className="lp-wrap">
+          <div className="lp-sec-head">
+            <h2>{t("Kelenturan yang tetap di dalam pagar")}</h2>
+            <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit. Batas sistem saat ini ditulis apa adanya di bawah diagram.")}</p>
+          </div>
+
+          <ol className="lp-arch-flow">
+            {ARCH_BOXES.map((box) => (
+              <li key={box.title} className={`lp-arch-box ${box.sim ? "lp-arch-box--sim" : ""}`}>
+                <h3>{t(box.title)}</h3>
+                <p>{t(box.body)}</p>
+                {box.sim ? <span className="lp-status lp-status--soon">{t("Simulasi")}</span> : null}
               </li>
             ))}
           </ol>
 
-          <p className="lp-values__cta">
-            <strong>{t("Lihat alurnya dari ujung ke ujung")}</strong>{" "}
-            {t("Buka Office Agent, pilih satu worker, dan ikuti rencananya sampai persetujuan.")}{" "}
-            <Link href="/office-agent">{t("Buka Office Agent")}</Link>
-          </p>
+          <div className="lp-limits">
+            <div>
+              <h3>{t("Batasan sistem saat ini")}</h3>
+              <ul className="lp-limits__list">
+                <li>{t("Eksekusi saat ini: outbox, diberi label simulasi")}. {t("Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit.")}</li>
+                <li>{t("MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai.")}</li>
+                <li>{t("Notifikasi dan otorisasi lewat WhatsApp Business API. Belum dirilis; jangan diandalkan untuk demo.")}</li>
+                <li>{t("Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan. Masih tahap pengembangan.")}</li>
+              </ul>
+            </div>
+            <nav aria-label={t("Rute aplikasi")}>
+              <h3>{t("Buka langsung")}</h3>
+              <ul className="lp-limits__links">
+                <li><Link href="/office-agent">{t("Buka Office Agent")}</Link></li>
+                <li><Link href="/approvals">{t("Buka Approval Inbox")}</Link></li>
+                <li><Link href="/audit">{t("Audit Ledger")}</Link></li>
+                <li><Link href="/agents">{t("Workforce")}</Link></li>
+                <li><Link href="/integrations">{t("Integrasi")}</Link></li>
+              </ul>
+            </nav>
+          </div>
+
+          {/* Integrasi (id dipertahankan untuk anchor nav lama) */}
+          <div id="integrations" className="lp-integrations">
+            <h3 className="lp-integrations__title">{t("Where the work enters and where it is checked")}</h3>
+            <div className="table-wrap lp-tablewrap">
+              <table className="table">
+                <caption className="sr-only">{t("Connected surfaces")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("Saluran")}</th>
+                    <th scope="col">{t("Status")}</th>
+                    <th scope="col">{t("Keterangan")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {INTEGRATIONS.map((item) => (
+                    <tr key={item.title}>
+                      <th scope="row"><span className="cell-title">{item.title}</span></th>
+                      <td>
+                        <span className={`lp-status ${item.live ? "lp-status--live" : "lp-status--soon"}`}>
+                          {item.live ? t("Tersedia") : t("Roadmap")}
+                        </span>
+                      </td>
+                      <td>{t(item.body)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Dashboard perusahaan (id dipertahankan, copy jujur wajib hidup) */}
+          <div id="dashboard" className="lp-dash-block">
+            <h3 className="lp-integrations__title">{t("Dashboard perusahaan dalam paket deployment yang sama")}</h3>
+            <p>
+              {t("Dashboard statis DEXTRA ikut dalam paket deployment yang sama dengan landing page ini. Saat dipasang di server perusahaan, dashboard melayani mode live yang terhubung ke API perusahaan pada origin yang sama, bukan mode demo.")}
+            </p>
+            <p className="lp-dash__note">
+              {t("Catatan jujur: dashboard termasuk dalam paket deployment perusahaan dan tidak live di situs demo ini. Tautan di bawah hanya berfungsi pada deployment satu origin yang memasang gateway /dashboard/.")}
+            </p>
+            <a className="lp-btn lp-btn--primary" href="/dashboard/">
+              <span>{t("Buka dashboard perusahaan di /dashboard/")}</span>
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* ==================== CTA AKHIR ==================== */}
+      <section className="lp-section lp-section--tint" id="faq">
+        <div className="lp-wrap lp-faq-wrap">
+          <h2 className="lp-faq__title">{t("Pertanyaan yang sering diajukan")}</h2>
+          {faqs.map((f) => (
+            <details key={f.q} className="lp-faq-item">
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <section className="lp-final">
         <div className="lp-wrap lp-final__inner">
           <h2>
-            {t("Put the next action through approval first. ")}
-            <span>{t("Then check the audit trail.")}</span>
+            {t("Give AI the ability to work. ")}
+            <span>{t("Keep humans in control.")}</span>
           </h2>
           <p>
-            {t(
-              "Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda. Eksekusi saat ini menulis berkas outbox, bukan pengiriman eksternal nyata."
-            )}
+            {t("Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda. Eksekusi saat ini menulis berkas outbox, bukan pengiriman eksternal nyata.")}
           </p>
-          <Link className="lp-btn lp-btn--inverse" href="/login">
-            <span>{t("Masuk dan buka overview")}</span>
-          </Link>
+          <div className="lp-final__cta">
+            <Link className="lp-btn lp-btn--inverse" href="/login">
+              <span>{t("Masuk dan buka overview")}</span>
+            </Link>
+            <a className="lp-btn lp-btn--secondary" href="#architecture">
+              <span>{t("View Architecture")}</span>
+            </a>
+          </div>
           <p className="lp-final__trust">
             {t("Eksekusi saat ini: outbox, diberi label simulasi")}
             {" · "}
@@ -565,7 +669,6 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== FOOTER ==================== */}
       <footer className="lp-footer">
         <div className="lp-wrap">
           <div className="lp-footer__grid">
