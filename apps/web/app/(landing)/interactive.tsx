@@ -243,6 +243,8 @@ export function ShowcaseTabs({ panels, labels }: { panels: ShowcasePanel[]; labe
       </div>
 
       <div className="lp-show__panel" role="tabpanel" id={panelId} aria-labelledby={tabId} tabIndex={0}>
+        <h3>{current.title}</h3>
+        <p className="lp-show__body">{current.body}</p>
         {current.image ? (
           <figure className="lp-shot lp-shot--panel">
             <img
@@ -257,8 +259,6 @@ export function ShowcaseTabs({ panels, labels }: { panels: ShowcasePanel[]; labe
         ) : current.noImageNote ? (
           <p className="lp-show__noimg">{current.noImageNote}</p>
         ) : null}
-        <h3>{current.title}</h3>
-        <p className="lp-show__body">{current.body}</p>
         <p className="lp-show__adv">
           <strong>{labels.advantage}: </strong>
           {current.advantage}

@@ -119,10 +119,10 @@
         subtitle: w.domain + ' · v' + w.version,
         body:
           '<dl class="ent-kv">' +
-            '<dt>ID</dt><dd class="mono">' + esc(w.id) + '</dd>' +
+            '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(w.id) + '</dd>' +
             '<dt>Status</dt><dd><span class="badge badge--' + (STATUS_TONE[w.status] || '') + '">' + esc(STATUS_LABEL[w.status] || w.status) + '</span></dd>' +
             '<dt>Risiko</dt><dd>' + esc(w.risk) + '</dd>' +
-            '<dt>Owner</dt><dd>' + esc(w.owner) + '</dd>' +
+            '<dt>Penanggung jawab</dt><dd>' + esc(w.owner) + '</dd>' +
             '<dt>Pemicu</dt><dd>' + esc((w.triggers || []).join(', ')) + '</dd>' +
             '<dt>Durasi rata-rata (DEMO)</dt><dd>' + esc(w.avgDurationMs ? Math.round(w.avgDurationMs / 1000) + ' dtk' : 'tidak tersedia') + '</dd>' +
             '<dt>Success rate (DEMO)</dt><dd>' + esc(w.successRateDemo == null ? 'tidak tersedia' : w.successRateDemo + '%') + '</dd>' +
@@ -229,12 +229,12 @@
               desc: esc(sel.description),
               body:
                 '<dl class="ent-kv">' +
-                  '<dt>ID</dt><dd class="mono">' + esc(sel.id) + '</dd>' +
+                  '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(sel.id) + '</dd>' +
                   '<dt>Domain</dt><dd>' + esc(sel.domain) + '</dd>' +
                   '<dt>Versi</dt><dd class="mono">' + esc(sel.version) + '</dd>' +
                   '<dt>Status</dt><dd><span class="badge badge--' + (STATUS_TONE[sel.status] || '') + '">' + esc(STATUS_LABEL[sel.status] || sel.status) + '</span></dd>' +
                   '<dt>Risiko</dt><dd>' + esc(sel.risk) + '</dd>' +
-                  '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
+                  '<dt>Penanggung jawab</dt><dd>' + esc(sel.owner) + '</dd>' +
                   '<dt>Pemicu</dt><dd>' + esc((sel.triggers || []).join(', ')) + '</dd>' +
                   '<dt>Run terakhir (DEMO)</dt><dd>' + esc(sel.lastRunAt ? U.fmtDate(sel.lastRunAt) : 'tidak tersedia') + '</dd>' +
                 '</dl>' +

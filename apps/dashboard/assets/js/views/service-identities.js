@@ -86,14 +86,14 @@
         subtitle: KIND_LABEL[sel.kind] || sel.kind,
         body:
           '<dl class="ent-kv">' +
-            '<dt>ID</dt><dd class="mono">' + esc(sel.id) + '</dd>' +
+            '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(sel.id) + '</dd>' +
             '<dt>Jenis</dt><dd>' + esc(KIND_LABEL[sel.kind] || sel.kind) + '</dd>' +
             '<dt>Tenant binding</dt><dd class="mono">' + esc(sel.tenantBinding) + '</dd>' +
             '<dt>Status</dt><dd>' + '<span class="badge badge--' + (STATUS_TONE[sel.status] || STATUS_FALLBACK_TONE) + '">' + esc(STATUS_LABEL[sel.status] || sel.status) + '</span>' + '</dd>' +
-            '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
+            '<dt>Penanggung jawab</dt><dd>' + esc(sel.owner) + '</dd>' +
             '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(sel.createdAt)) + '</dd>' +
             '<dt>Pemakaian terakhir</dt><dd>' + esc(sel.lastUsedAt ? U.fmtDate(sel.lastUsedAt) : 'Belum pernah') + '</dd>' +
-            '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
+            '<dt>Rotasi dari</dt><dd class="mono">' + U.idSpan(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
             '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || 'tidak tersedia') + '</dd>' +
           '</dl>' +
           '<div class="u-mt-3"><div class="small strong u-mb-2">Kredensial (prefix saja)</div>' +
@@ -364,14 +364,14 @@
               desc: esc(sel.description),
               body:
                 '<dl class="ent-kv">' +
-                  '<dt>ID</dt><dd class="mono">' + esc(sel.id) + '</dd>' +
+                  '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(sel.id) + '</dd>' +
                   '<dt>Jenis</dt><dd>' + esc(KIND_LABEL[sel.kind] || sel.kind) + '</dd>' +
                   '<dt>Tenant binding</dt><dd class="mono">' + esc(sel.tenantBinding) + '</dd>' +
                   '<dt>Status</dt><dd>' + statusBadgeHtml(sel.status) + '</dd>' +
-                  '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
+                  '<dt>Penanggung jawab</dt><dd>' + esc(sel.owner) + '</dd>' +
                   '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(sel.createdAt)) + '</dd>' +
                   '<dt>Pemakaian terakhir</dt><dd>' + esc(sel.lastUsedAt ? U.fmtDate(sel.lastUsedAt) : 'Belum pernah') + '</dd>' +
-                  '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
+                  '<dt>Rotasi dari</dt><dd class="mono">' + U.idSpan(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
                   '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || 'tidak tersedia') + '</dd>' +
                 '</dl>' +
                 '<div class="u-mt-3"><button class="btn btn--secondary btn--sm" id="p11-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',

@@ -139,7 +139,7 @@
       host.innerHTML = '';
       host.appendChild(ui.table({
         columns: [
-          { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
+          { key: 'plan_id', label: 'Kode paket', width: '150px', render: function (p) { return '<span class="mono faint">' + U.idSpan(p.plan_id) + '</span>'; } },
           { key: 'intent', label: 'Permintaan', render: function (p) {
             return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
               '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || 'tidak tersedia') + ' · ' + (p.actions || []).length + ' tindakan</div>';
@@ -147,7 +147,7 @@
           { key: 'risk', label: 'Risiko', width: '120px', render: function (p) { return D.riskBadge(p.risk); } },
           { key: 'status', label: 'Status', width: '136px', render: function (p) { return D.planStatusBadge(p); } },
           { key: 'mandate_id', label: 'Mandat', width: '104px', render: function (p) {
-            return p.mandate_id ? '<span class="mono tiny">' + esc(p.mandate_id) + '</span>' : '<span class="faint tiny">belum ada</span>';
+            return p.mandate_id ? '<span class="mono tiny">' + U.idSpan(p.mandate_id) + '</span>' : '<span class="faint tiny">belum ada</span>';
           }},
           { key: 'created_at', label: 'Dikirim', width: '104px', align: 'right', render: function (p) { return '<span class="tiny muted">' + U.rel(p.created_at) + '</span>'; } }
         ],
@@ -248,7 +248,7 @@
             '<span class="dot dot--' + (tone || 'neutral') + ' u-mt-1"></span>' +
             '<div class="fill minw-0">' +
               '<div class="tiny strong">' + esc(U.eventLabel(e.type)) + '</div>' +
-              '<div class="tiny muted truncate">' + esc(e.plan_id) + ' · ' + esc(U.actorName(e.actor)) + '</div>' +
+              '<div class="tiny muted truncate">' + U.idSpan(e.plan_id) + ' · ' + esc(U.actorName(e.actor)) + '</div>' +
             '</div>' +
             '<span class="tiny faint nowrap">' + esc(U.rel(e.at)) + '</span></a>';
         }).join('') : '<div class="pad-callout tiny muted">Belum ada aktivitas.</div>',

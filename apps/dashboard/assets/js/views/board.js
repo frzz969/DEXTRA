@@ -41,9 +41,9 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Work Management · Task Board',
-        title: 'Task Board',
-        desc: 'Tampilan papan dari work package yang sama. Kolom menunjukkan posisi dalam rantai tata kelola, bukan prioritas bebas.',
+        eyebrow: 'Paket kerja',
+        title: 'Papan paket kerja',
+        desc: 'Paket kerja yang sama, ditampilkan per tahap. Kolom menunjukkan posisi persetujuan dan mandat, bukan prioritas bebas.',
         actions: '<a class="btn btn--secondary" href="#/work-packages"><span class="material-symbols-outlined">table_rows</span>Tampilan tabel</a>' +
           '<a class="btn btn--primary" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a>'
       }) +
@@ -54,7 +54,7 @@
             '<input class="input input--icon" id="q" placeholder="Cari kartu…"></div>' +
           (assigneeOptions().length ? ui.select('spec', [{ value: 'all', label: 'Semua penerima tugas' }].concat(assigneeOptions().map(function (id) { return { value: id, label: id }; })), 'all', 'class="select-sm"') : '') +
           '<div class="spacer"></div>' +
-          '<span class="tiny muted">Seret kartu antar kolom · ' + cards().length + ' kartu</span>' +
+          '<span class="tiny muted">Seret kartu antar kolom, atau tekan Enter pada kartu untuk membuka · ' + cards().length + ' kartu</span>' +
         '</div>' +
       '</div></div>' +
       '<div class="kanban" id="kanban"></div>';
@@ -116,13 +116,13 @@
             (inCol.length ? inCol.map(function (c) {
               var plan = store.plan(c.id);
               return '<article class="kcard" draggable="true" data-id="' + esc(c.id) + '" tabindex="0">' +
-                '<div class="row u-gap-2 u-mb-1"><span class="mono tiny faint">' + esc(c.id) + '</span>' +
+                '<div class="row u-gap-2 u-mb-1">' + U.idSpan(c.id, 'faint') +
                   '<span class="spacer"></span>' + (plan ? D.planStatusBadge(plan) : '') + '</div>' +
                 '<div class="kcard__title">' + esc(c.title) + '</div>' +
                 '<div class="kcard__meta">' + D.riskBadge(c.risk) + ownerTag(c) +
                   '<span class="tiny faint ml-auto">' + esc(c.due) + '</span></div>' +
                 '</article>';
-            }).join('') : '<div class="tiny faint text-center u-p-3">Kosong</div>') +
+            }).join('') : '<div class="tiny faint text-center u-p-3">Belum ada paket kerja di tahap ini</div>') +
           '</div></section>';
       }).join('');
 
@@ -161,7 +161,7 @@
             card.col = target;
           }
           paint();
-          ui.toast(id + ' dipindahkan ke "' + targetLabel + '" (tampilan lokal saja, status tata kelola tidak berubah).', 'info');
+          ui.toast(U.shortId(id) + ' dipindahkan ke "' + targetLabel + '" (tampilan lokal saja, status persetujuan tidak berubah).', 'info');
         });
       });
     }

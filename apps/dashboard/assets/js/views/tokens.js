@@ -132,7 +132,7 @@
         title: 'Cabut token?',
         subtitle: live ? 'Berlaku segera di backend' : 'Demo lokal, tidak tercatat di backend',
         body: 'Token <b>' + esc(t.name) + '</b> (<span class="mono">' + esc(t.prefix) + '</span>) ' +
-          (live ? 'akan dicabut segera di server (<span class="mono">POST /api/v1/tokens/' + esc(t.id) + '/revoke</span>).'
+          (live ? 'akan segera dicabut di server. Token ini tidak dapat dipakai lagi setelah dicabut.'
                : 'akan ditandai dicabut di tab ini saja.'),
         confirmLabel: live ? 'Cabut' : 'Cabut (demo)',
         tone: 'danger'
@@ -153,7 +153,7 @@
         title: 'Rotasi token?',
         subtitle: live ? 'Token lama mati, pengganti dari backend' : 'Demo lokal, tidak tercatat di backend',
         body: 'Token <b>' + esc(t.name) + '</b> akan dicabut dan diganti. Rahasia baru hanya ditampilkan sekali.' +
-          (live ? ' (<span class="mono">POST /api/v1/tokens/' + esc(t.id) + '/rotate</span>)' : ''),
+          (live ? ' Kunci pengganti akan diterbitkan server.' : ''),
         confirmLabel: live ? 'Rotasi' : 'Rotasi (demo)',
         tone: 'danger'
       }).then(function (res) {
@@ -176,15 +176,15 @@
         subtitle: t.prefix,
         body:
           '<dl class="ent-kv">' +
-            '<dt>Token ID</dt><dd class="mono">' + esc(t.id) + '</dd>' +
-            '<dt>Prefix</dt><dd class="mono">' + esc(t.prefix) + '</dd>' +
+            '<dt>Kode token</dt><dd>' + U.idSpan(t.id) + '</dd>' +
+            '<dt>Awalan token</dt><dd class="mono">' + esc(t.prefix) + '</dd>' +
             '<dt>Status</dt><dd><span class="badge badge--' + (STATUS_TONE[t.status] || '') + '">' + esc(STATUS_LABEL[t.status] || t.status) + '</span></dd>' +
             '<dt>Dibuat oleh</dt><dd>' + esc(t.createdBy) + '</dd>' +
             '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(t.createdAt)) + '</dd>' +
             '<dt>Kedaluwarsa</dt><dd>' + esc(expiryInfo(t)) + '</dd>' +
             '<dt>Pemakaian terakhir</dt><dd>' + esc(t.lastUsedAt ? U.fmtDate(t.lastUsedAt) : 'Belum pernah') + '</dd>' +
-            '<dt>Rotasi dari</dt><dd class="mono">' + esc(t.rotatedFromId || 'tidak tersedia') + '</dd>' +
-            '<dt>Scopes</dt><dd><div class="ent-scope-list">' + (t.scopes || []).map(function (s) { return '<span class="badge badge--brand">' + esc(s) + '</span>'; }).join('') + '</div></dd>' +
+            '<dt>Rotasi dari</dt><dd class="mono">' + U.idSpan(t.rotatedFromId || 'tidak tersedia') + '</dd>' +
+            '<dt>Izin token</dt><dd><div class="ent-scope-list">' + (t.scopes || []).map(function (s) { return '<span class="badge badge--brand">' + esc(s) + '</span>'; }).join('') + '</div></dd>' +
             (t.serviceAccountId ? '<dt>Service account</dt><dd class="mono">' + esc(t.serviceAccountId) + '</dd>' : '') +
           '</dl>',
         footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>' +
@@ -263,7 +263,7 @@
               }).join('') +
             '</div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Prefix</th><th>Scope</th><th>Status</th><th>Kedaluwarsa</th><th>Pemakaian terakhir</th><th class="num">Aksi</th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Awalan</th><th>Izin</th><th>Status</th><th>Kedaluwarsa</th><th>Pemakaian terakhir</th><th class="num">Aksi</th></tr></thead><tbody>' +
             (rows.length ? rows.map(function (t) {
               return '<tr data-token-id="' + esc(t.id) + '" class="is-clickable" tabindex="0" role="button" aria-label="Detail ' + esc(t.name) + '">' +
                 '<td><div class="small strong">' + esc(t.name) + '</div></td>' +

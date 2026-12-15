@@ -154,11 +154,11 @@
         subtitle: s.domain + ' · v' + s.version,
         body:
           '<dl class="ent-kv">' +
-            '<dt>ID</dt><dd class="mono">' + esc(s.id) + '</dd>' +
+            '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(s.id) + '</dd>' +
             '<dt>Lifecycle</dt><dd><span class="badge badge--' + (LIFECYCLE_TONE[s.lifecycle] || '') + '">' + esc(LIFECYCLE_LABEL[s.lifecycle] || s.lifecycle) + '</span></dd>' +
             '<dt>Status</dt><dd>' + esc(s.status) + '</dd>' +
             '<dt>Risiko</dt><dd><span class="badge badge--' + (RISK_TONE[s.risk] || '') + '">' + esc(s.risk) + '</span></dd>' +
-            '<dt>Owner</dt><dd>' + esc(s.owner) + '</dd>' +
+            '<dt>Penanggung jawab</dt><dd>' + esc(s.owner) + '</dd>' +
             '<dt>Versi</dt><dd class="mono">' + esc(s.version) + '</dd>' +
             '<dt>Pemakaian</dt><dd>' + esc(s.usage_count) + '</dd>' +
             '<dt>Uji terakhir</dt><dd>' + (ts.status === 'never' ? 'Belum pernah' : (ts.passed + '/' + ts.total + ' lulus')) + '</dd>' +
@@ -259,7 +259,7 @@
             var c = s.reviewChecklist || {};
             return ui.card({
               title: esc(s.name) + ' ' + modeChip(),
-              desc: 'v' + esc(s.version) + ' · ' + esc(s.domain) + ' · owner ' + esc(s.owner),
+              desc: 'v' + esc(s.version) + ' · ' + esc(s.domain) + ' · penanggung jawab ' + esc(s.owner),
               body:
                 '<div class="row u-gap-3 flex-wrap u-mb-2">' +
                   '<span class="badge ' + (c.schemaValid ? 'badge--success' : 'badge--danger') + '">Schema ' + (c.schemaValid ? 'valid' : 'invalid') + '</span>' +
@@ -287,11 +287,11 @@
               desc: esc(sel.description),
               body:
                 '<dl class="ent-kv">' +
-                  '<dt>ID</dt><dd class="mono">' + esc(sel.id) + '</dd>' +
+                  '<dt>Kode referensi</dt><dd class="mono">' + U.idSpan(sel.id) + '</dd>' +
                   '<dt>Domain</dt><dd>' + esc(sel.domain) + '</dd>' +
                   '<dt>Versi</dt><dd class="mono">' + esc(sel.version) + '</dd>' +
                   '<dt>Lifecycle</dt><dd><span class="badge badge--' + (LIFECYCLE_TONE[sel.lifecycle] || '') + '">' + esc(LIFECYCLE_LABEL[sel.lifecycle] || sel.lifecycle) + '</span></dd>' +
-                  '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
+                  '<dt>Penanggung jawab</dt><dd>' + esc(sel.owner) + '</dd>' +
                   '<dt>Pemakaian</dt><dd>' + esc(sel.usage_count) + '</dd>' +
                   '<dt>Izin</dt><dd><div class="ent-scope-list">' + (sel.permissions || []).map(function (p) { return '<span class="badge badge--outline">' + esc(p) + '</span>'; }).join('') + '</div></dd>' +
                 '</dl>' +

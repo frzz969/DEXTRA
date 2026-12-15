@@ -134,8 +134,8 @@
         subtitle: m.email,
         body:
           '<dl class="ent-kv">' +
-            '<dt>Membership ID</dt><dd class="mono">' + esc(m.id) + '</dd>' +
-            '<dt>Tenant</dt><dd>' + esc(state.tenant && state.tenant.id ? state.tenant.id : 'Kenari Group') + '</dd>' +
+            '<dt>Kode keanggotaan</dt><dd class="mono">' + U.idSpan(m.id) + '</dd>' +
+            '<dt>Tenant</dt><dd>' + U.idSpan(state.tenant && state.tenant.id ? state.tenant.id : 'Kenari Group') + '</dd>' +
             '<dt>Peran</dt><dd>' + esc(roleLabel(m.role)) + ' <span class="mono tiny faint">' + esc(m.role) + '</span></dd>' +
             '<dt>Status</dt><dd><span class="badge badge--' + (STATUS_TONE[m.status] || '') + '">' + esc(STATUS_LABEL[m.status] || m.status) + '</span></dd>' +
             '<dt>Accepted at</dt><dd>' + esc(m.acceptedAt ? U.fmtDate(m.acceptedAt) : 'tidak tersedia (undangan belum diterima)') + '</dd>' +
@@ -167,7 +167,7 @@
         title: role.label,
         subtitle: role.description,
         body:
-          '<dl class="ent-kv"><dt>Role ID</dt><dd class="mono">' + esc(role.id) + '</dd>' +
+          '<dl class="ent-kv"><dt>Kode peran</dt><dd class="mono">' + U.idSpan(role.id) + '</dd>' +
             '<dt>Tipe</dt><dd>' + (role.system ? 'Peran sistem' : 'Peran kustom') + '</dd>' +
             '<dt>Kapabilitas</dt><dd>' + role.capabilities.length + ' terdaftar' + (role.unbacked.length ? ', ' + role.unbacked.length + ' belum tersedia di server' : '') + '</dd></dl>' +
           '<div class="u-mt-3"><div class="small strong u-mb-2">Kapabilitas</div>' +
@@ -218,11 +218,11 @@
         '<div><b>Data demo.</b> Backend tak tercapai saat probe. Perubahans hanya berlaku pada tab ini dan tidak tercatat di mana pun.</div></div>';
 
       var tenantCard = ui.card({
-        title: 'Konteks tenant ' + (live ? liveChip() : demoChip()),
+        title: 'Konteks organisasi ' + (live ? liveChip() : demoChip()),
         body:
           '<dl class="ent-kv">' +
-            '<dt>Tenant</dt><dd>' + esc(state.tenant && state.tenant.id ? state.tenant.id : (live ? 'dari backend' : 'Kenari Group')) + (state.tenant && state.tenant.id ? ' <span class="mono tiny faint">' + esc(state.tenant.id) + '</span>' : '') + '</dd>' +
-            (live ? '<dt>Sumber</dt><dd>Backend <span class="mono">/api/v1/auth/session</span> · <span class="mono">/api/v1/users</span></dd>' : '<dt>Slug</dt><dd class="mono">kenari</dd><dt>Zona waktu</dt><dd>Asia/Jakarta</dd><dt>Status</dt><dd><span class="badge badge--success">Active</span></dd>') +
+            '<dt>Organisasi</dt><dd>' + (state.tenant && state.tenant.id ? U.idSpan(state.tenant.id) : (live ? 'dari server' : 'Kenari Group')) + '</dd>' +
+            (live ? '<dt>Sumber</dt><dd>Server (sesi masuk dan daftar pengguna)</dd>' : '<dt>Slug</dt><dd class="mono">kenari</dd><dt>Zona waktu</dt><dd>Asia/Jakarta</dd><dt>Status</dt><dd><span class="badge badge--success">Active</span></dd>') +
           '</dl>'
       });
 
@@ -296,7 +296,7 @@
                   var label = v === 'yes' ? '✓' : (v === 'lim' ? 'terbatas' : 'tidak tersedia');
                   return '<td class="' + cls + '">' + label + '</td>';
                 }).join('');
-                return '<tr class="' + (p.backed ? '' : 'ent-unbacked') + '"><td>' + esc(p.label || p.id) +
+                return '<tr class="' + (p.backed ? '' : 'ent-unbacked') + '"><td>' + U.idSpan(p.label || p.id) +
                   (p.backed ? '' : ' <span class="tiny faint">(belum tersedia)</span>') + '</td>' + cells + '</tr>';
               }).join('') +
             '</tbody></table></div>' +

@@ -27,9 +27,9 @@
    * bukan pada isi basis data. Alasan itu ditulis di halaman, bukan disembunyikan.
    */
   var ENTITIES = [
-    { id: 'plans', label: 'Plan', tool: 'list_plans', key: 'plans', cap: 'view_all' },
-    { id: 'mandates', label: 'Mandate', tool: 'list_mandates', key: 'mandates', cap: 'view_all' },
-    { id: 'executions', label: 'Execution', tool: 'list_executions', key: 'executions', cap: 'view_all' },
+    { id: 'plans', label: 'Paket kerja', tool: 'list_plans', key: 'plans', cap: 'view_all' },
+    { id: 'mandates', label: 'Mandat', tool: 'list_mandates', key: 'mandates', cap: 'view_all' },
+    { id: 'executions', label: 'Eksekusi', tool: 'list_executions', key: 'executions', cap: 'view_all' },
     { id: 'audit', label: 'Audit', tool: 'get_audit_log', key: 'events', cap: 'view_audit' }
   ];
 
@@ -56,6 +56,7 @@
     if (x === null || x === undefined || x === '') return '<span class="faint">tidak tersedia</span>';
     if (Array.isArray(x)) return x.length ? esc(x.join(', ')) : '<span class="faint">tidak tersedia</span>';
     if (typeof x === 'object') return '<span class="mono tiny">' + esc(JSON.stringify(x)) + '</span>';
+    if (/^[0-9a-f]{24,}$/i.test(String(x)) || (String(x).length > 40 && /^[^\s]+$/.test(String(x)))) return U.idSpan(String(x));
     return esc(String(x));
   }
 
@@ -80,26 +81,26 @@
 
   var COLUMNS = {
     plans: [
-      { key: 'plan_id', label: 'Plan', render: function (r) { return '<span class="mono tiny">' + esc(r.plan_id) + '</span>'; } },
-      { key: 'intent', label: 'Maksud' },
+      { key: 'plan_id', label: 'Kode paket', render: function (r) { return U.idSpan(r.plan_id); } },
+      { key: 'intent', label: 'Isi paket kerja' },
       { key: 'status', label: 'Status', render: function (r) { return badge(r.status, statusTone(r.status)); } },
       { key: 'created_at', label: 'Dibuat', render: function (r) { return when(r.created_at); } }
     ],
     mandates: [
-      { key: 'mandate_id', label: 'Mandat', render: function (r) { return '<span class="mono tiny">' + esc(r.mandate_id) + '</span>'; } },
-      { key: 'plan_id', label: 'Plan', render: function (r) { return '<span class="mono tiny">' + esc(r.plan_id) + '</span>'; } },
+      { key: 'mandate_id', label: 'Mandat', render: function (r) { return '<span class="mono tiny">' + U.idSpan(r.mandate_id) + '</span>'; } },
+      { key: 'plan_id', label: 'Kode paket', render: function (r) { return U.idSpan(r.plan_id); } },
       { key: 'status', label: 'Status', render: function (r) { return badge(r.status, statusTone(r.status)); } },
       { key: 'expires_at', label: 'Kedaluwarsa', render: function (r) { return when(r.expires_at); } }
     ],
     executions: [
-      { key: 'execution_id', label: 'Eksekusi', render: function (r) { return '<span class="mono tiny">' + esc(r.execution_id) + '</span>'; } },
-      { key: 'action_id', label: 'Aksi', render: function (r) { return '<span class="mono tiny">' + esc(r.action_id) + '</span>'; } },
+      { key: 'execution_id', label: 'Eksekusi', render: function (r) { return '<span class="mono tiny">' + U.idSpan(r.execution_id) + '</span>'; } },
+      { key: 'action_id', label: 'Tindakan', render: function (r) { return U.idSpan(r.action_id); } },
       { key: 'result', label: 'Hasil', render: function (r) { return badge(r.result, statusTone(String(r.result || '').toUpperCase())); } },
       { key: 'executed_at', label: 'Waktu', render: function (r) { return when(r.executed_at); } }
     ],
     audit: [
-      { key: 'type', label: 'Tipe', render: function (r) { return '<span class="mono tiny">' + esc(r.type) + '</span>'; } },
-      { key: 'actor', label: 'Aktor' },
+      { key: 'type', label: 'Kejadian', render: function (r) { return '<span title="' + esc(r.type) + '">' + esc(U.eventLabel(r.type)) + '</span>'; } },
+      { key: 'actor', label: 'Pelaku', render: function (r) { return esc(U.actorName(r.actor)); } },
       { key: 'at', label: 'Waktu', render: function (r) { return when(r.at); } },
       {
         key: 'subject',
@@ -146,18 +147,18 @@
    */
   function openPlan(plan) {
     ui.drawer({
-      eyebrow: 'Plan',
-      title: plan.plan_id,
-      subtitle: plan.intent,
+      eyebrow: 'Paket kerja',
+      title: plan.intent || 'Paket kerja',
+      subtitle: 'Kode paket: ' + U.shortId(plan.plan_id),
       wide: true,
       body: fieldList([
         ['Status', plan.status],
-        ['Org', plan.org_id],
-        ['Request', plan.request_id],
+        ['Organisasi', plan.org_id],
+        ['Kode permintaan', plan.request_id],
         ['Pemohon', plan.requester_id],
         ['Penanggung jawab', plan.assignee_id],
         ['Dibuat', plan.created_at],
-        ['Plan hash', plan.plan_hash],
+        ['Sidik isi paket kerja', plan.plan_hash],
         ['Jumlah aksi', Array.isArray(plan.actions) ? plan.actions.length : null],
         ['Temuan validasi', Array.isArray(plan.findings) ? plan.findings.length : null]
       ]) + '<div id="rel-plan"><div class="tiny muted">Memuat relasi…</div></div>',
@@ -171,12 +172,12 @@
             mandates.length
               ? mandates.map(function (m) {
                   return '<div class="row row--border-b u-gap-2 u-py-1">' +
-                    '<span class="mono tiny">' + esc(m.mandate_id) + '</span>' +
+                    '<span class="mono tiny">' + U.idSpan(m.mandate_id) + '</span>' +
                     badge(m.status, statusTone(m.status)) +
                     '<span class="tiny muted">berakhir ' + esc(new Date(m.expires_at).toLocaleString('id-ID')) + '</span>' +
                   '</div>';
                 }).join('')
-              : notFound('Tidak ada mandat untuk plan ini. Tanpa approval, mandat memang tidak pernah terbit.')
+              : notFound('Tidak ada mandat untuk paket kerja ini. Tanpa persetujuan, mandat memang tidak pernah terbit.')
           );
           /*
            * Approval tidak punya tool baca. Jejaknya ada di audit, dan itu yang
@@ -188,17 +189,17 @@
               return e.type.indexOf('approval') === 0 || e.type.indexOf('mandate') === 0;
             });
             html += relationBlock(
-              'Jejak approval di audit',
+              'Jejak persetujuan di audit',
               related.length
                 ? related.map(function (e) {
-                    return '<div class="tiny u-py-1"><span class="mono">' + esc(e.type) + '</span> · ' + when(e.at) + '</div>';
+                    return '<div class="tiny u-py-1"><span title="' + esc(e.type) + '">' + esc(U.eventLabel(e.type)) + '</span> · ' + when(e.at) + '</div>';
                   }).join('')
-                : notFound('Belum ada event approval atau mandate untuk plan ini di audit log.')
+                : notFound('Belum ada catatan persetujuan atau mandat untuk paket kerja ini di audit.')
             );
             box.innerHTML = html;
           });
         }).catch(function (e) {
-          box.innerHTML = notFound('Relasi tidak dapat dimuat: ' + e.message);
+          box.innerHTML = notFound('Relasi tidak dapat dimuat. Server tidak menjawab seperti biasanya. Coba buka kembali catatan ini.');
         });
       }
     });
@@ -206,13 +207,13 @@
 
   function openMandate(mandate) {
     ui.drawer({
-      eyebrow: 'Mandate',
-      title: mandate.mandate_id,
-      subtitle: 'Mandat untuk ' + mandate.plan_id,
+      eyebrow: 'Mandat',
+      title: 'Mandat untuk paket kerja',
+      subtitle: 'Kode paket: ' + U.shortId(mandate.plan_id) + ', kode mandat: ' + U.shortId(mandate.mandate_id),
       wide: true,
       body: fieldList([
         ['Status', mandate.status, badge(mandate.status, statusTone(mandate.status))],
-        ['Plan', mandate.plan_id],
+        ['Kode paket kerja', mandate.plan_id],
         ['Diterbitkan oleh', mandate.issued_by],
         ['Pemilik', mandate.owner_principal_id],
         ['Diterbitkan', mandate.issued_at],
@@ -230,7 +231,7 @@
             rows.length
               ? rows.map(function (e) {
                   return '<div class="row row--border-b u-gap-2 u-py-1">' +
-                    '<span class="mono tiny">' + esc(e.action_id) + '</span>' +
+                    '<span class="mono tiny">' + U.idSpan(e.action_id) + '</span>' +
                     badge(e.result, statusTone(String(e.result).toUpperCase())) +
                     '<span class="tiny muted">' + esc(e.executed_at) + '</span>' +
                   '</div>';
@@ -238,7 +239,7 @@
               : notFound('Belum ada eksekusi untuk mandat ini. Mandat yang terbit tidak otomatis dieksekusi.')
           );
         }).catch(function (e) {
-          box.innerHTML = notFound('Relasi tidak dapat dimuat: ' + e.message);
+          box.innerHTML = notFound('Relasi tidak dapat dimuat. Server tidak menjawab seperti biasanya. Coba buka kembali catatan ini.');
         });
       }
     });
@@ -248,9 +249,9 @@
     var usage = execution.usage || null;
     var evidence = execution.evidence || {};
     ui.drawer({
-      eyebrow: 'Execution',
-      title: execution.execution_id,
-      subtitle: execution.action_id,
+      eyebrow: 'Eksekusi',
+      title: 'Catatan eksekusi',
+      subtitle: 'Kode eksekusi: ' + U.shortId(execution.execution_id),
       wide: true,
       body: fieldList([
         ['Hasil', execution.result, badge(execution.result, statusTone(String(execution.result).toUpperCase()))],
@@ -258,7 +259,7 @@
         ['Kunci eksekusi', execution.execution_key],
         ['Alasan', execution.reason_code],
         ['Waktu', execution.executed_at],
-        ['Provider usage', usage ? usage.provider : null],
+        ['Penyedia layanan', usage ? usage.provider : null],
         ['Model', usage ? usage.model : null],
         ['Token masuk', usage ? usage.tokens_in : null],
         ['Token keluar', usage ? usage.tokens_out : null],
@@ -279,12 +280,12 @@
           box.innerHTML = mandate
             ? relationBlock(
                 'Mandat',
-                '<div class="tiny">' + esc(mandate.mandate_id) + ' · ' + badge(mandate.status, statusTone(mandate.status)) +
-                  ' · plan <span class="mono">' + esc(mandate.plan_id) + '</span></div>'
+                '<div class="tiny">' + U.idSpan(mandate.mandate_id) + ' · ' + badge(mandate.status, statusTone(mandate.status)) +
+                  ' · plan <span class="mono">' + U.idSpan(mandate.plan_id) + '</span></div>'
               )
-            : notFound('Mandat ' + execution.mandate_id + ' tidak ditemukan di penyimpanan.');
+            : notFound('Mandat ini tidak ditemukan di catatan server.');
         }).catch(function (e) {
-          box.innerHTML = notFound('Relasi tidak dapat dimuat: ' + e.message);
+          box.innerHTML = notFound('Relasi tidak dapat dimuat. Server tidak menjawab seperti biasanya. Coba buka kembali catatan ini.');
         });
       }
     });
@@ -292,25 +293,25 @@
 
   function openAuditEvent(event) {
     ui.drawer({
-      eyebrow: 'Audit event',
-      title: event.type,
-      subtitle: event.event_id,
+      eyebrow: 'Catatan audit',
+      title: U.eventLabel(event.type),
+      subtitle: 'Kode catatan: ' + U.shortId(event.event_id),
       wide: true,
       body: fieldList([
         ['Waktu', event.at],
         ['Aktor', event.actor],
-        ['Plan', event.plan_id],
+        ['Kode paket kerja', event.plan_id],
         ['Mandat', event.mandate_id],
-        ['Aksi', event.action_id],
-        ['Plan hash', event.plan_hash],
-        ['Kode alasan', event.reason_code],
+        ['Tindakan', event.action_id],
+        ['Sidik isi paket kerja', event.plan_hash],
+        ['Alasan', event.reason_code],
         ['Detail', Object.keys(event.detail || {}).length ? event.detail : null],
-        ['prev_hash', event.prev_hash],
-        ['hash', event.hash]
+        ['Sidik catatan sebelumnya', event.prev_hash],
+        ['Sidik catatan ini', event.hash]
       ]) +
         (event.hash
           ? ''
-          : '<div class="u-mt-3">' + notFound('Event ini tidak punya hash: ditulis sebelum rantai hash ada. Tidak terverifikasi, bukan berarti rusak.') + '</div>')
+          : '<div class="u-mt-3">' + notFound('Catatan ini tidak punya sidik pengaman: ditulis sebelum sidik pengaman ada. Belum terverifikasi, bukan berarti rusak.') + '</div>')
     });
   }
 
@@ -339,9 +340,9 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Data · Explorer',
-        title: 'Data Explorer',
-        desc: 'Membaca rekaman yang benar-benar tersimpan, satu entitas per permintaan. Pencarian dan paginasi dijalankan server, halaman ini tidak pernah memuat seluruh berkas.'
+        eyebrow: 'Data',
+        title: 'Penjelajah data',
+        desc: 'Membaca catatan yang benar-benar tersimpan, satu jenis data per permintaan. Pencarian dijalankan server, halaman ini tidak pernah memuat seluruh data sekaligus.'
       }) +
       '<div id="ex-shell"></div>';
 

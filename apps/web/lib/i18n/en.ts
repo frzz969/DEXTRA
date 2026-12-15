@@ -115,6 +115,12 @@ export const en = {
   "Tidak ada jalur langsung agen ke executor": "No direct path from agent to executor",
   "Instans lokal · 127.0.0.1 · Asia/Jakarta": "Local instance · 127.0.0.1 · Asia/Jakarta",
   "Akun demo": "Demo account",
+  "Masuk untuk mengelola worker AI dengan wewenang yang Anda tetapkan. Setiap tindakan tercatat.":
+    "Sign in to manage AI workers under authority you define. Every action is on the record.",
+  "Lihat dashboard demo": "View the demo dashboard",
+  Demo: "Demo",
+  "Tanpa login, hanya tampilan contoh. Data nyata tetap perlu masuk.":
+    "No sign-in needed, preview only. Real data still requires signing in.",
   "Akses dicatat pada audit trail tenant. Tidak ada reset kata sandi mandiri di aplikasi ini.":
     "Access is recorded in the tenant audit trail. There is no self-service password reset in this app.",
   "Kosongkan untuk memakai tenant default Anda.": "Leave empty to use your default tenant.",
@@ -616,6 +622,12 @@ export const en = {
   "Dashboard perusahaan termasuk dalam paket deployment, satu origin dengan landing dan API. Pada deployment perusahaan, dashboard terhubung ke API yang sama dan menampilkan data live perusahaan.": "The company dashboard is included in the deployment package, one origin with the landing page and API. On a company deployment, the dashboard connects to the same API and shows live company data.",
   "Dashboard perusahaan berjalan dalam paket deployment yang sama. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.": "The company dashboard runs in the same deployment package. This link is active on a one-origin deployment that installs the /dashboard/ gateway.",
   "Buka dashboard perusahaan": "Open the company dashboard",
+  "Buka dashboard demo": "Open demo dashboard",
+  "Dashboard demo DEXTRA": "DEXTRA demo dashboard",
+  "Jelajahi tampilan dashboard langsung, tanpa masuk.": "Explore the dashboard view right away, no sign-in needed.",
+  "Lihat status pekerjaan dan keputusan yang menunggu Anda, dari satu tempat.": "See work status and decisions waiting for you, in one place.",
+  "Lihat dan putuskan rencana yang menunggu.": "See and decide on plans waiting for you.",
+  "Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda": "DEXTRA Approval Inbox: plans waiting for your decision",
   "Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda.": "Sign in to open the overview, or open Office Agent to draft your first plan.",
   "Execution layer berbasis outbox yang dapat diaudit": "An auditable outbox-based execution layer",
   "Tempat permintaan masuk dan rencana disusun": "Where requests come in and plans are drafted",

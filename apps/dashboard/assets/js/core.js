@@ -13,6 +13,8 @@
     });
   }
   function attr(s) { return esc(s).replace(/`/g, '&#96;'); }
+  function shortId(s) { var v = String(s === undefined || s === null ? '' : s); return v.length > 16 ? v.slice(0, 12) + '\u2026' : v; }
+  function idSpan(s, cls) { var v = String(s === undefined || s === null ? '' : s); if (!v) return '<span class="faint">tidak tersedia</span>'; return '<span class="mono id-short ' + (cls || '') + '" title="' + esc(v) + '">' + esc(shortId(v)) + '</span>'; }
   function fmtDate(iso) {
     if (!iso) return 'tidak tersedia';
     try { return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }); }
@@ -103,7 +105,7 @@
     adversarial_reviewer: 'Adversarial Reviewer', policy_validator: 'Policy Validator',
     executor: 'Executor', mandate_engine: 'Mandate Engine', audit_log: 'Audit Log', system: 'Sistem'
   };
-  function actorName(id) { return ACTORS[id] || id || 'sistem'; }
+  function actorName(id) { if (ACTORS[id]) return ACTORS[id]; if (!id) return 'sistem'; return /^\w+(_\w+)+$/.test(id) ? id.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : id; }
 
   /* readable labels for audit event types, shared by audit trail / activity rails */
   var EVENTS = {
@@ -127,6 +129,7 @@
     alert_failed: 'Notifikasi gagal',
     audit_recorded: 'Dicatat di audit'
   };
+  function reasonLabel(code) { var v = String(code || ''); return v.replace(/[_-]+/g, ' ').trim() || 'tidak tersedia'; }
   function eventLabel(type) {
     return EVENTS[type] || String(type || '').replace(/_/g, ' ');
   }
@@ -298,13 +301,10 @@
 
     identityLine: function () {
       if (this.hasPrincipal()) {
-        return 'Terautentikasi sebagai ' + this.principal.display_name + ' (' + this.principal.principal_id + ') ' +
-          'pada scope ' + this.scope + '. Ikatan token-ke-orang ditentukan server lewat roster; ' +
-          'token ini tidak punya masa berlaku atau pencabutan.';
+        return 'Masuk sebagai ' + this.principal.display_name + '. Nama ini terikat pada token sesi oleh server.';
       }
       if (this.serverCapabilities) {
-        return 'Terautentikasi sebagai scope ' + this.scope +
-          '. Tidak ada identitas per orang: token membawa wewenang, bukan nama.';
+        return 'Masuk dengan token sesi, tanpa nama per orang. Token membawa izin, bukan nama pengguna.';
       }
       /* No server context. Say which one is missing instead of calling an
        * authenticated session a "demo persona". */
@@ -1272,7 +1272,7 @@
   };
 
   /* ---------------- boot ---------------- */
-  D.util = { esc: esc, attr: attr, detailText: detailText, actorName: actorName, eventLabel: eventLabel, eventTone: eventTone, fmtDate: fmtDate, fmtDay: fmtDay, fmtTime: fmtTime, rel: rel, initials: initials, debounce: debounce, qs: qs, csv: csv, download: download, h: h };
+  D.util = { esc: esc, attr: attr, shortId: shortId, idSpan: idSpan, reasonLabel: reasonLabel, detailText: detailText, actorName: actorName, eventLabel: eventLabel, eventTone: eventTone, fmtDate: fmtDate, fmtDay: fmtDay, fmtTime: fmtTime, rel: rel, initials: initials, debounce: debounce, qs: qs, csv: csv, download: download, h: h };
   D.badge = badge; D.statusBadge = statusBadge; D.riskBadge = riskBadge; D.mandateBadge = mandateBadge;
   /* Badge for a plan: uses the derived state so an approved or executed plan is
      never labelled as still awaiting a decision. */

@@ -1,6 +1,6 @@
 /* Kamus Indonesia.
  *
- * Hanya berisi teks yang di kode sudah berbahasa Inggris — label seperti
+ * Hanya berisi teks yang di kode sudah berbahasa Inggris. Label seperti
  * "Overview" atau "Governance Architecture" yang perlu padanan Indonesia. Teks
  * yang sumbernya memang sudah Indonesia tidak perlu didaftarkan: lookup yang
  * gagal mengembalikan teks aslinya, jadi versi Indonesia tampil utuh tanpa
@@ -27,6 +27,14 @@ export const id = {
   "Choose a language": "Pilih bahasa",
   English: "Inggris",
   "Bahasa Indonesia": "Indonesia",
+
+  /* ---------- Login ---------- */
+  "Masuk untuk mengelola worker AI dengan wewenang yang Anda tetapkan. Setiap tindakan tercatat.":
+    "Masuk untuk mengelola worker AI dengan wewenang yang Anda tetapkan. Setiap tindakan tercatat.",
+  "Lihat dashboard demo": "Lihat dashboard demo",
+  Demo: "Demo",
+  "Tanpa login, hanya tampilan contoh. Data nyata tetap perlu masuk.":
+    "Tanpa login, hanya tampilan contoh. Data nyata tetap perlu masuk.",
 
   /* ---------- Landing: navigasi ---------- */
   "AI Workforce": "AI Workforce",
@@ -398,6 +406,12 @@ export const id = {
   "Dashboard perusahaan termasuk dalam paket deployment, satu origin dengan landing dan API. Pada deployment perusahaan, dashboard terhubung ke API yang sama dan menampilkan data live perusahaan.": "Dashboard perusahaan termasuk dalam paket deployment, satu origin dengan landing dan API. Pada deployment perusahaan, dashboard terhubung ke API yang sama dan menampilkan data live perusahaan.",
   "Dashboard perusahaan berjalan dalam paket deployment yang sama. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.": "Dashboard perusahaan berjalan dalam paket deployment yang sama. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.",
   "Buka dashboard perusahaan": "Buka dashboard perusahaan",
+  "Buka dashboard demo": "Buka dashboard demo",
+  "Dashboard demo DEXTRA": "Dashboard demo DEXTRA",
+  "Jelajahi tampilan dashboard langsung, tanpa masuk.": "Jelajahi tampilan dashboard langsung, tanpa masuk.",
+  "Lihat status pekerjaan dan keputusan yang menunggu Anda, dari satu tempat.": "Lihat status pekerjaan dan keputusan yang menunggu Anda, dari satu tempat.",
+  "Lihat dan putuskan rencana yang menunggu.": "Lihat dan putuskan rencana yang menunggu.",
+  "Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda": "Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda",
   "Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda.": "Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda.",
   "Execution layer berbasis outbox yang dapat diaudit": "Execution layer berbasis outbox yang dapat diaudit",
   "Tempat permintaan masuk dan rencana disusun": "Tempat permintaan masuk dan rencana disusun",

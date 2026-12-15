@@ -256,7 +256,7 @@
         '<div class="spacer"></div><a class="btn btn--secondary btn--sm" href="#/policies">Buka policies</a></div>' +
         '<div class="card__body card__body--flush">' + store.policies.slice(0, 4).map(function (p) {
           return '<div class="row row--border-b u-px-4 u-py-3">' +
-            '<span class="mono tiny faint w-64">' + esc(p.id) + '</span>' +
+            '<span class="mono tiny faint w-64">' + U.idSpan(p.id) + '</span>' +
             '<span class="small fill">' + esc(p.name) + '</span>' +
             (p.active ? '<span class="badge badge--success">aktif</span>' : '<span class="badge badge--outline">nonaktif</span>') + '</div>';
         }).join('') + '</div></div>';

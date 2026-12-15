@@ -74,8 +74,8 @@
   }
   function actionTitle(plan, id) {
     var list = (plan && plan.actions) || [];
-    for (var i = 0; i < list.length; i++) if (list[i].action_id === id) return list[i].title || id;
-    return id;
+    for (var i = 0; i < list.length; i++) if (list[i].action_id === id) return list[i].title || U.shortId(id);
+    return U.shortId(id);
   }
   function severityIcon(sev) { return (SEV[sev] || SEV.info).icon; }
 
@@ -345,7 +345,7 @@
               ['Sumber', esc(src.filename || 'tidak tersedia') + (src.size_bytes ? ' <span class="tiny faint">· ' + bytes(src.size_bytes) + '</span>' : '')],
               ['Diproses', esc(U.fmtDate(src.processed_at))],
               ['Sitasi', (src.citations || []).map(function (c) {
-                return '<div class="oa-citation"><span class="mono">' + esc(c.id) + '</span> <span class="small">' + esc(c.quote) + '</span></div>';
+                return '<div class="oa-citation"><span class="mono">' + U.idSpan(c.id) + '</span> <span class="small">' + esc(c.quote) + '</span></div>';
               }).join('') || '<span class="faint">tidak tersedia</span>']
             ]) +
           '</div>' +
@@ -383,7 +383,7 @@
         : '<span class="faint">tidak tersedia</span>';
       return '<section class="card oa-action' + (planChanged ? ' is-changed' : '') + '">' +
         '<div class="card__head">' +
-          '<span class="mono oa-action__id">' + esc(a.action_id) + '</span>' +
+          '<span class="mono oa-action__id">' + U.idSpan(a.action_id) + '</span>' +
           typeBadge(a.action_type) +
           '<span class="oa-adapter">MOCK ADAPTER</span>' +
           '<div class="spacer"></div>' + statusBadge(a.status) +
@@ -457,7 +457,7 @@
         }).join('');
         return '<div class="oa-q" data-q="recipient">' +
           '<div class="oa-q__title"><span class="oa-q__badge">1</span><div><b>' + esc(q.question) + '</b>' +
-            '<div class="tiny faint">Tindakan ' + esc(q.action_id) + ' · pilih satu kontak atau isi email lain.</div></div></div>' +
+            '<div class="tiny faint">Tindakan ' + U.idSpan(q.action_id) + ' · pilih satu kontak atau isi email lain.</div></div></div>' +
           '<div class="oa-options">' + options + '</div>' +
           '<div class="field u-mt-3">' +
             '<label class="field__label" for="oa-recipient-email">Atau email lain</label>' +
@@ -471,7 +471,7 @@
         var sug = q.suggested || {};
         return '<div class="oa-q" data-q="schedule">' +
           '<div class="oa-q__title"><span class="oa-q__badge">2</span><div><b>' + esc(q.question) + '</b>' +
-            '<div class="tiny faint">Tindakan ' + esc(q.action_id) + (sug.date ? ' · saran notulen: ' + esc(sug.date) + ' ' + esc(sug.time) + ' ' + esc(sug.timezone) : '') + '. Saran tidak dipilih otomatis.</div></div></div>' +
+            '<div class="tiny faint">Tindakan ' + U.idSpan(q.action_id) + (sug.date ? ' · saran notulen: ' + esc(sug.date) + ' ' + esc(sug.time) + ' ' + esc(sug.timezone) : '') + '. Saran tidak dipilih otomatis.</div></div></div>' +
           '<div class="oa-grid-4">' +
             '<div class="field"><label class="field__label" for="oa-date">Tanggal<span class="req">*</span></label>' +
               '<input class="input" id="oa-date" type="date" value="' + esc(sc.date || '') + '"></div>' +
@@ -490,7 +490,7 @@
       var chosen = lc.attendees || [];
       return '<div class="oa-q" data-q="location">' +
         '<div class="oa-q__title"><span class="oa-q__badge">3</span><div><b>' + esc(q.question) + '</b>' +
-          '<div class="tiny faint">Tindakan ' + esc(q.action_id) + ' · nama peserta dipakai pada undangan rapat.</div></div></div>' +
+          '<div class="tiny faint">Tindakan ' + U.idSpan(q.action_id) + ' · nama peserta dipakai pada undangan rapat.</div></div></div>' +
         '<div class="field"><label class="field__label" for="oa-loc">Lokasi<span class="req">*</span></label>' +
           '<input class="input" id="oa-loc" type="text" placeholder="Ruang Rapat Melati, Lantai 3" value="' + esc(lc.location || '') + '"></div>' +
         '<div class="field u-mt-3"><span class="field__label">Peserta<span class="req">*</span></span>' +
@@ -558,7 +558,7 @@
         rows.push(['Peserta', a.attendees.map(function (x) { return esc(x.name); }).join(', ')]);
       }
       if (a.due_at) rows.push(['Tenggat', esc(U.fmtDate(a.due_at))]);
-      rows.push(['Action ID', '<span class="mono">' + esc(a.action_id) + '</span>']);
+      rows.push(['Kode tindakan', '<span class="mono">' + U.idSpan(a.action_id) + '</span>']);
       rows.push(['Sumber', esc((a.source && a.source.document) || 'tidak tersedia') + ' ' +
         ((a.source && a.source.citations) || []).map(function (c) { return '<span class="mono">' + esc(c) + '</span>'; }).join(' ')]);
       rows.push(['Temuan', (a.findings && a.findings.length)
@@ -568,7 +568,7 @@
       return '<section class="oa-plan-action">' +
         '<div class="oa-plan-action__head">' +
           '<span class="oa-plan-action__num">' + String(index + 1).padStart(2, '0') + '</span>' +
-          '<div class="minw-0 fill"><h3>Action ' + String(index + 1).padStart(2, '0') + ', ' + esc(a.title || a.action_id) + '</h3>' +
+          '<div class="minw-0 fill"><h3>Action ' + String(index + 1).padStart(2, '0') + ', ' + U.idSpan(a.title || a.action_id) + '</h3>' +
             '<p class="tiny muted">' + esc(a.action_type || '') + ' · ' + esc(a.channel || '') + ' · adapter ' + esc(a.adapter || 'mock') + '</p></div>' +
           '<span class="oa-adapter">MOCK ADAPTER</span>' +
         '</div>' +
@@ -620,9 +620,9 @@
             '<p>Isi persis yang akan dijalankan bila disetujui.</p></div><div class="spacer"></div>' + statusBadge(p.status) + '</div>' +
           '<div class="card__body">' +
             dl([
-              ['Plan ID', '<span class="mono mono--wrap">' + esc(p.plan_id) + '</span>'],
-              ['Plan hash', '<span class="row u-gap-2 items-start">' +
-                '<span class="mono mono--wrap fill minw-0">' + esc(p.plan_hash || 'tidak tersedia') + '</span>' +
+              ['Kode paket kerja', '<span class="mono mono--wrap">' + U.idSpan(p.plan_id) + '</span>'],
+              ['Sidik isi paket kerja', '<span class="row u-gap-2 items-start">' +
+                '<span class="mono mono--wrap fill minw-0">' + U.idSpan(p.plan_hash || 'tidak tersedia') + '</span>' +
                 '<button class="btn btn--ghost btn--sm" data-oa="copy-hash" data-hash="' + esc(p.plan_hash || '') + '" aria-label="Salin plan hash">' +
                 '<span class="material-symbols-outlined">content_copy</span>Salin</button></span>'],
               ['Status', statusBadge(p.status) + (p.status === 'PENDING_APPROVAL' && p.plan_hash && p.plan_hash.indexOf('demo_') === 0
@@ -685,9 +685,9 @@
       var rows = [
         ['Status rencana', statusBadge(p.status)],
         ['Approver', '<b>' + esc(who.name) + '</b>' + (who.demo ? ' ' + demoChip() : '') +
-          '<div class="tiny muted">' + esc(who.id) + ' · ' + esc(who.note) + '</div>'],
-        ['Plan hash', '<span class="mono mono--wrap">' + esc(p.plan_hash || 'tidak tersedia') + '</span>'],
-        ['Plan ID', '<span class="mono mono--wrap">' + esc(p.plan_id) + '</span>']
+          '<div class="tiny muted">' + U.idSpan(who.id) + ' · ' + esc(who.note) + '</div>'],
+        ['Sidik isi paket kerja', '<span class="mono mono--wrap">' + U.idSpan(p.plan_hash || 'tidak tersedia') + '</span>'],
+        ['Kode paket kerja', '<span class="mono mono--wrap">' + U.idSpan(p.plan_id) + '</span>']
       ];
       return '<section class="card">' +
         '<div class="card__head"><div><h2>Persetujuan</h2><p>Keputusan manusia dicatat terpisah dari eksekusi.</p></div>' +
@@ -745,7 +745,7 @@
           '<div class="oa-exec-list">' + ex.map(function (e) {
             return '<div class="oa-exec">' +
               '<div class="oa-exec__head">' +
-                '<span class="mono">' + esc(e.action_id) + '</span>' +
+                '<span class="mono">' + U.idSpan(e.action_id) + '</span>' +
                 '<span class="small strong fill minw-0">' + esc(actionTitle(p, e.action_id)) + '</span>' +
                 statusBadge(e.status) +
               '</div>' +
@@ -818,9 +818,9 @@
             : '<span class="badge badge--outline">Memeriksa</span>';
       var body = dl([
         ['Mode', modeBadge],
-        ['Permintaan', req ? '<span class="mono mono--wrap">' + esc(req.request_id) + '</span>' : '<span class="faint">tidak tersedia</span>'],
+        ['Permintaan', req ? '<span class="mono mono--wrap">' + U.idSpan(req.request_id) + '</span>' : '<span class="faint">tidak tersedia</span>'],
         ['Status permintaan', statusBadge(s.status)],
-        ['Rencana', p ? '<span class="mono mono--wrap">' + esc(p.plan_id) + '</span>' : '<span class="faint">tidak tersedia</span>'],
+        ['Rencana', p ? '<span class="mono mono--wrap">' + U.idSpan(p.plan_id) + '</span>' : '<span class="faint">tidak tersedia</span>'],
         ['Status rencana', p ? statusBadge(p.status) : '<span class="faint">tidak tersedia</span>'],
         ['Tahap', '<span class="small">' + s.stage + ' dari 5</span>']
       ]);
@@ -891,8 +891,8 @@
               '<div class="tl-meta">' + esc(U.fmtTime(e.at)) + ' · ' + esc(U.actorName(e.actor)) + '</div>' +
               (e.detail ? '<div class="oa-tl-detail">' + esc(U.detailText(e.detail)) + '</div>' : '') +
               (e.request_id || e.plan_id
-                ? '<div class="oa-tl-corr">' + (e.request_id ? '<span class="mono">' + esc(e.request_id) + '</span>' : '') +
-                  (e.plan_id ? ' <span class="mono faint">' + esc(e.plan_id) + '</span>' : '') + '</div>'
+                ? '<div class="oa-tl-corr">' + (e.request_id ? '<span class="mono">' + U.idSpan(e.request_id) + '</span>' : '') +
+                  (e.plan_id ? ' <span class="mono faint">' + U.idSpan(e.plan_id) + '</span>' : '') + '</div>'
                 : '') +
             '</div></div>';
         }).join('') + '</div>';
@@ -1151,11 +1151,10 @@
       var p = s.plan;
       ui.confirm({
         title: 'Setujui rencana ini?',
-        subtitle: p.plan_id,
+        subtitle: 'Kode paket kerja: ' + U.shortId(p.plan_id),
         confirmLabel: 'Setujui',
-        body: 'Anda menyetujui rencana <b>' + esc(p.plan_id) + '</b> dengan hash ' +
-          '<span class="mono mono--wrap">' + esc(p.plan_hash) + '</span>.' +
-          '<p class="small muted u-mt-2">Persetujuan tidak menjalankan tindakan. Eksekusi diminta terpisah pada tahap 5.</p>' +
+        body: 'Anda menyetujui isi paket kerja ini. Sidik pengamannya adalah ' + U.idSpan(p.plan_hash) + '. Perubahan isi setelah ini membutuhkan persetujuan baru.' +
+          '<p class="small muted u-mt-2">Persetujuan belum menjalankan tindakan apa pun. Pekerjaan dijalankan terpisah setelah mandat terbit.</p>' +
           (isDemo() ? '<div class="banner banner--demo u-mt-3"><span class="material-symbols-outlined">science</span><div>Demo lokal: keputusan tidak dikirim ke backend dan tidak tercatat di mana pun.</div></div>' : '')
       }).then(function (r) {
         if (!r.ok) return;
@@ -1257,7 +1256,7 @@
       ui.drawer({
         eyebrow: 'Tinjauan rencana',
         title: 'Edit & Review',
-        subtitle: p.plan_id,
+        subtitle: 'Kode paket kerja: ' + U.shortId(p.plan_id),
         wide: true,
         body: body,
         footer: '<button class="btn btn--secondary" data-dismiss>Batal</button>' +

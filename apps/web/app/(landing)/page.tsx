@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
     "DEXTRA membantu tim operasional menyelesaikan pekerjaan kantor lewat empat worker AI spesialis, dengan persetujuan manusia dan mandat tertulis sebelum tindakan keluar berjalan.";
   const ogAlt =
     locale === "en"
-      ? "DEXTRA Approval Inbox: plans awaiting your decision, with their actions and plan hash"
-      : "Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya";
+      ? "DEXTRA Approval Inbox: plans awaiting your decision"
+      : "Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda";
   return {
     title,
     description,
@@ -298,7 +298,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
         src: "/landing/approval-inbox.webp",
         width: 1440,
         height: 900,
-        alt: t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya"),
+        alt: t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda"),
         caption: t(
           "Approval Inbox di DEXTRA, ditangkap dari produk dengan data contoh. "
         )
@@ -307,7 +307,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "overview",
       title: "Operations Overview",
-      body: t("Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk."),
+      body: t("Lihat status pekerjaan dan keputusan yang menunggu Anda, dari satu tempat."),
       advantage: t("Status pekerjaan dan keputusan terlihat dari satu sesi masuk yang sama."),
       href: "/overview",
       cta: t("Buka Operations Overview"),
@@ -473,7 +473,11 @@ export default async function LandingPage() {
               <a className="lp-btn lp-btn--secondary" href="#architecture">
                 <span>{t("Lihat arsitekturnya")}</span>
               </a>
+              <a className="lp-btn lp-btn--secondary" href="/dashboard/">
+                <span>{t("Buka dashboard demo")}</span>
+              </a>
             </div>
+            <p className="lp-hero__demohint">{t("Jelajahi tampilan dashboard langsung, tanpa masuk.")}</p>
 
             <ul className="lp-trust">
               <li>{checkIcon}<span>{t("Worker spesialis untuk pekerjaan kantor")}</span></li>
@@ -488,7 +492,7 @@ export default async function LandingPage() {
               width={1440}
               height={900}
               fetchPriority="high"
-              alt={t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya")}
+              alt={t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan Anda")}
             />
             <figcaption>
               {t("Approval Inbox di DEXTRA, ditangkap dari produk dengan data contoh. ")}
@@ -829,15 +833,15 @@ export default async function LandingPage() {
 
           {/* Dashboard perusahaan (id dipertahankan, copy jujur wajib hidup) */}
           <div id="dashboard" className="lp-dash-block">
-            <h3 className="lp-integrations__title">{t("Dashboard perusahaan dalam paket deployment yang sama")}</h3>
+            <h3 className="lp-integrations__title">{t("Dashboard demo DEXTRA")}</h3>
             <p>
-              {t("Dashboard perusahaan terhubung ke API yang sama dan memakai mandat yang sama seperti aplikasi web.")}
+              {t("Jelajahi tampilan dashboard langsung, tanpa masuk.")}
             </p>
             <p className="lp-dash__note">
-              {t("Mandat yang sama membatasi tindakan dashboard dan aplikasi web.")}
+              {t("Lihat dan putuskan rencana yang menunggu.")}
             </p>
             <a className="lp-btn lp-btn--primary" href="/dashboard/">
-              <span>{t("Buka dashboard perusahaan")}</span>
+              <span>{t("Buka dashboard demo")}</span>
             </a>
           </div>
         </div>

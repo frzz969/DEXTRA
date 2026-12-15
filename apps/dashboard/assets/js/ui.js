@@ -515,7 +515,7 @@
       '<div class="row items-start u-gap-3">' +
         '<div class="fill minw-0">' +
           '<div class="row u-gap-2 u-mb-1">' +
-            '<span class="mono faint fs-105">' + esc(p.plan_id) + '</span>' +
+            '<span class="mono faint fs-105">' + U.idSpan(p.plan_id) + '</span>' +
             D.planStatusBadge(p) +
             (risk === 'high' || risk === 'critical' ? D.riskBadge(risk) : '') +
           '</div>' +

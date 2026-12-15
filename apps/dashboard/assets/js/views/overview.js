@@ -39,8 +39,8 @@
   function modeText() {
     if (D.authRejected) return 'Mode live gagal: token ditolak server. Masuk kembali untuk data nyata.';
     if (store.mode === 'demo') return 'Mode demo. Semua angka di layar ini adalah data contoh, bukan keadaan nyata.';
-    if (store.transport === 'rest') return 'Mode live via REST API. Angka dibaca dari store. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
-    if (store.transport === 'mcp') return 'Mode live via gateway MCP lokal. Angka dibaca dari store. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
+    if (store.transport === 'rest') return 'Mode live. Angka dibaca dari server. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
+    if (store.transport === 'mcp') return 'Mode live via gerbang lokal. Angka dibaca dari server. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
     return 'Mode live sebagian: sesi API aktif, gateway MCP belum terhubung. Data v1 tidak terbaca.';
   }
 
@@ -68,28 +68,28 @@
 
     return '<div class="grid grid--4">' +
       ui.kpi({
-        label: 'Active Agents', value: agentsOk ? roster.length : 'Tidak tersedia', icon: 'groups', tone: 'accent',
+        label: 'Worker terdaftar', value: agentsOk ? roster.length : 'Tidak tersedia', icon: 'groups', tone: 'accent',
         foot: agentsOk
           ? '<span class="material-symbols-outlined">info</span> Agen terdaftar di roster server. Status aktif per agen tidak dilaporkan store.'
-          : '<span class="material-symbols-outlined">info</span> Roster dibaca dari server. ' + (store.mode === 'live' ? 'Server belum mengembalikan roster.' : 'Mode demo tidak menampilkan roster contoh.') + ' <a href="#/workforce">Buka Workforce</a>'
+          : '<span class="material-symbols-outlined">info</span> Roster dibaca dari server. ' + (store.mode === 'live' ? 'Server belum mengembalikan roster.' : 'Mode demo tidak menampilkan roster contoh.') + ' <a href="#/workforce">Buka daftar Worker</a>'
       }) +
       ui.kpi({
-        label: 'Running Tasks', value: (readable && hasRunning) ? runningCount : 'Tidak tersedia', icon: 'play_circle', tone: 'accent',
+        label: 'Paket kerja berjalan', value: (readable && hasRunning) ? runningCount : 'Tidak tersedia', icon: 'play_circle', tone: 'accent',
         foot: (readable && hasRunning)
           ? '<span class="material-symbols-outlined">schedule</span> Work package berstatus berjalan di store.'
-          : '<span class="material-symbols-outlined">info</span> Store tidak mencatat status berjalan untuk work package. <a href="#/board">Lihat posisi tiap item di Task Board</a>'
+          : '<span class="material-symbols-outlined">info</span> Server tidak mencatat paket kerja yang sedang berjalan. <a href="#/board">Lihat posisi tiap paket di papan kerja</a>'
       }) +
       ui.kpi({
-        label: 'Pending Approvals', value: readable ? c.awaiting : 'Tidak tersedia', icon: 'pending_actions', tone: 'warn',
+        label: 'Menunggu persetujuan', value: readable ? c.awaiting : 'Tidak tersedia', icon: 'pending_actions', tone: 'warn',
         foot: readable
           ? '<span class="material-symbols-outlined">person</span>Butuh keputusan manusia'
           : '<span class="material-symbols-outlined">link_off</span>Gateway MCP belum terhubung, angka ini tidak terbaca.',
         spark: apprSeries ? ui.spark(apprSeries, 'var(--warning-600)') : ''
       }) +
       ui.kpi({
-        label: 'Active Mandates', value: readable ? mandatesActive : 'Tidak tersedia', icon: 'verified_user', tone: 'success',
+        label: 'Mandat aktif', value: readable ? mandatesActive : 'Tidak tersedia', icon: 'verified_user', tone: 'success',
         foot: readable
-          ? '<span class="material-symbols-outlined">shield</span>Terikat plan_hash, satu kali pakai'
+          ? '<span class="material-symbols-outlined">shield</span>Terikat pada isi paket kerja, satu kali pakai'
           : '<span class="material-symbols-outlined">link_off</span>Gateway MCP belum terhubung, mandat tidak terbaca.'
       }) +
       '</div>';
@@ -104,7 +104,7 @@
         body: 'Sesi API aktif, tetapi gateway MCP belum menerima token ops, jadi daftar persetujuan dari server tidak terbaca. Langkah berikut: pasang token ops di halaman masuk, lalu muat ulang.'
       }) + '<div class="card__foot card__foot--no-border"><a class="btn btn--primary btn--block" href="#/login"><span class="material-symbols-outlined">login</span>Ke halaman masuk</a></div>';
       return ui.card({
-        title: 'Human Attention Required', desc: 'Keputusan manusia yang menunggu dari store',
+        title: 'Perlu keputusan Anda', desc: 'Paket kerja yang menunggu persetujuan Anda',
         actions: '<span class="badge badge--outline">Tidak terbaca</span>',
         flush: true, body: body
       });
@@ -129,27 +129,27 @@
         var sub = it.kind === 'blocked'
           ? esc(f ? f.message : 'Diblokir kebijakan.')
           : esc(p.intent || '-') + ' · ' + esc(U.rel(p.created_at));
-        return '<a class="plan-row" href="#/approvals" aria-label="Tinjau persetujuan ' + esc(p.plan_id) + ' di Approval Inbox">' +
+        return '<a class="plan-row" href="#/approvals" aria-label="Tinjau persetujuan ' + esc(p.plan_id) + ' di antrean persetujuan">' +
           '<div class="row items-start u-gap-3">' +
             '<div class="fill minw-0">' +
-              '<div class="row u-gap-2 u-mb-1"><span class="mono faint fs-105">' + esc(p.plan_id) + '</span>' +
+              '<div class="row u-gap-2 u-mb-1"><span class="mono faint fs-105">' + U.idSpan(p.plan_id) + '</span>' +
                 (it.kind === 'blocked' ? '<span class="badge badge--danger">Diblokir</span>' : D.planStatusBadge(p)) +
               '</div>' +
               '<div class="tiny muted lh-145">' + sub + '</div>' +
             '</div>' +
-            '<span class="tiny strong nowrap">Approval Inbox</span>' +
+            '<span class="tiny strong nowrap">Persetujuan</span>' +
             '<span class="material-symbols-outlined text-faint u-mt-1 fs-17">chevron_right</span>' +
           '</div></a>';
       }).join('');
     }
 
     return ui.card({
-      title: 'Human Attention Required',
+      title: 'Perlu keputusan Anda',
       desc: awaiting.length + ' menunggu keputusan manusia' + (blocked.length ? ', ' + blocked.length + ' diblokir kebijakan' : ''),
       actions: '<span class="badge badge--warning">' + awaiting.length + '</span>',
       flush: true,
       body: body,
-      foot: items.length ? '<a class="btn btn--primary btn--sm btn--block" href="#/approvals"><span class="material-symbols-outlined">assignment_turned_in</span>Buka Approval Inbox</a>' : ''
+      foot: items.length ? '<a class="btn btn--primary btn--sm btn--block" href="#/approvals"><span class="material-symbols-outlined">assignment_turned_in</span>Buka antrean persetujuan</a>' : ''
     });
   }
 
@@ -162,7 +162,7 @@
         '<span class="tl-dot tl-dot--sm shrink-0"><span class="material-symbols-outlined fs-11">' +
         (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
         '<div class="fill minw-0"><div class="tiny strong">' + esc(U.eventLabel(e.type)) + '</div>' +
-        '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + esc(e.plan_id || '-') + (e.reason_code ? ' · ' + esc(e.reason_code) : '') + '</div></div>' +
+        '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + U.idSpan(e.plan_id || '-') + (e.reason_code ? ' · ' + esc(U.reasonLabel(e.reason_code)) : '') + '</div></div>' +
         '<span class="tiny faint nowrap">' + esc(U.rel(e.at)) + '</span></div>';
     }).join('');
 
@@ -175,7 +175,7 @@
     });
 
     return ui.card({
-      title: 'Recent Agent Activity', desc: 'Delapan event audit terakhir, append-only',
+      title: 'Aktivitas worker terbaru', desc: 'Delapan catatan audit terakhir. Catatan audit tidak dapat diubah.',
       actions: '<a class="btn btn--ghost btn--sm" href="#/audit">Semua<span class="material-symbols-outlined">arrow_forward</span></a>',
       body: body
     });
@@ -188,9 +188,9 @@
     var appr = series('approval_granted', days);
     var blocked = series('policy_blocked', days);
     return ui.card({
-      title: 'Execution overview',
-      desc: 'Tujuh hari terakhir, dihitung dari audit log',
-      actions: '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">receipt_long</span>Sumber: audit trail</span>',
+      title: 'Ringkasan eksekusi',
+      desc: 'Tujuh hari terakhir, dihitung dari catatan audit',
+      actions: '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">receipt_long</span>Sumber: audit</span>',
       body: '<div class="chart-legend u-mb-3">' +
           '<span><i class="legend-dot--brand"></i>Dieksekusi</span>' +
           '<span><i class="legend-dot--success"></i>Disetujui</span>' +
@@ -211,7 +211,7 @@
           '<div><div class="tiny muted">Total disetujui</div><div class="strong fs-16">' + appr.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
           '<div><div class="tiny muted">Diblokir kebijakan</div><div class="strong fs-16">' + blocked.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
           '<div class="spacer"></div>' +
-          '<a class="btn btn--ghost btn--sm" href="#/audit">Buka audit trail<span class="material-symbols-outlined">arrow_forward</span></a>' +
+          '<a class="btn btn--ghost btn--sm" href="#/audit">Buka audit<span class="material-symbols-outlined">arrow_forward</span></a>' +
         '</div>' +
         (v1Readable() ? '' : '<p class="tiny muted u-mt-2">Audit tidak terbaca di mode ini, jadi ketiga total di atas nol karena sumbernya kosong, bukan karena tidak ada aktivitas. Pasang token ops di halaman masuk untuk membaca data nyata.</p>')
     });
@@ -221,7 +221,7 @@
     var rows = store.plans.slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }).slice(0, 6);
     return ui.table({
       columns: [
-        { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
+        { key: 'plan_id', label: 'Kode paket', width: '150px', render: function (p) { return '<span class="mono faint">' + U.idSpan(p.plan_id) + '</span>'; } },
         { key: 'intent', label: 'Work package', render: function (p) {
           return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
             '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '-') + ' - ' + esc(p.requester || '-') + '</div>';
@@ -249,10 +249,10 @@
 
   function quickActionsCard() {
     var actions = [
-      { href: '#/board', icon: 'add_task', title: 'Buat tugas', desc: 'Buka Task Board untuk menyusun pekerjaan baru' },
-      { href: '#/workforce', icon: 'person_add', title: 'Register Agent', desc: 'Buka daftar agen di Workforce' },
-      { href: '#/approvals', icon: 'assignment_turned_in', title: 'Review Approvals', desc: 'Buka Approval Inbox untuk keputusan yang menunggu' },
-      { href: '#/workflow', icon: 'account_tree', title: 'Create Workflow', desc: 'Buka Workflow Orchestration' }
+      { href: '#/board', icon: 'add_task', title: 'Buat tugas', desc: 'Buka papan paket kerja untuk menyusun pekerjaan baru' },
+      { href: '#/workforce', icon: 'person_add', title: 'Daftar Worker', desc: 'Buka daftar worker AI' },
+      { href: '#/approvals', icon: 'assignment_turned_in', title: 'Tinjau persetujuan', desc: 'Buka antrean persetujuan untuk keputusan yang menunggu' },
+      { href: '#/workflow', icon: 'account_tree', title: 'Buat alur kerja', desc: 'Buka alur kerja otomatis' }
     ];
     var body = actions.map(function (a) {
       return '<a href="' + a.href + '" class="row items-start u-gap-3 u-mb-2 u-p-3 cmd-quick-action">' +
@@ -262,7 +262,7 @@
         '<span class="material-symbols-outlined text-faint fs-17 u-mt-1">chevron_right</span></a>';
     }).join('');
     return ui.card({
-      title: 'Quick actions', desc: 'Jalan pintas ke halaman yang sudah ada',
+      title: 'Jalan pintas', desc: 'Pintasan ke halaman yang sering dipakai',
       body: body
     });
   }
@@ -306,20 +306,20 @@
 
     var body =
       '<div class="stack stack--sm">' +
-      healthRow('science', 'text-brand', 'Mode data', esc(modeText()), '<span class="badge badge--outline">' + esc(store.transport) + '</span>') +
+      healthRow('science', 'text-brand', 'Mode data', esc(modeText()), '<span class="badge badge--outline">' + esc(store.transport === 'rest' ? 'Server langsung' : store.transport === 'mcp' ? 'Via gerbang lokal' : store.mode === 'demo' ? 'Data contoh' : 'Sebagian') + '</span>') +
       healthRow('person', 'text-brand', 'Sesi', esc(session.roleLabel()), '<span class="strong">' + esc(session.displayName()) + '</span>') +
       healthRow('badge', 'text-brand', 'Principal', principalSub, session.hasPrincipal() ? '<span class="badge badge--success">Terikat</span>' : '<span class="badge badge--outline">Tidak terikat</span>') +
-      healthRow('key', 'text-success', 'Permissions', simulated
-        ? 'Matriks izin simulasi untuk peran demo ini. Bukan kapabilitas server.'
-        : esc((caps || []).length) + ' kapabilitas dilaporkan server untuk token ini.', '<span class="strong">' + (simulated ? 'Simulasi' : (caps || []).length) + '</span>') +
+      healthRow('key', 'text-success', 'Izin akses', simulated
+        ? 'Izin contoh untuk peran demo ini. Bukan izin dari server.'
+        : esc((caps || []).length) + ' izin dilaporkan server untuk sesi ini.', '<span class="strong">' + (simulated ? 'Simulasi' : (caps || []).length) + '</span>') +
       healthRow('policy', 'text-brand', 'Kebijakan aktif', policySub, policyValue) +
       healthRow('verified_user', integ && integ.ok ? 'text-success' : 'text-warning', 'Integritas audit', integSub, integValue) +
       '</div>' +
       '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">info</span>' +
-      '<div>Status database, MCP di luar transport sesi, dan layanan backend lain tidak diperiksa dari kartu ini. Yang ditampilkan hanya sesi, permissions, dan integritas audit yang sudah ada di store.</div></div>';
+      '<div>Status database dan layanan server lain tidak diperiksa dari kartu ini. Yang ditampilkan hanya sesi, izin akses, dan keutuhan audit yang sudah terbaca.</div></div>';
 
     return ui.card({
-      title: 'System health', desc: 'Yang diketahui store, dinyatakan apa adanya',
+      title: 'Status sistem', desc: 'Yang terbaca dari server, dinyatakan apa adanya',
       actions: '<a class="icon-btn" href="#/security" title="Buka Security Center" aria-label="Buka Security Center"><span class="material-symbols-outlined">arrow_outward</span></a>',
       body: body
     });
@@ -335,18 +335,18 @@
       return '<a href="#/workforce" class="row row--border-b u-py-2">' +
         '<span class="spec-avatar spec-avatar--sm"><span class="material-symbols-outlined fs-16">badge</span></span>' +
         '<div class="fill minw-0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
-        '<div class="tiny muted truncate">' + esc(s.role || s.id) + '</div></div></a>';
+        '<div class="tiny muted truncate">' + U.idSpan(s.role || s.id) + '</div></div></a>';
     }).join('');
 
     var body = live
       ? (rows || '<p class="small muted u-py-2">Server tidak mengembalikan roster.</p>')
       : '<div class="row u-gap-2 items-start u-py-1">' +
           '<span class="material-symbols-outlined fs-16 text-warning u-mt-1">cloud_off</span>' +
-          '<div><div class="small strong">Roster butuh server</div>' +
-          '<div class="tiny muted lh-15 u-mt-1">Dibaca dari <span class="mono">workbuddy/agents/*.md</span> lewat <span class="mono">list_specialists</span>. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
+          '<div><div class="small strong">Daftar worker butuh server</div>' +
+          '<div class="tiny muted lh-15 u-mt-1">Dibaca dari berkas definisi worker di server. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
 
     return ui.card({
-      title: 'Workforce', desc: 'Spesialis AI, dibaca dari berkas definisi agen',
+      title: 'Worker', desc: 'Worker AI, dibaca dari berkas definisi di server',
       actions: '<a class="icon-btn" href="#/workforce" title="Buka workforce"><span class="material-symbols-outlined">arrow_outward</span></a>',
       body: '<div class="u-mt-1">' + body + '</div>'
     });
@@ -369,11 +369,11 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Command Center - Overview',
-        title: 'Overview',
+        eyebrow: 'Ringkasan',
+        title: 'Ringkasan',
         desc: statusLine,
         actions:
-          '<a class="btn btn--secondary" href="#/board"><span class="material-symbols-outlined">view_kanban</span>Task board</a>' +
+          '<a class="btn btn--secondary" href="#/board"><span class="material-symbols-outlined">view_kanban</span>Papan paket kerja</a>' +
           '<a class="btn btn--primary" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a>'
       }) +
       ui.demoBanner() +

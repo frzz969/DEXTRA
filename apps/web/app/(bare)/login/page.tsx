@@ -13,118 +13,96 @@ export const metadata = {
 
 /* Layar masuk bare: tanpa sidebar, topbar, atau footer pemasaran.
  *
- * Satu kartu lembut di tengah latar bergradasi, dua kolom di dalamnya. Tinggi
- * kartu mengikuti isi dan dibatasi max-height, jadi selalu muat satu layar
- * tanpa menggulir. Panel brand murni dekoratif (aria-hidden) karena kalimatnya
- * mengulang hal yang sama dengan judul di kolom form. */
+ * Satu kartu di tengah latar netral token (--page). Tanpa panel gradien:
+ * kolom brand lama murni dekoratif dan mengulang judul kolom form, jadi
+ * cukup satu baris mark + nama produk di atas judul. Di bawah form ada
+ * jalan langsung ke dashboard demo statis (/dashboard/). Data nyata pada
+ * aplikasi web tetap wajib login lewat form ini. */
 export default async function LoginPage() {
   const t = await getT();
   return (
     <div className="lg">
-      <div className="lg-card">
-        <aside className="lg-brand" aria-hidden="true">
-          <div className="lg-brand__top">
-            <span className="lg-brand__mark">D</span>
-            <span className="lg-brand__name">
-              <b>DEXTRA</b>
-              <span>Governed AI Workforce</span>
+      <main className="lg-card">
+        <div className="lg-card__head">
+          <Link className="lg-back" href="/">
+            <span className="material-symbols-outlined" aria-hidden="true">
+              arrow_back
             </span>
-          </div>
+            {t("Kembali ke beranda")}
+          </Link>
+          <LanguageSwitcher compact />
+        </div>
 
-          <div className="lg-brand__body">
-            <div className="lg-brand__pitch">
-              <h2>{t("Kendali penuh atas tenaga kerja AI Anda.")}</h2>
-              <p>
-                {t(
-                  "Empat worker spesialis, wewenang yang Anda tetapkan sendiri, dan setiap tindakan tulis yang tercatat."
-                )}
-              </p>
-            </div>
+        <div className="lg-brandline">
+          <span className="lg-brandline__mark" aria-hidden="true">
+            D
+          </span>
+          <span className="lg-brandline__name">
+            <b>DEXTRA</b>
+            <span>Governed AI Workforce</span>
+          </span>
+        </div>
 
-            <ul className="lg-brand__points">
-              <li>
-                <span className="material-symbols-outlined">verified_user</span>
-                {t("Mandat eksplisit sebelum eksekusi")}
-              </li>
-              <li>
-                <span className="material-symbols-outlined">receipt_long</span>
-                {t("Audit append-only yang bisa ditelusuri")}
-              </li>
-              <li>
-                <span className="material-symbols-outlined">lock</span>
-                {t("Tidak ada jalur langsung agen ke executor")}
-              </li>
-            </ul>
-          </div>
+        <h1 className="lg-title">{t("Selamat datang kembali")}</h1>
+        <p className="lg-sub">
+          {t(
+            "Masuk untuk mengelola worker AI dengan wewenang yang Anda tetapkan. Setiap tindakan tercatat."
+          )}
+        </p>
 
-          <p className="lg-brand__foot">
-            <i aria-hidden="true" />
-            {t("Instans lokal · 127.0.0.1 · Asia/Jakarta")}
-          </p>
-        </aside>
+        <div className="lg-form">
+          <LoginForm />
+        </div>
 
-        <main className="lg-panel">
-          <div className="lg-panel__inner">
-            <div className="lg-mobile-brand">
-              <span className="lg-mobile-brand__mark" aria-hidden="true">
-                D
+        <a className="lg-demo-link" href="/dashboard/">
+          <span className="lg-demo-link__label">
+            <span className="material-symbols-outlined" aria-hidden="true">
+              dashboard
+            </span>
+            {t("Lihat dashboard demo")}
+          </span>
+          <span className="lg-demo-link__badge">{t("Demo")}</span>
+        </a>
+        <p className="lg-demo-note">
+          {t("Tanpa login, hanya tampilan contoh. Data nyata tetap perlu masuk.")}
+        </p>
+
+        {process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "1" && (
+          <div className="lg-demo">
+            <div className="lg-demo__head">
+              <span className="material-symbols-outlined" aria-hidden="true">
+                key
               </span>
-              <span className="lg-mobile-brand__name">
-                <b>DEXTRA</b>
-                <span>Governed AI Workforce</span>
-              </span>
+              {t("Akun demo")}
             </div>
-
-            <div className="lg-panel__head">
-              <Link className="lg-back" href="/">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_back
-                </span>
-                {t("Kembali ke beranda")}
-              </Link>
-              <LanguageSwitcher compact />
-            </div>
-
-            <h1 className="lg-title">{t("Selamat datang kembali")}</h1>
-            <p className="lg-sub">{t("Masuk untuk melanjutkan ke workspace.")}</p>
-
-            <div className="lg-form">
-              <LoginForm />
-            </div>
-
-            {process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "1" && (
-            <div className="lg-demo">
-              <div className="lg-demo__head">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  key
-                </span>
-                {t("Akun demo")}
+            <dl>
+              <div>
+                <dt>{t("Email")}</dt>
+                <dd>
+                  <code>budi.santoso@dextra.local</code>
+                </dd>
               </div>
-              <dl>
-                <div>
-                  <dt>{t("Email")}</dt>
-                  <dd>
-                    <code>budi.santoso@dextra.local</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("Password")}</dt>
-                  <dd>
-                    <code>E2E-DevOnly-Password-2026</code>
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            )}
-
-            <p className="lg-legal">
-              {t(
-                "Akses dicatat pada audit trail tenant. Tidak ada reset kata sandi mandiri di aplikasi ini."
-              )}
-            </p>
+              <div>
+                <dt>{t("Password")}</dt>
+                <dd>
+                  <code>E2E-DevOnly-Password-2026</code>
+                </dd>
+              </div>
+            </dl>
           </div>
-        </main>
-      </div>
+        )}
+
+        <p className="lg-legal">
+          {t(
+            "Akses dicatat pada audit trail tenant. Tidak ada reset kata sandi mandiri di aplikasi ini."
+          )}
+        </p>
+
+        <p className="lg-foot">
+          <i aria-hidden="true" />
+          {t("Instans lokal · 127.0.0.1 · Asia/Jakarta")}
+        </p>
+      </main>
     </div>
   );
 }

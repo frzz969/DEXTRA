@@ -39,7 +39,7 @@
     if (m.plan) {
       var findings = (m.plan.findings || []);
       inner += '<div class="msg__plan"><div class="row u-gap-2 u-mb-2">' +
-        '<span class="mono tiny faint">' + esc(m.plan.plan_id) + '</span>' + D.planStatusBadge(m.plan) + '</div>' +
+        '<span class="mono tiny faint">' + U.idSpan(m.plan.plan_id) + '</span>' + D.planStatusBadge(m.plan) + '</div>' +
         '<div class="small strong u-mb-2">' + esc(m.plan.intent) + '</div>' +
         (m.plan.actions || []).map(function (a) {
           var isEvent = a.action_type === 'create_calendar_event';
@@ -121,7 +121,7 @@
               store.policies.filter(function (p) { return p.active; }).slice(0, 5).map(function (p) {
                 return '<div class="row items-start u-gap-2"><span class="material-symbols-outlined fs-15 text-warning u-mt-1">' +
                   (p.severity === 'blocking' ? 'block' : 'info') + '</span>' +
-                  '<div><div class="tiny strong">' + esc(p.id) + ' · ' + esc(p.name) + '</div>' +
+                  '<div><div class="tiny strong">' + U.idSpan(p.id) + ' · ' + esc(p.name) + '</div>' +
                   '<div class="tiny muted lh-14">' + esc(p.desc.length > 84 ? p.desc.slice(0, 84) + '…' : p.desc) + '</div></div></div>';
               }).join('') +
               '<a class="btn btn--ghost btn--sm justify-start pl-0" href="#/policies">Lihat semua kebijakan<span class="material-symbols-outlined">arrow_forward</span></a></div>'

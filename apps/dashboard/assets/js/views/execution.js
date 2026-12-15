@@ -50,28 +50,28 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Work Management · Execution Center',
-        title: 'Execution Center',
-        desc: 'Setiap baris berasal dari rekaman executor. Tidak ada eksekusi tanpa mandat aktif yang hash-nya cocok.',
+        eyebrow: 'Paket kerja',
+        title: 'Riwayat eksekusi',
+        desc: 'Setiap baris berasal dari catatan pelaksanaan. Tidak ada pekerjaan berjalan tanpa mandat aktif yang cocok dengan isi paket kerja yang disetujui.',
         actions: '<button class="btn btn--secondary" id="export"><span class="material-symbols-outlined">download</span>Ekspor</button>' +
-          '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit trail</a>'
+          '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit</a>'
       }) +
       ui.demoBanner() +
       (derived.length ? ui.partialBanner(
-        'Tool <span class="mono">list_executions</span> tidak menjawab, jadi ' + derived.length +
-        ' baris di bawah ini diturunkan dari <b>audit event</b>, bukan dari rekaman executor. ' +
-        'Audit mencatat bahwa sesuatu dieksekusi, bukan bahwa pengiriman berhasil, karena itu ID eksekusi dan hasilnya ditampilkan sebagai tidak tercatat.') : '') +
+        'Sumber catatan pelaksanaan tidak menjawab, jadi ' + derived.length +
+        ' baris di bawah ini diturunkan dari <b>catatan audit</b>, bukan dari catatan pelaksanaan. ' +
+        'Audit mencatat bahwa sesuatu dijalankan, bukan bahwa pengiriman berhasil, karena itu kode eksekusi dan hasilnya ditampilkan sebagai tidak tercatat.') : '') +
       '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({ label: 'Rekaman eksekusi', value: recorded.length, icon: 'play_circle', tone: 'accent', foot: '<span class="material-symbols-outlined">verified_user</span>Dari executor' }) +
         ui.kpi({ label: 'Berhasil', value: ok, icon: 'check_circle', tone: 'success', foot: '<span class="material-symbols-outlined">thumb_up</span>' + Math.round((ok / (recorded.length || 1)) * 100) + '% tingkat keberhasilan' }) +
         ui.kpi({ label: 'Gagal', value: fail, icon: 'error', tone: 'danger', foot: '<span class="material-symbols-outlined">info</span>Tidak ada pesan terkirim' }) +
-        ui.kpi({ label: 'Durasi rata-rata', value: recorded.length ? avg : 'tidak tersedia', unit: recorded.length ? 'ms' : '', icon: 'timer', foot: '<span class="material-symbols-outlined">bolt</span>Adapter mock' }) +
+        ui.kpi({ label: 'Durasi rata-rata', value: recorded.length ? avg : 'tidak tersedia', unit: recorded.length ? 'ms' : '', icon: 'timer', foot: '<span class="material-symbols-outlined">bolt</span>Percobaan di lingkungan simulasi' }) +
       '</div>' +
       '<div class="card">' +
         '<div class="card__head flex-wrap u-gap-2"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
           tabsHtml +
           '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
-          '<input class="input input--icon" id="q" placeholder="Cari ID…"></div>' +
+          '<input class="input input--icon" id="q" placeholder="Cari kode atau isi paket kerja…"></div>' +
         '</div>' +
         '<div id="host"></div>' +
       '</div>';
@@ -85,20 +85,20 @@
             if (!e.execution_id) {
               return '<span class="tiny faint">dari audit</span>';
             }
-            return '<span class="mono faint">' + esc(e.execution_id) + '</span>';
+            return '<span class="mono faint">' + U.idSpan(e.execution_id) + '</span>';
           }},
-          { key: 'plan_id', label: 'Work package', width: '150px', render: function (e) {
+          { key: 'plan_id', label: 'Paket kerja', width: '170px', render: function (e) {
             if (!e.plan_id) {
               return '<span class="cell-sub">tidak tercatat</span>' +
-                '<div class="tiny faint">mandat ' + esc(e.mandate_id || 'tidak tersedia') + '</div>';
+                '<div class="tiny faint">Mandat ' + U.idSpan(e.mandate_id || 'tidak tersedia') + '</div>';
             }
             var p = store.plan(e.plan_id);
-            return '<a href="#/work-packages/' + encodeURIComponent(e.plan_id) + '" class="cell-title text-brand">' + esc(e.plan_id) + '</a>' +
+            return '<a href="#/work-packages/' + encodeURIComponent(e.plan_id) + '" class="cell-title text-brand">' + U.idSpan(e.plan_id) + '</a>' +
               '<div class="cell-sub truncate cell-truncate">' + esc(p ? p.intent : 'tidak tersedia') + '</div>';
           }},
-          { key: 'mandate_id', label: 'Mandat', width: '110px', render: function (e) { return '<span class="mono tiny">' + esc(e.mandate_id || 'tidak tersedia') + '</span>'; } },
-          { key: 'action_id', label: 'Tindakan', width: '120px', render: function (e) { return e.action_id ? '<span class="mono tiny">' + esc(e.action_id) + '</span>' : '<span class="faint tiny">tidak tercatat</span>'; } },
-          { key: 'adapter', label: 'Adapter', width: '130px', render: function (e) { return '<span class="badge badge--outline">' + esc(e.adapter) + '</span>'; } },
+          { key: 'mandate_id', label: 'Mandat', width: '150px', render: function (e) { return '<span class="mono tiny">' + U.idSpan(e.mandate_id || 'tidak tersedia') + '</span>'; } },
+          { key: 'action_id', label: 'Tindakan', width: '150px', render: function (e) { return e.action_id ? '<span class="mono tiny">' + U.idSpan(e.action_id) + '</span>' : '<span class="faint tiny">tidak tercatat</span>'; } },
+          { key: 'adapter', label: 'Pelaksana', width: '130px', render: function (e) { return '<span class="badge badge--outline" title="' + esc(e.adapter || '') + '">' + esc(e.adapter === 'outbox' ? 'Simulasi berkas keluar' : U.reasonLabel(e.adapter || 'tidak tersedia')) + '</span>'; } },
           { key: 'result', label: 'Hasil', width: '118px', render: function (e) {
             if (!e.result) {
               /* An audit event says something ran; it does not say it succeeded. */
@@ -114,7 +114,7 @@
         ],
         rows: rows(), pageSize: 8,
         onRowClick: function (e) { detail(e); },
-        empty: ui.empty({ icon: 'play_circle', title: 'Belum ada eksekusi', body: 'Eksekusi hanya tercatat setelah mandat dipakai oleh executor.' })
+        empty: ui.empty({ icon: 'play_circle', title: 'Belum ada eksekusi', body: 'Pekerjaan baru tercatat di sini setelah mandat dipakai untuk menjalankannya.' })
       }));
     }
 
@@ -123,8 +123,8 @@
       var derivedRow = !e.result;
       var r = RESULT[e.result] || { label: 'Tidak tercatat', tone: 'outline', icon: 'help' };
       ui.drawer({
-        eyebrow: e.execution_id ? 'Eksekusi ' + e.execution_id : 'Baris dari audit',
-        title: (e.plan_id || e.mandate_id || 'tidak tersedia') + ' · ' + r.label,
+        eyebrow: e.execution_id ? 'Eksekusi · ' + U.shortId(e.execution_id) : 'Baris dari audit',
+        title: (p ? (p.intent || 'Paket kerja') : 'Paket kerja') + ' · ' + r.label,
         subtitle: U.fmtDate(e.at),
         body:
           (derivedRow
@@ -135,11 +135,11 @@
               '<div>' + (e.result === 'sent' ? 'Tindakan dijalankan oleh adapter dan bukti ditulis ke audit.' : 'Tidak ada perubahan yang terjadi. Kegagalan tercatat dan mandat tidak terpakai.') + '</div></div>') +
           '<dl class="def-list">' +
             '<dt>Sumber</dt><dd>' + (derivedRow ? 'Audit event' : 'Rekaman executor') + '</dd>' +
-            '<dt>ID eksekusi</dt><dd class="mono">' + esc(e.execution_id || 'tidak tercatat') + '</dd>' +
-            '<dt>Work package</dt><dd>' + esc(e.plan_id || 'tidak tersedia (mandat ' + (e.mandate_id || '?') + ')') + '</dd>' +
+            '<dt>Kode eksekusi</dt><dd>' + U.idSpan(e.execution_id || 'tidak tercatat') + '</dd>' +
+            '<dt>Paket kerja</dt><dd>' + (e.plan_id ? U.idSpan(e.plan_id) : 'tidak tersedia') + '</dd>' +
             '<dt>Intent</dt><dd>' + esc(p ? p.intent : 'tidak tersedia') + '</dd>' +
-            '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || 'tidak tersedia') + '</dd>' +
-            '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || 'tidak tersedia') + '</dd>' +
+            '<dt>Tindakan</dt><dd>' + U.idSpan(e.action_id || 'tidak tersedia') + '</dd>' +
+            '<dt>Mandat</dt><dd>' + U.idSpan(e.mandate_id || 'tidak tersedia') + '</dd>' +
             '<dt>Adapter</dt><dd>' + esc(e.adapter) + '</dd>' +
             '<dt>Durasi</dt><dd>' + (e.duration_ms === null || e.duration_ms === undefined ? 'tidak tercatat' : e.duration_ms + ' ms') + '</dd>' +
             '<dt>Bukti</dt><dd class="mono tiny break-all">' + esc(U.detailText(e.detail)) + '</dd>' +

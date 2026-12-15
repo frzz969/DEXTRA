@@ -119,7 +119,7 @@
             '<dt>Event terverifikasi</dt><dd>' + integrity.verified + '</dd>' +
             '<dt>Event lama tanpa hash</dt><dd>' + integrity.unchained + (integrity.unchained ? ' <span class="tiny muted">(ditulis sebelum rantai ada, tidak terverifikasi, bukan berarti rusak)</span>' : '') + '</dd>' +
             '<dt>Checkpoint</dt><dd>' + (integrity.checkpoint
-              ? '<span class="mono tiny">' + integrity.checkpoint.event_count + ' event · ' + esc(integrity.checkpoint.head_hash.slice(0, 12)) + '…</span>'
+              ? '<span>' + integrity.checkpoint.event_count + ' catatan · ' + U.idSpan(integrity.checkpoint.head_hash) + '</span>'
               : '<span class="faint">belum ada</span>') + '</dd>' +
             '<dt>Status</dt><dd>' + (integrity.ok ? '<span class="badge badge--success">utuh</span>' : '<span class="badge badge--danger">perlu diperiksa</span>') + '</dd>' +
           '</dl>' +
@@ -157,10 +157,10 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Governance · Security',
-        title: 'Security Center',
+        eyebrow: 'Tata kelola',
+        title: 'Keamanan',
         desc: 'Penolakan, karantina, mandat kedaluwarsa, dan integritas rekaman. Semua angka berasal dari event yang sudah tercatat, tidak ada skor risiko yang dihitung di sini.',
-        actions: '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit trail</a>'
+        actions: '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit</a>'
       }) +
       '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">info</span><div>' +
         '<b>Bukan pemantauan real-time.</b> Halaman ini membaca ulang data saat dimuat dan setelah setiap tindakan yang mengubah data. ' +
@@ -200,12 +200,12 @@
           body: (expired.length || soon.length)
             ? '<dl class="def-list">' +
                 expired.slice(0, 5).map(function (m) {
-                  return '<dt class="mono tiny">' + esc(m.mandate_id) + '</dt><dd><span class="badge badge--danger">kedaluwarsa</span> ' +
-                    '<span class="tiny muted">' + esc(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
+                  return '<dt class="mono tiny">' + U.idSpan(m.mandate_id) + '</dt><dd><span class="badge badge--danger">kedaluwarsa</span> ' +
+                    '<span class="tiny muted">' + U.idSpan(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
                 }).join('') +
                 soon.slice(0, 5).map(function (m) {
-                  return '<dt class="mono tiny">' + esc(m.mandate_id) + '</dt><dd><span class="badge badge--warning">segera</span> ' +
-                    '<span class="tiny muted">' + esc(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
+                  return '<dt class="mono tiny">' + U.idSpan(m.mandate_id) + '</dt><dd><span class="badge badge--warning">segera</span> ' +
+                    '<span class="tiny muted">' + U.idSpan(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
                 }).join('') +
               '</dl>'
             : ui.empty({ icon: 'task_alt', title: 'Tidak ada mandat kedaluwarsa', body: 'Semua mandat aktif masih dalam masa berlaku.' })
@@ -265,22 +265,22 @@
         rows: rows(), pageSize: 12,
         onRowClick: function (e) {
           ui.drawer({
-            eyebrow: 'Security event', title: e.type.replace(/_/g, ' '), subtitle: U.fmtDate(e.at),
+            eyebrow: 'Catatan keamanan', title: U.eventLabel(e.type), subtitle: U.fmtDate(e.at),
             body: '<dl class="def-list">' +
               '<dt>Aktor</dt><dd>' + esc(U.actorName(e.actor)) + '</dd>' +
-              '<dt>Work package</dt><dd class="mono">' + esc(e.plan_id || 'tidak tersedia') + '</dd>' +
-              '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || 'tidak tersedia') + '</dd>' +
-              '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Paket kerja</dt><dd>' + U.idSpan(e.plan_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Mandat</dt><dd class="mono">' + U.idSpan(e.mandate_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Tindakan</dt><dd class="mono">' + U.idSpan(e.action_id || 'tidak tersedia') + '</dd>' +
               '<dt>Reason code</dt><dd>' + (e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : 'tidak tersedia') + '</dd>' +
               '<dt>Detail</dt><dd>' + esc(U.detailText(e.detail) || 'tidak tersedia') + '</dd>' +
-              '<dt>Event ID</dt><dd class="mono tiny">' + esc(e.event_id || 'tidak tersedia') + '</dd>' +
-              '<dt>Hash</dt><dd class="mono tiny">' + esc(e.hash ? e.hash.slice(0, 16) + '…' : 'tanpa hash (event lama)') + '</dd>' +
+              '<dt>Kode catatan</dt><dd>' + U.idSpan(e.event_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Sidik pengaman</dt><dd>' + (e.hash ? U.idSpan(e.hash) : '<span class="faint">tanpa sidik pengaman (catatan lama)</span>') + '</dd>' +
             '</dl>' +
-            (e.plan_id ? '<div class="u-mt-3"><a class="btn btn--secondary btn--sm" href="#/work-packages/' + esc(e.plan_id) + '">Buka work package</a></div>' : ''),
+            (e.plan_id ? '<div class="u-mt-3"><a class="btn btn--secondary btn--sm" href="#/work-packages/' + esc(e.plan_id) + '">Buka paket kerja</a></div>' : ''),
             footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>'
           });
         },
-        empty: ui.empty({ icon: 'verified_user', title: 'Tidak ada event keamanan', body: 'Tidak ada penolakan atau karantina pada rentang ini.' })
+        empty: ui.empty({ icon: 'verified_user', title: 'Tidak ada catatan keamanan', body: 'Tidak ada penolakan atau karantina pada rentang waktu ini.' })
       }));
     }
 

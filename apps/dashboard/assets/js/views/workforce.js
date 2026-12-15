@@ -57,7 +57,7 @@
         (relatedPlans.length
           ? '<div class="divider"></div><h3 class="u-mb-2">Work package terkait</h3><div class="stack u-gap-1">' +
             relatedPlans.slice(0, 5).map(function (p) {
-              return '<div class="row u-gap-2"><a class="mono tiny text-brand" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">' + esc(p.plan_id) + '</a>' +
+              return '<div class="row u-gap-2"><a class="mono tiny text-brand" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">' + U.idSpan(p.plan_id) + '</a>' +
                 '<span class="tiny muted">' + esc(store.displayStatus ? store.displayStatus(p) : (p.status || '')) + '</span></div>';
             }).join('') + '</div>'
           : '') +
@@ -138,7 +138,7 @@
             '<div class="spec-card__top">' +
               '<span class="spec-avatar"><span class="material-symbols-outlined">badge</span></span>' +
               '<div class="fill minw-0"><h3>' + esc(s.name) + '</h3>' +
-              '<div class="role">' + esc(s.id) + '</div></div>' +
+              '<div class="role">' + U.idSpan(s.id) + '</div></div>' +
               statusBadge(s) +
             '</div>' +
             '<p class="spec-card__desc">' + esc(s.role) + '</p>' +

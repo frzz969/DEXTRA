@@ -139,7 +139,7 @@
         body:
           '<dl class="def-list">' +
             '<dt>Nama</dt><dd><b>' + esc(t.name) + '</b></dd>' +
-            '<dt>ID</dt><dd class="mono mono--wrap">' + esc(t.id) + '</dd>' +
+            '<dt>Kode referensi</dt><dd class="mono mono--wrap">' + U.idSpan(t.id) + '</dd>' +
             '<dt>Slug</dt><dd class="mono">' + esc(t.slug) + '</dd>' +
             '<dt>Timezone</dt><dd>' + esc(t.timezone) + '</dd>' +
             '<dt>Status</dt><dd><span class="badge badge--success">' + esc(t.status) + '</span> ' + demoChip() + '</dd>' +
@@ -197,9 +197,9 @@
         rows: rows,
         pageSize: 10,
         columns: [
-          { key: 'displayName', label: 'Nama', sortable: true, render: function (r) { return '<b>' + esc(r.displayName) + '</b><br><span class="tiny muted mono">' + esc(r.userId) + '</span> ' + demoChip(); } },
-          { key: 'role', label: 'Peran', sortable: true, render: function (r) { return '<span class="mono">' + esc(r.role) + '</span>'; } },
-          { key: 'status', label: 'Status', sortable: true, render: function (r) { return r.status === 'accepted' ? '<span class="badge badge--success">accepted</span>' : '<span class="badge badge--warning">invited</span>'; } },
+          { key: 'displayName', label: 'Nama', sortable: true, render: function (r) { return '<b>' + esc(r.displayName) + '</b><br><span class="tiny muted mono">' + U.idSpan(r.userId) + '</span> ' + demoChip(); } },
+          { key: 'role', label: 'Peran', sortable: true, render: function (r) { return '<span>' + esc(U.actorName(r.role)) + '</span>'; } },
+          { key: 'status', label: 'Status', sortable: true, render: function (r) { return r.status === 'accepted' ? '<span class="badge badge--success">Aktif</span>' : '<span class="badge badge--warning">Diundang</span>'; } },
           { key: 'acceptedAt', label: 'Diterima pada', sortable: true, render: function (r) { return esc(fmtDate(r.acceptedAt)); } },
           { key: 'source', label: 'Sumber', render: function (r) { return esc(r.source) + ' ' + demoChip(); } }
         ]

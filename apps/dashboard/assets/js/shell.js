@@ -11,45 +11,45 @@
      Execution Center, or Enterprise & Tenants page) are not given dead links;
      the closest existing item carries the work. */
   var NAV = [
-    { group: 'Command', items: [
-      { path: '/overview', title: 'Overview', icon: 'space_dashboard', view: 'overview', cap: 'view_all', desc: 'Ringkasan operasi, persetujuan, dan tata kelola' },
-      { path: '/board', title: 'Task Board', icon: 'view_kanban', view: 'board', cap: 'view_all', desc: 'Papan kerja per tahap' },
-      { path: '/work-packages', title: 'Work Packages', icon: 'layers', view: 'workPackages', cap: 'view_all', desc: 'Seluruh work package' },
-      { path: '/my-work', title: 'My Work', icon: 'assignment_ind', view: 'myWork', cap: 'view_own', desc: 'Pekerjaan yang menunggu saya' },
-      { path: '/requests', title: 'My Requests', icon: 'send', view: 'requests', cap: 'view_own', desc: 'Permintaan yang saya kirim' },
-      { path: '/analytics', title: 'Analytics', icon: 'query_stats', view: 'analytics', cap: 'view_all', desc: 'Ringkasan eksekusi yang benar-benar terukur' }
+    { group: 'Utama', items: [
+      { path: '/overview', title: 'Ringkasan', icon: 'space_dashboard', view: 'overview', cap: 'view_all', desc: 'Ringkasan operasi, persetujuan, dan mandat' },
+      { path: '/board', title: 'Papan Paket Kerja', icon: 'view_kanban', view: 'board', cap: 'view_all', desc: 'Paket kerja per tahap persetujuan' },
+      { path: '/work-packages', title: 'Paket Kerja', icon: 'layers', view: 'workPackages', cap: 'view_all', desc: 'Seluruh paket kerja' },
+      { path: '/my-work', title: 'Tugas Saya', icon: 'assignment_ind', view: 'myWork', cap: 'view_own', desc: 'Pekerjaan yang menunggu saya' },
+      { path: '/requests', title: 'Permintaan Saya', icon: 'send', view: 'requests', cap: 'view_own', desc: 'Permintaan yang saya kirim' },
+      { path: '/analytics', title: 'Analitik', icon: 'query_stats', view: 'analytics', cap: 'view_all', desc: 'Ringkasan eksekusi yang benar-benar terukur' }
     ]},
-    { group: 'AI Workforce', items: [
-      { path: '/workforce', title: 'Workforce', icon: 'groups', view: 'workforce', cap: 'view_all', desc: 'Roster spesialis dari berkas definisi agen' },
-      { path: '/assistant', title: 'AI Assistant', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
-      { path: '/workflow', title: 'Workflow Orchestration', icon: 'account_tree', view: 'workflow', cap: 'view_all', desc: 'Katalog workflow, run, checkpoint, dan approval gate (DEMO)' },
-      { path: '/skills', title: 'Skill Registry', icon: 'extension', view: 'skills', cap: 'view_all', desc: 'Katalog skill, review, schema, dan policy (DEMO)' },
+    { group: 'Worker AI', items: [
+      { path: '/workforce', title: 'Worker', icon: 'groups', view: 'workforce', cap: 'view_all', desc: 'Daftar worker AI di server' },
+      { path: '/assistant', title: 'Asisten AI', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
+      { path: '/workflow', title: 'Alur Kerja', icon: 'account_tree', view: 'workflow', cap: 'view_all', desc: 'Katalog alur kerja dan tahap persetujuannya (DEMO)' },
+      { path: '/skills', title: 'Katalog Keahlian', icon: 'extension', view: 'skills', cap: 'view_all', desc: 'Katalog keahlian worker, tinjauan, dan aturannya (DEMO)' },
       { path: '/office-agent', title: 'Office Agent', icon: 'description', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' }
     ]},
-    { group: 'Governance & Control', items: [
-      { path: '/approvals', title: 'Approval Inbox', icon: 'assignment_turned_in', view: 'approvals', cap: 'approve', desc: 'Menunggu keputusan manusia', count: 'awaiting' },
-      { path: '/review', title: 'Review & Validation', icon: 'fact_check', view: 'reviewQueue', cap: 'view_all', desc: 'Tinjau rencana, lingkup, dan hasil' },
-      { path: '/mandates', title: 'Mandates', icon: 'verified_user', view: 'mandates', cap: 'view_all', desc: 'Batas wewenang yang terbit' },
-      { path: '/policies', title: 'Policies', icon: 'policy', view: 'policies', cap: 'view_all', desc: 'Aturan operasional dan batasannya' },
-      { path: '/execution', title: 'Execution History', icon: 'play_circle', view: 'execution', cap: 'view_all', desc: 'Rekaman eksekusi' },
-      { path: '/audit', title: 'Audit Trail', icon: 'receipt_long', view: 'audit', cap: 'view_audit', desc: 'Rekaman append-only' },
-      { path: '/explorer', title: 'Data Explorer', icon: 'travel_explore', view: 'explorer', cap: 'view_all', desc: 'Cari dan telusuri rekaman yang tersimpan, satu entitas per permintaan' },
-      { path: '/security', title: 'Security Center', icon: 'shield', view: 'security', cap: 'view_audit', desc: 'Penolakan, karantina, dan integritas rekaman' }
+    { group: 'Tata Kelola', items: [
+      { path: '/approvals', title: 'Persetujuan', icon: 'assignment_turned_in', view: 'approvals', cap: 'approve', desc: 'Paket kerja yang menunggu keputusan manusia', count: 'awaiting' },
+      { path: '/review', title: 'Tinjauan', icon: 'fact_check', view: 'reviewQueue', cap: 'view_all', desc: 'Tinjau isi paket kerja, lingkup, dan hasil pemeriksaan' },
+      { path: '/mandates', title: 'Mandat', icon: 'verified_user', view: 'mandates', cap: 'view_all', desc: 'Izin kerja yang sudah terbit' },
+      { path: '/policies', title: 'Kebijakan', icon: 'policy', view: 'policies', cap: 'view_all', desc: 'Aturan kerja dan batasannya' },
+      { path: '/execution', title: 'Riwayat Eksekusi', icon: 'play_circle', view: 'execution', cap: 'view_all', desc: 'Rekaman pekerjaan yang sudah dijalankan' },
+      { path: '/audit', title: 'Audit', icon: 'receipt_long', view: 'audit', cap: 'view_audit', desc: 'Catatan yang tidak dapat diubah' },
+      { path: '/explorer', title: 'Penjelajah Data', icon: 'travel_explore', view: 'explorer', cap: 'view_all', desc: 'Cari catatan yang tersimpan, satu jenis data per pencarian' },
+      { path: '/security', title: 'Keamanan', icon: 'shield', view: 'security', cap: 'view_audit', desc: 'Penolakan, karantina, dan integritas rekaman' }
     ]},
     { group: 'Platform', items: [
-      { path: '/data-management', title: 'Data Management', icon: 'database', view: 'dataManagement', cap: 'manage_integrations', desc: 'PostgreSQL, tenant, membership, migrasi - status yang jujur' },
+      { path: '/data-management', title: 'Data Organisasi', icon: 'database', view: 'dataManagement', cap: 'manage_integrations', desc: 'Keanggotaan dan status data organisasi' },
       { path: '/integrations', title: 'Integrations', icon: 'extension', view: 'integrations', cap: 'manage_integrations', desc: 'Koneksi sistem eksternal' },
-      { path: '/permissions', title: 'Permissions', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Kapabilitas yang benar-benar dipegang token ini' },
-      { path: '/access', title: 'Access Management', icon: 'admin_panel_settings', view: 'access', cap: 'manage_users', desc: 'Peran, anggota, dan matriks izin' },
-      { path: '/tokens', title: 'API Tokens', icon: 'key', view: 'tokens', cap: 'manage_users', desc: 'Token API, scope, kedaluwarsa, dan rotasi' },
-      { path: '/service-identities', title: 'Service Identity', icon: 'badge', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun layanan, kredensial, dan rotasi (DEMO)' },
-      { path: '/settings', title: 'Settings', icon: 'settings', view: 'settings', cap: 'view_all', desc: 'Konfigurasi organisasi' }
+      { path: '/permissions', title: 'Izin Saya', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Izin yang benar-benar dimiliki sesi ini' },
+      { path: '/access', title: 'Kelola Akses', icon: 'admin_panel_settings', view: 'access', cap: 'manage_users', desc: 'Peran, anggota, dan matriks izin' },
+      { path: '/tokens', title: 'Token Akses', icon: 'key', view: 'tokens', cap: 'manage_users', desc: 'Kunci akses API, izinnya, masa berlaku, dan penggantiannya' },
+      { path: '/service-identities', title: 'Akun Layanan', icon: 'badge', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun untuk worker dan sistem lain, serta penggantiannya (DEMO)' },
+      { path: '/settings', title: 'Pengaturan', icon: 'settings', view: 'settings', cap: 'view_all', desc: 'Konfigurasi organisasi' }
     ]}
   ];
 
   var EXTRA_ROUTES = [
-    { path: '/work-packages/:id', title: 'Work Package', view: 'workPackageDetail', cap: 'view_all', parent: '/work-packages' },
-    { path: '/review/:id', title: 'Review', view: 'review', cap: 'view_all', parent: '/review' },
+    { path: '/work-packages/:id', title: 'Paket Kerja', view: 'workPackageDetail', cap: 'view_all', parent: '/work-packages' },
+    { path: '/review/:id', title: 'Tinjauan', view: 'review', cap: 'view_all', parent: '/review' },
     { path: '/account', title: 'Akun & Keamanan', view: 'account', cap: 'view_own' },
     { path: '/login', title: 'Masuk', view: 'login', bare: true },
     { path: '/forbidden', title: 'Akses ditolak', view: 'forbidden', bare: true },
@@ -74,7 +74,7 @@
     if (parentPath) {
       var p = routeFor(parentPath);
       if (p) out.push({ label: p.title, path: p.path });
-      out.push({ label: hit.params.id || hit.route.title });
+      out.push({ label: hit.params.id ? U.shortId(hit.params.id) : hit.route.title });
     } else {
       var self = routeFor(hit.route.path);
       out.push({ label: self ? self.title : hit.route.title });
@@ -91,7 +91,7 @@
     if (!hit.route) return 'Halaman';
     if (hit.params.id) {
       var p = routeFor(hit.route.parent || '');
-      return (p ? p.title.replace(/s$/, '') : hit.route.title) + ' ' + hit.params.id;
+      return (p ? p.title : hit.route.title) + ' ' + U.shortId(hit.params.id);
     }
     return hit.route.title;
   }
@@ -459,12 +459,12 @@
       if (ql) {
         store.plans.forEach(function (p) {
           if ((p.plan_id + ' ' + p.intent).toLowerCase().indexOf(ql) > -1) {
-            items.push({ kind: 'Work package', title: p.plan_id + ' · ' + p.intent, icon: 'layers', path: '/work-packages/' + p.plan_id });
+            items.push({ kind: 'Paket kerja', title: p.intent || U.shortId(p.plan_id), icon: 'layers', path: '/work-packages/' + p.plan_id });
           }
         });
         store.mandates.forEach(function (m) {
           if ((m.mandate_id + ' ' + (m.plan_id || '')).toLowerCase().indexOf(ql) > -1) {
-            items.push({ kind: 'Mandat', title: m.mandate_id + ' · ' + m.plan_id, icon: 'verified_user', path: '/mandates' });
+            items.push({ kind: 'Mandat', title: (m.scope || 'Mandat') + ' · ' + U.shortId(m.plan_id), icon: 'verified_user', path: '/mandates' });
           }
         });
         store.policies.forEach(function (p) {

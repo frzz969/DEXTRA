@@ -287,10 +287,7 @@
   max-width: 65ch;
 }
 
-/* Baris bernomor dengan divider,dipakai pilar governance dan nilai
-   sehari-hari. Bukan kartu: tidak ada kotak{ border-top: 1px solid var(--border); }
-
-/* Varian sebaris untuk daftar nilai: tanpa nomor{ align-items: baseline; grid-template-columns: minmax(0, 1fr); }
+/* Baris bernomor dan varian sebaris tidak mempunyai aturan hidup di blok ini. */
 
 
 /* .table dan .table-wrap adalah komponen design system; di sini hanya
@@ -394,21 +391,6 @@
   white-space: nowrap;
 }
 
-/* Langkah persetujuan adalah satu-satunya langkah kunci: ditandai teks
-   dan nomor brand{
-  display: inline-block;
-  margin-left: var(--s-3);
-  padding: 2px var(--s-2);
-  border-radius: var(--r-xs);
-  background: var(--brand-100);
-  color: var(--brand-700);
-  font-family: var(--font-sans);
-  font-size: var(--text-11);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  vertical-align: 2px;
-}
 
 /* Kutipan prinsip di akhir alur: baris datar dengan tautan, bukan kartu. */
 .lp-callout {
@@ -427,30 +409,9 @@
 .lp-callout .lp-btn { margin-left: auto; }
 
 
-/* Fitur unggulan: baris lebar dengan teks kiri dan satu CTA kanan.
-   Satu-satunya panel berbingkai di seksi ini{
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--s-6);
-  flex-wrap: wrap;
-  padding: var(--s-8);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: var(--s-10);
-}
 
 
-/* Dua kolom: teks dan CTA di kiri, tangkapan layar di kanan. Teks dulu
-   karena seksi ini membawa batas deployment yang jujur; gambar adalah
-   bukti tampilan{
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s-10);
-  align-items: start;
-}
+/* Catatan blok dashboard: panel datar di atas latar seksi. */
 .lp-dash__note {
   font-size: var(--text-13);
   line-height: 1.65;
@@ -1009,4 +970,109 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-show__btn:active { transform: none; }
+}
+
+/* Penataan ulang isi landing: tinggi sejajar per baris, urutan tetap di
+   tiap kartu dan panel, kontras teks atas latar diperiksa per pasangan
+   token di kedua tema. Semua warna tetap token DS kanonik. */
+
+.lp-hero__demohint {
+  margin-top: var(--s-3);
+  font-size: var(--text-14);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.lp-final h2 span,
+.lp-final__trust { opacity: 1; }
+.lp-final h2 span { color: var(--surface); }
+.lp-final :focus-visible { outline-color: var(--surface); }
+.lp-phil__side--dim p { color: var(--text-2); }
+.lp-phil__side h2 {
+  font-size: clamp(var(--text-24), 3vw, 36px);
+  line-height: 1.12;
+}
+
+.lp-gov-cols { align-items: stretch; }
+.lp-gov-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  height: 100%;
+}
+.lp-gov-chain { flex-wrap: nowrap; justify-content: space-between; }
+.lp-gov-node { position: relative; flex: 1 1 0; justify-content: center; text-align: center; }
+.lp-gov-arrow {
+  position: absolute;
+  right: calc(var(--s-3) * -0.5);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.lp-gov-reject {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  margin-bottom: var(--s-6);
+}
+.lp-wf__verdicts { align-items: stretch; }
+.lp-wf__verdict { display: flex; flex-direction: column; height: 100%; }
+
+.lp-show { align-items: stretch; }
+.lp-show__rail { align-content: start; }
+.lp-show__panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-items: normal;
+}
+.lp-show__panel .lp-btn { margin-top: auto; align-self: flex-start; }
+.lp-shot--panel { flex: 0 0 auto; }
+.lp-shot--panel img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.lp-usecases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6);
+  border-top: none;
+}
+.lp-usecase {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+}
+.lp-usecase__head { flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-bottom: var(--s-4); }
+.lp-usecase__head .lp-status { order: -1; }
+.lp-usecase__fields { grid-column: auto; margin-top: var(--s-4); }
+.lp-usecase__fields > div { display: grid; gap: var(--s-1); }
+.lp-usecase__fields dd { margin: 0; }
+.lp-usecase__worker { grid-column: auto; margin-top: auto; padding-top: var(--s-4); }
+
+.lp-arch-flow { align-items: stretch; }
+.lp-arch-box { display: flex; flex-direction: column; height: 100%; }
+.lp-arch-box h3 { min-height: 2.4em; }
+.lp-arch-box p { margin-bottom: var(--s-3); }
+.lp-arch-box .lp-status { margin-top: auto; align-self: flex-start; }
+.lp-arch-box--sim { background: var(--surface); border-color: var(--border); }
+
+.lp-faq-item summary::after { flex: 0 0 auto; width: var(--s-6); text-align: center; }
+.lp-footer h3 { display: flex; align-items: center; min-height: 32px; }
+.lp-footer ul a { justify-content: flex-start; width: 100%; }
+.lp-footer__links a { min-width: 44px; justify-content: center; }
+
+@media (max-width: 720px) {
+  .lp-usecases { grid-template-columns: minmax(0, 1fr); }
+  .lp-gov-chain { flex-wrap: wrap; }
+  .lp-gov-node { flex: 1 1 40%; }
+  .lp-gov-arrow { position: static; transform: none; margin-left: var(--s-2); }
 }
