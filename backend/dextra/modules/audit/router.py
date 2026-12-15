@@ -5,7 +5,7 @@ import json
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -20,9 +20,9 @@ router = APIRouter(tags=["audit"])
 
 
 class McpUnauthorizedIngest(BaseModel):
-    tool: str
-    reason: str
-    scope: str = "none"
+    tool: str = Field(max_length=128)
+    reason: str = Field(max_length=512)
+    scope: str = Field(default="none", max_length=64)
 
 
 @router.post("/audit-events/ingest", status_code=201)

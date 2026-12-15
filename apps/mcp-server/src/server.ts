@@ -2,9 +2,9 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolveScope, isAllowed, toolsForScope } from './auth.ts';
 import { handleTool } from './handlers.ts';
-import { OFFICE_AGENT_INPUT_SCHEMA } from '../../../packages/office-agent/src/integration.ts';
+import { OFFICE_AGENT_INPUT_SCHEMA, OFFICE_AGENT_OUTPUT_SCHEMA } from '../../../packages/office-agent/src/integration.ts';
 import { evaluateRequest, parseAllowedOrigins, type OriginPolicy } from './origin-policy.ts';
-import { validateArgs } from './schema-validate.ts';
+import { outputEnvelopeReason, validateOutput, validateToolArgs } from './schema-validate.ts';
 
 const PORT = Number(process.env.DEXTRA_MCP_PORT ?? 8765);
 
@@ -106,21 +106,46 @@ async function handleRpc(req: IncomingMessage, res: ServerResponse, body: any) {
       return replyError(-32003, `Forbidden: ${toolName} is not available to this caller`);
     }
     // Server-side schema validation (AGENTS.md sec. 4/7): reject malformed
-    // arguments before the handler runs. Invalid params use the JSON-RPC
-    // -32602 code via the same replyError shape as the other RPC errors;
-    // valid arguments pass through unchanged (handlers keep semantic checks).
-    const toolSchema = TOOL_SCHEMAS[toolName];
-    if (toolSchema !== undefined) {
-      const invalidReason = validateArgs(toolSchema, params?.arguments ?? {});
-      if (invalidReason !== null) {
-        return replyError(-32602, `Invalid params: ${toolName}: ${invalidReason}`);
-      }
+    // arguments before the handler runs, and fail closed when a tool has no
+    // registered schema at all. Invalid params use the JSON-RPC -32602 code
+    // via the same replyError shape as the other RPC errors; valid arguments
+    // pass through unchanged (handlers keep semantic checks).
+    const invalidReason = validateToolArgs(TOOL_SCHEMAS[toolName], params?.arguments ?? {});
+    if (invalidReason !== null) {
+      return replyError(-32602, `Invalid params: ${toolName}: ${invalidReason}`);
     }
+    const genericFailure = () => reply({
+      content: [{ type: 'text', text: JSON.stringify({ ok: false, error: { code: 'TOOL_EXECUTION_FAILED', message: 'Tool execution failed' } }) }],
+      isError: true,
+    });
     try {
       const result = await handleTool(toolName, params?.arguments ?? {}, scope, token);
+      // Output validation before reply. Typed ok:false results are handler
+      // returns, not exceptions, and keep their code/message; only throws
+      // (catch below) get generic treatment. Success payloads are checked
+      // against the tool output schema when one exists (office_agent_run);
+      // every other tool gets envelope shape sanity only (see
+      // TOOL_OUTPUT_SCHEMAS debt note below).
+      const envelopeReason = outputEnvelopeReason(result);
+      if (envelopeReason !== null) {
+        console.error(JSON.stringify({ event: 'tool_output_invalid', tool: toolName, reason: envelopeReason }));
+        return genericFailure();
+      }
+      const outputSchema = TOOL_OUTPUT_SCHEMAS[toolName];
+      if (outputSchema !== undefined && result.ok === true) {
+        const outputReason = validateOutput(outputSchema, result.data);
+        if (outputReason !== null) {
+          console.error(JSON.stringify({ event: 'tool_output_invalid', tool: toolName, reason: outputReason }));
+          return genericFailure();
+        }
+      }
       return reply({ content: [{ type: 'text', text: JSON.stringify(result) }], isError: false });
     } catch (err: any) {
-      return reply({ content: [{ type: 'text', text: JSON.stringify({ ok: false, error: { code: 'EXECUTOR_FAILURE', message: err?.message ?? 'unknown' } }) }], isError: true });
+      // Never forward the raw exception message: it can carry SQL, paths,
+      // upstream bodies, or tokens. Log class only, server-side.
+      const errorClass = err instanceof Error ? err.constructor.name : typeof err;
+      console.error(JSON.stringify({ event: 'tool_execution_failed', tool: toolName, code: 'TOOL_EXECUTION_FAILED', errorClass }));
+      return genericFailure();
     }
   }
 
@@ -176,6 +201,18 @@ const TOOL_SCHEMAS: Record<string, any> = {
   export_audit: { type: 'object', properties: {} },
   list_alerts: { type: 'object', properties: { kind: { type: 'string' }, status: { type: 'string' }, limit: { type: 'number', minimum: 1, maximum: 500 }, offset: { type: 'number', minimum: 0 } } },
   list_specialists: { type: 'object', properties: {} },
+};
+
+/*
+ * Output schemas, by tool. Debt: only office_agent_run has one (the
+ * OFFICE_AGENT_OUTPUT_SCHEMA data payload: status/plan/session/validation).
+ * The other 20 tools are schemaless on output and get envelope shape sanity
+ * only in dispatch; inventing schemas for them is follow-up work, not done
+ * here. Note mapIntakeResult statuses outside the enum (raw backend state)
+ * will fail this validation and surface as generic failures by design.
+ */
+const TOOL_OUTPUT_SCHEMAS: Record<string, any> = {
+  office_agent_run: OFFICE_AGENT_OUTPUT_SCHEMA,
 };
 
 const TOOL_ANNOTATIONS: Record<string, any> = {

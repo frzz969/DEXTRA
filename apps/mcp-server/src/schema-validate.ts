@@ -176,3 +176,53 @@ export function validateArgs(schema: JsonSchemaLike, args: unknown): string | nu
   }
   return validate(schema, effective, '');
 }
+
+/**
+ * Fail-closed input check for dispatch: a tool with no registered input
+ * schema is rejected, never silently passed through to the handler.
+ */
+export function validateToolArgs(schema: JsonSchemaLike | undefined, args: unknown): string | null {
+  if (schema === undefined) return 'missing input schema';
+  return validateArgs(schema, args);
+}
+
+/**
+ * Validate a structured tool result payload against an output schema.
+ * Unlike validateArgs, null/undefined is not coerced to {}: a missing or
+ * wrongly-typed success payload must fail, not pass as an empty object.
+ */
+export function validateOutput(schema: JsonSchemaLike | undefined, value: unknown): string | null {
+  if (schema === undefined) return 'missing output schema';
+  const types = schema.type === undefined ? [] : Array.isArray(schema.type) ? schema.type : [schema.type];
+  if (types.includes('object') && (typeof value !== 'object' || value === null || Array.isArray(value))) {
+    return `output expected object got ${typeName(value)}`;
+  }
+  return validate(schema, value, '');
+}
+
+/**
+ * Envelope sanity for tools without an output schema (debt: those tools
+ * have no output contract beyond the handler envelope every handleTool
+ * case returns today: {ok:true,data} or {ok:false,error:{code,message}}).
+ * Typed ok:false errors are valid results, not exceptions, and pass here.
+ */
+export function outputEnvelopeReason(result: unknown): string | null {
+  if (typeof result !== 'object' || result === null || Array.isArray(result)) {
+    return 'result must be an object';
+  }
+  const record = result as Record<string, unknown>;
+  if (record.ok === true) {
+    return 'data' in record ? null : 'missing data';
+  }
+  if (record.ok === false) {
+    const error = record.error;
+    if (typeof error !== 'object' || error === null || Array.isArray(error)) {
+      return 'error must be an object';
+    }
+    const e = error as Record<string, unknown>;
+    return typeof e.code === 'string' && typeof e.message === 'string'
+      ? null
+      : 'error code/message must be strings';
+  }
+  return 'ok must be boolean';
+}
