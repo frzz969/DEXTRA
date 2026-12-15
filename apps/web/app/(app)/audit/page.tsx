@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { apiGet, verifyAuditChain } from "@/lib/api";
+import { TableDensity } from "@/components/TableDensity";
+import { SuccessState } from "@/components/states";
 
 export const metadata = { title: "Audit Center" };
 
@@ -162,12 +164,11 @@ export default async function AuditPage({
 
       {verifyResult.ok ? (
         verifyResult.data.ok ? (
-          <div className="banner banner--success" role="status">
-            <span className="material-symbols-outlined" aria-hidden="true">verified_user</span>
-            <span>
-              Rantai audit terverifikasi. <strong>{verifyResult.data.checked}</strong> entri diperiksa.
-            </span>
-          </div>
+          <SuccessState
+            icon="verified_user"
+            title="Rantai audit terverifikasi."
+            body={`${verifyResult.data.checked} entri diperiksa.`}
+          />
         ) : (
           <div className="banner banner--danger" role="alert">
             <span className="material-symbols-outlined" aria-hidden="true">gpp_bad</span>
@@ -202,7 +203,9 @@ export default async function AuditPage({
             </span>
           </div>
         ) : (
-          <div className="card" style={{ marginTop: "var(--s-4)", padding: 0 }}>
+          <div style={{ marginTop: "var(--s-4)" }}>
+          <TableDensity>
+          <div className="card" style={{ padding: 0 }}>
             <div className="table-wrap">
               <table className="table table--compact">
                 <thead>
@@ -243,6 +246,8 @@ export default async function AuditPage({
                 </tbody>
               </table>
             </div>
+          </div>
+          </TableDensity>
           </div>
         )
       ) : (

@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     default: "DEXTRA: Governed AI Workforce",
     template: "%s · DEXTRA",
   },
-  description: "Specialized AI workers. Human-defined authority. Accountable execution."
+  description: "Specialized AI workers. Human-defined authority. Accountable execution.",
+  icons: { icon: "/favicon.svg" }
 };
 
 /* Layout akar memegang <html>/<body>, stylesheet global, metadata, dan

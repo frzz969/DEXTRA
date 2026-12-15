@@ -451,6 +451,9 @@ pre.code-block, .card pre { max-width: 100%; }
 .kpi--danger .kpi__icon { background: var(--danger-100); color: var(--danger-700); }
 .kpi--success .kpi__icon { background: var(--success-100); color: var(--success-700); }
 .kpi__spark { position: absolute; right: 0; bottom: 0; width: 100%; height: 30px; opacity: .38; pointer-events: none; }
+/* Lead metric on a page: value steps up from --text-28 to 34px. Composes with
+   a tone class (kpi--warn kpi--primary); color is unchanged, so contrast holds. */
+.kpi--primary .kpi__value { font-size: 34px; }
 
 /* ---------- 7b. Stat strip ---------- */
 /* token gap over a border-coloured background draws the dividers, so the strip
@@ -1108,6 +1111,13 @@ body.is-bare .page { max-width: none; }
   .topbar { padding: 0 var(--s-4); }
   .tabsbar { padding: 0 var(--s-4); }
   .page-head h1 { font-size: 26px; }
+}
+/* spec breakpoint 768px: grid--2/grid--3 already went 1 column at 860px above,
+   so only the KPI row still needs its collapse here (it was 640px before).
+   1024px needs no rule: 1080px/1100px/1180px/1240px above already cover it. */
+@media (max-width: 768px) {
+  .grid--4 { grid-template-columns: minmax(0, 1fr); }
+  .grid--4 .kpi--primary .kpi__value { font-size: 30px; }
 }
 @media (max-width: 960px) {
   .statstrip { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }

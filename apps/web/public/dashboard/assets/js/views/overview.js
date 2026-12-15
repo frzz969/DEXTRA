@@ -80,7 +80,7 @@
           : '<span class="material-symbols-outlined">info</span> Server tidak mencatat paket kerja yang sedang berjalan. <a href="#/board">Lihat posisi tiap paket di papan kerja</a>'
       }) +
       ui.kpi({
-        label: 'Menunggu persetujuan', value: readable ? c.awaiting : 'Tidak tersedia', icon: 'pending_actions', tone: 'warn',
+        label: 'Menunggu persetujuan', value: readable ? c.awaiting : 'Tidak tersedia', icon: 'pending_actions', tone: 'warn kpi--primary',
         foot: readable
           ? '<span class="material-symbols-outlined">person</span>Butuh keputusan manusia'
           : '<span class="material-symbols-outlined">link_off</span>Gateway MCP belum terhubung, angka ini tidak terbaca.',

@@ -124,40 +124,37 @@ export default async function OfficeAgentPage({
             Tentukan dulu worker yang menangani rencana ini. Setelah itu Anda mengisi tugasnya.
           </p>
 
-          <div className="grid grid--4">
+          <div className="worker-list">
             {WORKERS.map((option: Worker) => (
-              <div className="card spec-card worker-card" key={option.slug}>
-                <div className="spec-card__top">
-                  <AgentAvatar slug={option.slug} name={option.name} size="lg" />
-                  <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-                    <h3 className="ops-card-title" style={{ margin: 0 }}>{option.name}</h3>
-                    <div className="role">{option.role}</div>
-                  </div>
-                </div>
-                <p className="spec-card__desc" style={{ margin: 0 }}>{option.summary}</p>
-                <ul className="worker-examples">
-                  {option.examples.slice(0, 2).map((example) => (
-                    <li key={example}>{example}</li>
-                  ))}
-                </ul>
-                <CapabilityChips capabilities={[...option.capabilities]} />
-                <div className="worker-card__actions">
-                  <Link
-                    href={`/office-agent?worker=${encodeURIComponent(option.slug)}`}
-                    className="btn btn--primary btn--block"
-                    style={{ minHeight: 44 }}
-                  >
-                    Pilih worker
-                  </Link>
-                  <Link
-                    href={`/assistant?worker=${encodeURIComponent(option.slug)}`}
-                    className="btn btn--ghost btn--block"
-                    style={{ minHeight: 44 }}
-                  >
-                    <span className="material-symbols-outlined" aria-hidden="true">forum</span>
-                    Spawn di AI Assistant
-                  </Link>
-                </div>
+              <div className="worker-row" key={option.slug}>
+                <Link
+                  href={`/office-agent?worker=${encodeURIComponent(option.slug)}`}
+                  className="worker-row__main"
+                  aria-label={`Pilih ${option.name}, ${option.role}`}
+                >
+                  <span className="worker-row__radio" aria-hidden="true" />
+                  <AgentAvatar slug={option.slug} name={option.name} size="md" />
+                  <span className="worker-row__text">
+                    <span className="worker-row__title">
+                      <strong>{option.name}</strong>
+                      <span className="role">{option.role}</span>
+                    </span>
+                    <span className="worker-row__line" title={option.summary}>{option.summary}</span>
+                    <span className="worker-row__line worker-row__line--muted" title={option.examples[0]}>{option.examples[0]}</span>
+                  </span>
+                </Link>
+                <span className="worker-row__caps">
+                  <CapabilityChips capabilities={[...option.capabilities]} />
+                </span>
+                <Link
+                  href={`/assistant?worker=${encodeURIComponent(option.slug)}`}
+                  className="worker-row__spawn"
+                  aria-label={`Spawn ${option.name} di AI Assistant`}
+                  title="Spawn di AI Assistant"
+                  style={{ minHeight: 44, minWidth: 44 }}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">forum</span>
+                </Link>
               </div>
             ))}
           </div>
@@ -183,13 +180,14 @@ export default async function OfficeAgentPage({
     <div className="ws-960">
       {head}
 
-      <section className="card" aria-labelledby="worker-panel-heading" style={{ marginBottom: "var(--s-4)" }}>
+      <section className="card worker-panel--selected" aria-labelledby="worker-panel-heading" style={{ marginBottom: "var(--s-4)" }}>
         <div className="card__head worker-panel__head">
           <AgentAvatar slug={worker.slug} name={worker.name} size="xl" />
           <div style={{ minWidth: 0 }}>
             <h2 id="worker-panel-heading" className="ops-card-title" style={{ margin: 0 }}>{worker.name}</h2>
             <div className="tiny muted">{worker.role} · {worker.type}</div>
           </div>
+          <span className="badge badge--info" aria-label="Worker terpilih">Terpilih</span>
           <span className="spacer" />
           <Link className="btn btn--secondary" href="/office-agent" style={{ minHeight: 44 }}>
             Ganti worker

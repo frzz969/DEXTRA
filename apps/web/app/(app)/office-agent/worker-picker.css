@@ -1,20 +1,70 @@
-/* Kartu worker: kartu bukan lagi satu tautan besar, karena tiap kartu punya dua
-   aksi berbeda (pilih worker / spawn di AI Assistant). Menautkan seluruh kartu
-   akan membuat dua tombol bersarang di dalam <a>, yang tidak sah dan tidak bisa
-   dicapai keyboard dengan benar. */
-.worker-card.spec-card .tag-row { margin-top: 0; }
-
-/* Dua aksi didorong ke dasar kartu supaya keempat kartu tetap sejajar walau
-   panjang ringkasannya berbeda. */
-.worker-card__actions {
-  margin-top: auto;
-  display: grid;
-  gap: 6px;
+/* Selector worker ringkas: satu baris per worker. Baris utama adalah tautan
+   pilih worker; spawn di AI Assistant adalah tautan terpisah di ujung kanan,
+   supaya tidak ada tautan bersarang. */
+.worker-list { display: grid; gap: var(--s-2); }
+.worker-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
 }
-.worker-card__actions .btn { width: 100%; }
-
-/* Keempat kartu memakai bahasa hover yang sama dengan kartu lain. */
-.worker-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.worker-row:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.worker-row__main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--s-3);
+  color: inherit;
+  text-decoration: none;
+}
+.worker-row__radio {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+}
+.worker-row__text { display: grid; min-width: 0; gap: 1px; }
+.worker-row__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.worker-row__title .role { color: var(--muted); font-size: 11.5px; }
+.worker-row__line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.worker-row__line--muted { color: var(--muted); }
+.worker-row__caps { display: none; align-items: center; }
+.worker-row__caps .tag-row { margin-top: 0; }
+.worker-row__spawn {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-left: 1px solid var(--border);
+  color: var(--muted);
+}
+.worker-row__spawn:hover { color: var(--text); background: var(--surface-2); }
+@media (min-width: 641px) {
+  .worker-row__caps { display: flex; }
+}
+.worker-panel--selected { border-color: var(--brand-300); }
 
 /* Daftar contoh pekerjaan. Sengaja lebih kecil dari `.spec-card__desc` supaya
    yang pertama dibaca tetap ringkasan perannya. */

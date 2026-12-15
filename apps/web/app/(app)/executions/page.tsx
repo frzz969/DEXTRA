@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getExecutions } from "@/lib/api";
 import { Badge, FilterForm, UnavailableBanner, fmtDateTime, fmtDuration } from "@/components/p1";
+import { TableDensity } from "@/components/TableDensity";
 
 export const metadata = { title: "Monitor Eksekusi" };
 
@@ -111,6 +112,7 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
           {items.length === 0 ? (
             <div className="banner"><span className="material-symbols-outlined" aria-hidden="true">play_circle</span><span>{sp.status || sp.adapter ? "Tidak ada eksekusi yang cocok dengan filter." : "Belum ada eksekusi."}</span></div>
           ) : (
+            <TableDensity>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Status</th><th>Adapter</th><th>Mulai</th><th className="num">Durasi</th><th>Hasil</th><th>ID</th><th className="col-actions"><span className="sr-only">Aksi</span></th></tr></thead>
@@ -129,6 +131,7 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
                 </tbody>
               </table>
             </div>
+            </TableDensity>
           )}
         </>
       )}

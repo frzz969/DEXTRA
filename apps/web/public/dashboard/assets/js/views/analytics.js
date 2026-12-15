@@ -66,7 +66,7 @@
         'DEXTRA belum punya sinyal yang membuktikan sebuah tugas mencapai tujuannya.' +
       '</div></div>' +
       '<div class="grid grid--4 u-mb-4">' +
-        ui.kpi({ label: 'Total eksekusi', value: num(s.total), icon: 'bolt', foot: '<span class="tiny muted">seluruh rekaman tersimpan</span>' }) +
+        ui.kpi({ label: 'Total eksekusi', value: num(s.total), icon: 'bolt', tone: 'primary', foot: '<span class="tiny muted">seluruh rekaman tersimpan</span>' }) +
         ui.kpi({
           label: 'Diterima adapter',
           value: s.dispatch_rate === null ? 'tidak tersedia' : pct(s.dispatch_rate),

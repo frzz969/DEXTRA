@@ -1324,7 +1324,7 @@
       }
       return null;
     }
-    if (wantDemo) return toDemo(null);
+    if (wantDemo) return Promise.resolve(toDemo(null));
     /* Probe sesi diberi batas waktu: origin tanpa API (mis. hosting statis)
      * tidak boleh menggantung boot tanpa batas. Gagal/timeout -> sesi null
      * -> jalur demo di bawah, bukan layar kosong. */

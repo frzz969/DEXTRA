@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 /** Satu-satunya copy pesan lintas-halaman. Pendek, konkret, tanpa angka contoh. */
 export const COPY = {
@@ -29,6 +30,44 @@ export function Unavailable({ title, error }: { title: string; error: string }) 
     <div className="banner banner--warning" role="alert">
       <span className="material-symbols-outlined" aria-hidden="true">cloud_off</span>
       <span><strong>{title} belum terhubung.</strong> {error} {COPY.unavailable}</span>
+    </div>
+  );
+}
+
+export function SuccessState({ icon = "check_circle", title, body, action, children }: {
+  icon?: string;
+  title: string;
+  body?: string;
+  action?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="banner banner--success" role="status">
+      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      <span>
+        <strong>{title}</strong>{body ? ` ${body}` : ""}
+        {children}
+        {action ? <> · <Link href={action.href}>{action.label}</Link></> : null}
+      </span>
+    </div>
+  );
+}
+
+export function DisabledState({ icon = "block", title, body, action, children }: {
+  icon?: string;
+  title: string;
+  body?: string;
+  action?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="banner" role="status">
+      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      <span>
+        <strong>{title}</strong>{body ? ` ${body}` : ""}
+        {children}
+        {action ? <> · <Link href={action.href}>{action.label}</Link></> : null}
+      </span>
     </div>
   );
 }

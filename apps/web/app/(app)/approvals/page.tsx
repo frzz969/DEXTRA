@@ -1,4 +1,4 @@
-import { apiGet, getOfficePlans, type OfficePlan } from "@/lib/api";
+import { apiGet, getOfficePlans, type OfficePlan, type PlanFinding } from "@/lib/api";
 import { EmptyState, Unavailable } from "@/components/states";
 import Link from "next/link";
 import ChallengePanel from "./ChallengePanel";
@@ -35,6 +35,18 @@ function fmtAt(at: string | null): string {
 function fmtParams(params?: Record<string, unknown>): string {
   if (!params || Object.keys(params).length === 0) return "tidak tersedia";
   return JSON.stringify(params);
+}
+
+function findingText(f: PlanFinding): string {
+  return f.message ?? f.code ?? f.policy_slug ?? "tidak tersedia";
+}
+
+function findingTone(f: PlanFinding): string {
+  const v = (f.decision ?? f.severity ?? "").toLowerCase();
+  if (v === "deny" || v === "blocking") return "badge--danger";
+  if (v === "review" || v === "warning") return "badge--warning";
+  if (v === "allow") return "badge--success";
+  return "badge--outline";
 }
 
 /** Plan yang masih butuh keputusan: belum rejected. */
@@ -74,11 +86,32 @@ export default async function ApprovalsPage({
       ) : pendingPlans.length === 0 ? (
         <EmptyState icon="fact_check" title="Tidak ada plan menunggu keputusan." body="Plan baru dari Office Agent akan muncul di sini." />
       ) : (
-        pendingPlans.map((plan) => (
+        <div className="appr-layout">
+          <nav className="appr-list card" aria-label="Daftar plan menunggu keputusan">
+            <h3 className="appr-list__title">Daftar plan</h3>
+            <ul className="appr-list__items">
+              {pendingPlans.map((plan) => (
+                <li key={plan.id}>
+                  <a className="appr-list__link" href={`#plan-${plan.plan_id}`}>
+                    <span className="mono truncate" title={plan.plan_id}>{plan.plan_id}</span>
+                    <span className="badge badge--warning">{plan.status}</span>
+                    <span className="field__hint">{plan.actions.length} aksi · {(plan.findings ?? []).length} temuan</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="field__hint appr-list__hint">Pilih plan untuk membuka detailnya.</p>
+          </nav>
+          <div className="appr-detail">
+        {pendingPlans.map((plan) => {
+          const findings = plan.findings ?? [];
+          const validationKeys = Object.keys(plan.validation ?? {});
+          return (
           <section
             key={plan.id}
             id={`plan-${plan.plan_id}`}
-            className="card"
+            tabIndex={-1}
+            className="card appr-detailcard"
             style={{ marginBottom: "var(--s-4)", borderColor: focusPlan === plan.plan_id ? "var(--brand-500)" : undefined }}
             aria-label={`Plan ${plan.plan_id}`}
           >
@@ -87,8 +120,27 @@ export default async function ApprovalsPage({
               <span className="badge badge--warning">{plan.status}</span>
             </div>
             <p className="field__hint" style={{ margin: "var(--s-2) 0" }}>
-              Hash: <span className="mono">{plan.plan_hash ?? "tidak tersedia"}</span> · {plan.actions.length} aksi
+              Hash: <span className="mono">{plan.plan_hash ?? "tidak tersedia"}</span> · {plan.actions.length} aksi · Dibuat {fmtAt(plan.created_at ?? null)}
             </p>
+            <div className="appr-valid">
+              <h4 className="appr-valid__title">Hasil validasi policy</h4>
+              {findings.length === 0 ? (
+                <p className="field__hint" style={{ margin: "0 0 var(--s-2)" }}>Tidak ada temuan validasi dilaporkan.</p>
+              ) : (
+                <ul className="appr-valid__list">
+                  {findings.map((finding, i) => (
+                    <li key={i} className="appr-valid__item">
+                      <span className={`badge ${findingTone(finding)}`}>{finding.decision ?? finding.severity ?? "temuan"}</span>
+                      <span>{findingText(finding)}</span>
+                      {finding.policy_slug ? <span className="mono field__hint">{finding.policy_slug}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="field__hint" style={{ margin: 0 }}>
+                Validasi: {validationKeys.length === 0 ? "tidak dilaporkan" : `${validationKeys.length} kunci dilaporkan`} · Batas mandat: tidak dilaporkan pada data plan.
+              </p>
+            </div>
             <div className="table-wrap">
               <table className="table table--compact">
                 <thead>
@@ -107,7 +159,10 @@ export default async function ApprovalsPage({
               </table>
             </div>
           </section>
-        ))
+          );
+        })}
+          </div>
+        </div>
       )}
 
       <h2 className="ops-section" style={{ margin: "var(--s-6) 0 var(--s-3)" }}>Riwayat keputusan</h2>

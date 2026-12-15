@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const title = "DEXTRA: worker AI spesialis dengan persetujuan manusia";
   const description =
-    "DEXTRA membantu tim operasional menyelesaikan pekerjaan kantor lewat empat worker AI spesialis, dengan persetujuan manusia dan mandat tertulis sebelum tindakan keluar berjalan.";
+    "DEXTRA membantu tim operasional menyelesaikan pekerjaan kantor lewat empat worker AI spesialis, dengan keputusan manusia yang tercatat di setiap tindakan keluar.";
   const ogAlt =
     locale === "en"
       ? "DEXTRA Approval Inbox: plans awaiting your decision"
@@ -80,19 +80,19 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
     {
       key: "validate",
       title: t("Validate"),
-      body: t("Adversarial Reviewer menandai risiko. Policy memeriksa izin, kebijakan, dan batas mandat sebelum persetujuan diminta."),
+      body: t("Adversarial Reviewer menandai risiko. Policy memeriksa izin, kebijakan, dan batas kewenangan sebelum persetujuan diminta."),
       exampleIn: t("Executive Assistant menyerahkan draf rencana kepada Adversarial Reviewer dan policy."),
-      exampleOut: t("Adversarial Reviewer menandai risiko, lalu policy memeriksa izin dan batas mandat.")
+      exampleOut: t("Adversarial Reviewer menandai risiko, lalu policy memeriksa izin dan batas kewenangan.")
     },
     {
       key: "authorize",
       title: t("Authorize"),
       body: t("Untuk tindakan berisiko atau yang tidak dapat dibalik, Anda memeriksa rencana tersimpan lalu menyetujui atau menolaknya."),
       exampleIn: t("Rencana tersimpan menunggu keputusan Anda di Approval Inbox."),
-      exampleOut: t("Anda menyetujui atau menolak rencana itu. Bila disetujui, keputusan Anda diterbitkan sebagai mandat tertulis."),
+      exampleOut: t("Anda menyetujui atau menolak rencana itu. Hasilnya tercatat sebagai keputusan Anda di Approval Inbox."),
       approved: {
-        label: t("Disetujui: mandat terbit"),
-        body: t("Mandat terbit dari persetujuan Anda untuk rencana ini, dengan batas tindakan dan masa berlaku tertulis.")
+        label: t("Disetujui: keputusannya tercatat"),
+        body: t("Persetujuan Anda terikat pada rencana ini, dengan tindakan, penerima, dan jadwal persis seperti tersimpan. Perubahan isi sesudahnya terlihat.")
       },
       rejected: {
         label: t("Ditolak: tidak ada eksekusi"),
@@ -103,11 +103,19 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
       key: "execute",
       title: t("Execute & Audit"),
       body: t("Hasil tindakan terlihat untuk Anda periksa dan bisa ditelusuri kembali."),
-      exampleIn: t("Mandat aktif dari rencana yang Anda setujui."),
+      exampleIn: t("Rencana yang Anda setujui di tahap sebelumnya."),
       exampleOut: t("Hasil tindakan terlihat untuk Anda periksa, beserta catatan untuk ditelusuri kembali.")
     }
   ];
 }
+
+/* Badan prinsip tampil di landing saja; teks sumber di lib/workers.ts tidak diubah. */
+const PRINCIPLE_BODY_OVERRIDES: Record<number, string> = {
+  0: "Memahami informasi, dokumen, dan permintaan untuk disusun menjadi langkah kerja.",
+  1: "Membuat draf, rencana, dan rekomendasi yang siap Anda periksa.",
+  2: "Usulan tindakan keluar tetap berupa draf sampai Anda memeriksanya; hasilnya lalu tercatat untuk ditinjau.",
+  3: "Setiap pemeriksaan policy dan keputusan meninggalkan catatan yang bisa ditelusuri kembali."
+};
 
 /* Batas peran dari instruction lib/workers.ts; tidak ada field boundaries di data worker. */
 const BOUNDARIES: Record<string, string> = {
@@ -160,7 +168,7 @@ const USE_CASES = [
     live: true,
     flow: "Workforce Dispatcher memecah permintaan menjadi langkah, Executive Assistant menyusun agenda dan draf undangan.",
     problem: "Permintaan operasional perlu dipecah menjadi langkah dan disusun menjadi agenda serta draf undangan.",
-    humanControl: "Anda menyetujui rencana sebelum mandat terbit.",
+    humanControl: "Agenda dan draf undangan berhenti sebagai draf sampai Anda menyetujuinya di Approval Inbox.",
     deliverable: "Rencana langkah beserta agenda dan draf undangan yang menunggu persetujuan.",
     worker: "Workforce Dispatcher"
   },
@@ -177,8 +185,8 @@ const USE_CASES = [
     title: "Controlled Actions",
     live: false,
     flow: "Hasil tindakan keluar tampil untuk Anda periksa, dengan catatan percobaannya.",
-    problem: "Tindakan keluar tidak boleh berjalan tanpa batas wewenang tertulis dan keputusan manusia.",
-    humanControl: "Batasnya tertulis per mandat: tindakan, sumber daya, dan masa berlaku.",
+    problem: "Tindakan keluar tetap berupa simulasi: hasilnya tampil untuk Anda periksa, dengan batas dan keputusan yang tercatat di Governance.",
+    humanControl: "Hasilnya tampil dengan catatan percobaan dan batas yang berlaku untuk tindakan itu.",
     deliverable: "Hasil tindakan yang bisa Anda periksa kembali.",
     worker: "Execution gateway"
   }
@@ -189,7 +197,7 @@ const ARCH_BOXES = [
   { title: "Office Agent", body: "Tempat permintaan masuk dan rencana disusun" },
   { title: "AI Workers", body: "Spesialis membagi dan menangani langkah pekerjaan" },
   { title: "Policy", body: "Memeriksa izin dan kelayakan tindakan sebelum berjalan" },
-  { title: "Mandat", body: "Batas tindakan dan masa berlaku dari persetujuan manusia" },
+  { title: "Mandat", body: "Batas tindakan dan masa berlaku tertulis untuk tiap tindakan" },
   { title: "Execution", body: "Hasil eksekusi tercatat di outbox yang dapat diaudit.", sim: true },
   { title: "MCP Server", body: "Integrasi MCP untuk klien eksternal, berjalan lewat jalur yang sama dengan web dan dashboard.", soon: false },
   { title: "Audit", body: "Mencatat rencana, keputusan, dan percobaan eksekusi" }
@@ -401,11 +409,11 @@ export default async function LandingPage() {
     },
     {
       q: t("Apa itu mandat di DEXTRA?"),
-      a: t("Mandat adalah batas wewenang tertulis yang terbit dari persetujuan manusia: tindakan apa yang boleh dilakukan, pada sumber daya apa, dan sampai kapan berlaku.")
+      a: t("Mandat adalah catatan batas wewenang untuk satu rencana: tindakan, sumber daya, dan masa berlaku. Alur lengkapnya ada di Governance.")
     },
     {
       q: t("Bagaimana human approval bekerja di DEXTRA?"),
-      a: t("Rencana tersimpan masuk Approval Inbox; Anda menyetujui atau menolak rencana persis seperti tersimpan, lalu keputusan itu menjadi dasar mandat. Urutannya terlihat di Cara Kerja.")
+      a: t("Rencana tersimpan masuk Approval Inbox; Anda menyetujui atau menolak rencana persis seperti tersimpan. Urutannya terlihat di Cara Kerja.")
     },
     {
       q: t("Model AI apa yang dipakai DEXTRA?"),
@@ -462,7 +470,7 @@ export default async function LandingPage() {
             </h1>
             <p className="lp-hero__lead">
               {t(
-                "DEXTRA membantu tim operasional perusahaan menyelesaikan pekerjaan kantor lewat empat worker AI spesialis, dengan persetujuan manusia sebelum tindakan keluar berjalan."
+                "DEXTRA membantu tim operasional perusahaan menyelesaikan pekerjaan kantor lewat empat worker AI spesialis, dengan keputusan manusia yang tercatat untuk setiap tindakan keluar."
               )}
             </p>
 
@@ -549,7 +557,7 @@ export default async function LandingPage() {
                 <span className="lp-principle__num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h3>{t(p.title)}</h3>
-                  <p>{i === 2 ? t("Tindakan keluar berhenti sebagai usulan sampai batas tertulis dan keputusan manusia ada.") : t(p.body)}</p>
+                  <p>{t(PRINCIPLE_BODY_OVERRIDES[i] ?? p.body)}</p>
                 </div>
               </li>
             ))}
@@ -595,7 +603,7 @@ export default async function LandingPage() {
                 <div className="lp-worker-row__main">
                   <h3>{w.name}</h3>
                   <p className="lp-worker-row__role">{t(w.role)} · {t(TYPE_LABELS[w.type] ?? w.type)}</p>
-                  <p>{t(w.purpose)}</p>
+                  <p>{t(w.slug === "administrative-officer" ? "Merapikan dokumen dan korespondensi untuk diperiksa manusia." : w.purpose)}</p>
                   <ul className="lp-worker-row__examples">
                     {w.examples.map((ex) => <li key={ex}>{t(ex)}</li>)}
                   </ul>
