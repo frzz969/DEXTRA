@@ -16,7 +16,7 @@ from .credentials import (
 from .execution import ActionRecord, Execution, ExecutionStep
 from .governance import Approval, Mandate, Policy, PolicyEvaluation, PolicyVersion
 from .identity import Permission, Role, RolePermission, Session, User, UserRole
-from .office import OFFICE_PLAN_STATUSES, OfficePlanRequest
+from .office import OFFICE_INTAKE_STATES, OFFICE_PLAN_STATUSES, OfficeIntake, OfficePlanRequest
 from .registry import (
     RESERVED_SKILL_CAPABILITIES,
     SKILL_STATUSES,
@@ -68,7 +68,9 @@ __all__ = [
     "SERVICE_ACCOUNT_KINDS",
     "SERVICE_ACCOUNT_STATUSES",
     "SEVERITIES",
+    "OfficeIntake",
     "OfficePlanRequest",
+    "OFFICE_INTAKE_STATES",
     "OFFICE_PLAN_STATUSES",
     "SecurityEvent",
     "Skill",

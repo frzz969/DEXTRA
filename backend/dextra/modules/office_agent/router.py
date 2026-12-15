@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -36,7 +37,7 @@ from ...database.session import get_db
 from ...governance import approval as approval_service
 from ...governance.approval import PolicyDenied
 from ...governance.mandate import MandateError
-from ...models.office import OfficePlanRequest
+from ...models.office import OfficeIntake, OfficePlanRequest
 from ...repositories import audit as audit_repo
 
 router = APIRouter(tags=["office-agent"])
@@ -86,27 +87,38 @@ def _hash_actions(actions: list[dict]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-@router.post("/office-agent/plans", status_code=201)
-def submit_plan(
-    payload: OfficePlanPayload,
-    db: DbSession = Depends(get_db),
-    caller: CallerContext = Depends(require_capability("create_request")),
-) -> dict:
-    tenant_id = require_tenant(caller)
+def _store_plan(
+    db: DbSession,
+    caller: CallerContext,
+    tenant_id: str,
+    *,
+    request_id: str,
+    plan_id: str,
+    source: dict,
+    document: dict,
+    actions: list[dict],
+    findings: list[dict],
+    validation: dict,
+    expected_plan_hash: str = "",
+) -> OfficePlanRequest:
+    """Satu jalur submit rencana: hash dihitung server, params tersimpan server.
+
+    Dipakai POST /office-agent/plans dan intake yang selesai klarifikasi.
+    Tidak commit; pemanggil yang commit agar intake + rencana atomik.
+    """
     existing = db.scalar(
         select(OfficePlanRequest).where(
             OfficePlanRequest.tenant_id == tenant_id,
-            OfficePlanRequest.request_id == payload.request_id,
+            OfficePlanRequest.request_id == request_id,
         )
     )
     if existing is not None:
         # Idempotensi: kiriman ulang mengembalikan rencana yang sama, bukan
         # menduplikasi tindakan yang nanti akan disetujui dua kali.
-        return _serialize(existing)
+        return existing
 
-    actions = [action.model_dump() for action in payload.actions]
     computed = _hash_actions(actions)
-    if payload.plan_hash and payload.plan_hash != computed:
+    if expected_plan_hash and expected_plan_hash != computed:
         raise HTTPException(status_code=422, detail={"code": "PLAN_HASH_MISMATCH", "message": "plan_hash mismatch"})
     seen = set()
     for action in actions:
@@ -119,14 +131,14 @@ def submit_plan(
     row = OfficePlanRequest(
         id=new_id("ofp"),
         tenant_id=tenant_id,
-        request_id=payload.request_id,
-        plan_id=payload.plan_id,
+        request_id=request_id,
+        plan_id=plan_id,
         plan_hash=computed,
-        source_json=json.dumps(payload.source, sort_keys=True),
-        document_json=json.dumps(payload.document, sort_keys=True),
+        source_json=json.dumps(source, sort_keys=True),
+        document_json=json.dumps(document, sort_keys=True),
         actions_json=json.dumps(actions, sort_keys=True),
-        findings_json=json.dumps(payload.findings, sort_keys=True),
-        validation_json=json.dumps(payload.validation, sort_keys=True),
+        findings_json=json.dumps(findings, sort_keys=True),
+        validation_json=json.dumps(validation, sort_keys=True),
         status="received",
         created_by_user_id=caller.principal_id if caller.auth_kind == "session" else None,
         created_by_service_account_id=caller.principal_id
@@ -146,8 +158,31 @@ def submit_plan(
         detail={
             "request_id": row.request_id,
             "actions": len(actions),
-            "findings": len(payload.findings),
+            "findings": len(findings),
         },
+    )
+    return row
+
+
+@router.post("/office-agent/plans", status_code=201)
+def submit_plan(
+    payload: OfficePlanPayload,
+    db: DbSession = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("create_request")),
+) -> dict:
+    tenant_id = require_tenant(caller)
+    row = _store_plan(
+        db,
+        caller,
+        tenant_id,
+        request_id=payload.request_id,
+        plan_id=payload.plan_id,
+        source=payload.source,
+        document=payload.document,
+        actions=[action.model_dump() for action in payload.actions],
+        findings=payload.findings,
+        validation=payload.validation,
+        expected_plan_hash=payload.plan_hash,
     )
     db.commit()
     return _serialize(row)
@@ -248,3 +283,245 @@ def approve_action(
         "decision": approval.decision,
         "next": "POST /api/v1/executions dengan mandate_id untuk mengeksekusi.",
     }
+
+
+# ---- Intake WorkBuddy (deterministik, tanpa LLM) ----
+# Teks intake tidak dipercaya: hanya data untuk klasifikasi/ekstraksi.
+# Tidak ada instruksi dari teks yang dijalankan; rencana hasil intake masuk
+# lewat _store_plan yang sama dengan POST /office-agent/plans (plan_hash
+# dihitung server, findings selalu [] dari server, bukan dari klien).
+
+
+class IntakePayload(BaseModel):
+    request_id: str = Field(min_length=4, max_length=96)
+    text: str = Field(min_length=1, max_length=4000)
+    context: dict = Field(default_factory=dict)
+
+
+class ClarifyPayload(BaseModel):
+    answers: dict = Field(default_factory=dict)
+
+
+_REQUIRED = {
+    "send_email": ["recipient", "subject", "body"],
+    "create_task": ["title"],
+    "create_calendar_event": ["title", "when"],
+}
+
+_ALLOWED_TIMEZONES = {"Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"}
+_TIMEZONE_LABELS = {"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar", "WIT": "Asia/Jayapura"}
+
+
+def _canonicalize_timezone(fields: dict) -> dict:
+    """Normalisasi timezone bila payload sudah membawanya; tolak selain allowlist."""
+    raw = None
+    for key in ("timezone", "time_zone", "tz"):
+        if fields.get(key) not in (None, ""):
+            raw = fields[key]
+            break
+    for key in ("time_zone", "tz"):
+        fields.pop(key, None)
+    if raw is None:
+        fields.pop("timezone", None)
+        return fields
+    value = str(raw).strip()
+    value = _TIMEZONE_LABELS.get(value.upper(), value)
+    value = next((tz for tz in _ALLOWED_TIMEZONES if tz.lower() == value.lower()), value)
+    if value not in _ALLOWED_TIMEZONES:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_TIMEZONE", "message": f"timezone tidak diizinkan: {raw}"},
+        )
+    fields["timezone"] = value
+    return fields
+
+
+def _classify(text: str) -> str:
+    low = text.lower()
+    if any(k in low for k in ("email", "mail", "kirim", "surat")):
+        return "send_email"
+    if any(k in low for k in ("task", "tugas", "todo")):
+        return "create_task"
+    if any(k in low for k in ("meeting", "jadwal", "calendar", "acara", "rapat")):
+        return "create_calendar_event"
+    return "send_email"
+
+
+def _extract(text: str, fields: dict) -> dict:
+    f = dict(fields)
+    low = text.lower()
+    patterns = {
+        "recipient": r"(?:to|kepada|recipient)\s*[:=]\s*([^\n,;]+)",
+        "subject": r"(?:subject|subjek)\s*[:=]\s*([^\n]+)",
+        "title": r"(?:title|judul)\s*[:=]\s*([^\n]+)",
+        "when": r"(?:when|kapan|pada|at)\s*[:=]\s*([^\n]+)",
+        "body": r"(?:body|isi)\s*[:=]\s*([^\n]+)",
+        "timezone": r"(?:timezone|zona waktu|tz)\s*[:=]\s*([^\n,;]+)",
+    }
+    for name, pattern in patterns.items():
+        m = re.search(pattern, low)
+        if m and name not in f:
+            f[name] = m.group(1).strip()
+    return f
+
+
+def _questions(intent: str, fields: dict) -> list[dict]:
+    out = []
+    for req in _REQUIRED[intent]:
+        if req not in fields or not fields.get(req):
+            out.append({"field": req, "question": f"Isi {req} untuk {intent}."})
+    return out
+
+
+def _serialize_intake(intake: OfficeIntake) -> dict:
+    return {
+        "id": intake.id,
+        "request_id": intake.request_id,
+        "intent": intake.intent,
+        "state": intake.state,
+        "fields": json.loads(intake.fields_json or "{}"),
+        "questions": json.loads(intake.clarification_json or "[]"),
+        "plan_id": intake.plan_id,
+        "provider": intake.provider,
+    }
+
+
+def _build_plan(intake: OfficeIntake, fields: dict, db, tenant_id, caller) -> str:
+    if intake.plan_id:
+        return intake.plan_id
+    intent = intake.intent
+    if intent == "send_email":
+        params = {"to": fields.get("recipient", ""), "subject": fields.get("subject", ""), "body": fields.get("body", "")}
+    elif intent == "create_task":
+        params = {"title": fields.get("title", ""), "description": fields.get("body", "")}
+    else:
+        params = {"title": fields.get("title", ""), "when": fields.get("when", "")}
+        if fields.get("timezone"):
+            params["timezone"] = fields["timezone"]
+    actions = [{
+        "action_id": "act-1",
+        "action_type": intent,
+        "params": params,
+        "source_ref": {"intake_id": intake.id},
+    }]
+    row = _store_plan(
+        db,
+        caller,
+        tenant_id,
+        request_id=intake.request_id,
+        plan_id=f"plan_{intake.request_id}",
+        source={"intake_id": intake.id},
+        document={"text": intake.raw_text},
+        actions=actions,
+        findings=[],
+        validation={"provider": "deterministic-fallback"},
+    )
+    return row.plan_id
+
+
+@router.post("/office-agent/intake", status_code=201)
+def create_intake(
+    payload: IntakePayload,
+    db: DbSession = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("create_request")),
+) -> dict:
+    tenant_id = require_tenant(caller)
+    existing = db.scalar(
+        select(OfficeIntake).where(
+            OfficeIntake.tenant_id == tenant_id,
+            OfficeIntake.request_id == payload.request_id,
+        )
+    )
+    if existing is not None:
+        return _serialize_intake(existing)
+
+    intent = _classify(payload.text)
+    fields = _extract(payload.text, {})
+    # Timezone hanya diteruskan bila payload intake sudah membawanya
+    # (context atau teks); divalidasi terhadap allowlist.
+    for key in ("timezone", "time_zone", "tz"):
+        if payload.context.get(key) not in (None, ""):
+            fields[key] = payload.context[key]
+    _canonicalize_timezone(fields)
+    questions = _questions(intent, fields)
+
+    intake = OfficeIntake(
+        id=new_id("int"),
+        tenant_id=tenant_id,
+        request_id=payload.request_id,
+        raw_text=payload.text,
+        intent=intent,
+        state="needs_clarification" if questions else "planned",
+        fields_json=json.dumps(fields, sort_keys=True),
+        clarification_json=json.dumps(questions, sort_keys=True),
+        provider="deterministic-fallback",
+    )
+    db.add(intake)
+    db.flush()
+    audit_repo.append_event(
+        db,
+        event_type="office_intake_received",
+        actor="service" if caller.auth_kind == "service_token" else "user",
+        scope=caller.scope,
+        action="intake",
+        resource=intake.id,
+        decision="allow",
+        tenant_id=tenant_id,
+        detail={"intent": intent, "state": intake.state, "questions": len(questions)},
+    )
+    if not questions:
+        intake.plan_id = _build_plan(intake, fields, db, tenant_id, caller)
+        intake.state = "planned"
+    db.commit()
+    return _serialize_intake(intake)
+
+
+@router.post("/office-agent/intake/{intake_id}/clarify", status_code=200)
+def clarify_intake(
+    intake_id: str,
+    payload: ClarifyPayload,
+    db: DbSession = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("create_request")),
+) -> dict:
+    tenant_id = require_tenant(caller)
+    intake = db.scalar(
+        select(OfficeIntake).where(
+            OfficeIntake.tenant_id == tenant_id, OfficeIntake.id == intake_id
+        )
+    )
+    if intake is None:
+        raise HTTPException(status_code=404, detail="Intake tidak ditemukan.")
+    if intake.plan_id:
+        # Rencana sudah tersimpan server-side; klarifikasi ulang tidak
+        # membuat rencana kedua dan tidak mengubah params tersimpan.
+        return _serialize_intake(intake)
+    fields = json.loads(intake.fields_json or "{}")
+    fields.update(payload.answers or {})
+    _canonicalize_timezone(fields)
+    questions = _questions(intake.intent, fields)
+    intake.fields_json = json.dumps(fields, sort_keys=True)
+    intake.clarification_json = json.dumps(questions, sort_keys=True)
+    if not questions:
+        intake.plan_id = _build_plan(intake, fields, db, tenant_id, caller)
+        intake.state = "planned"
+    else:
+        intake.state = "needs_clarification"
+    db.commit()
+    return _serialize_intake(intake)
+
+
+@router.get("/office-agent/intake/{intake_id}")
+def get_intake(
+    intake_id: str,
+    db: DbSession = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("view_own")),
+) -> dict:
+    tenant_id = require_tenant(caller)
+    intake = db.scalar(
+        select(OfficeIntake).where(
+            OfficeIntake.tenant_id == tenant_id, OfficeIntake.id == intake_id
+        )
+    )
+    if intake is None:
+        raise HTTPException(status_code=404, detail="Intake tidak ditemukan.")
+    return _serialize_intake(intake)
