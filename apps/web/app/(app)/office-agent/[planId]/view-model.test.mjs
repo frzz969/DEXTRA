@@ -132,8 +132,8 @@ test("jejak audit diurutkan terlama dulu dan memakai hash pendek", () => {
 });
 
 test("hash kosong tidak ditampilkan sebagai hash palsu", () => {
-  assert.equal(shortHash(""), "—");
-  assert.equal(shortHash(null), "—");
+  assert.equal(shortHash(""), "tidak tersedia");
+  assert.equal(shortHash(null), "tidak tersedia");
   assert.equal(shortHash("abcdef"), "abcdef");
 });
 
