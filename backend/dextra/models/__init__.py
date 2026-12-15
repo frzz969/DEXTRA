@@ -1,4 +1,5 @@
 """Impor seluruh model supaya `Base.metadata` lengkap untuk Alembic dan create_all."""
+from .alerts import ALERT_DELIVERY_STATUSES, AlertDelivery
 from .audit import AuditEvent
 from .conversation import (
     CONVERSATION_STATUSES,
@@ -39,7 +40,9 @@ from .tenant import MEMBERSHIP_STATUSES, TENANT_STATUSES, Membership, Tenant
 from .workforce import Agent, AgentAssignment, AgentCapability, AgentVersion
 
 __all__ = [
+    "ALERT_DELIVERY_STATUSES",
     "ActionRecord",
+    "AlertDelivery",
     "Agent",
     "AgentAssignment",
     "AgentCapability",

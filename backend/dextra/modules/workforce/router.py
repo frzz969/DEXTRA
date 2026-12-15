@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...core.authz import require_tenant, scope_to_tenant
-from ...core.security import CallerContext, require_capability
+from ...core.security import CallerContext, get_caller, require_capability
 from ...database.base import new_id, utcnow
 from ...database.session import get_db
 from ...models.tasks import Task
@@ -137,6 +137,9 @@ def _serialize(agent: Agent) -> dict:
         "versions": len(agent.versions),
         "tenant_id": agent.tenant_id,
         "service_account_id": getattr(agent, "service_account_id", None),
+        #: Raw last beat only: NULL until the first heartbeat. Age is
+        #: computed by consumers (dashboard), never fabricated here.
+        "last_heartbeat_at": agent.last_heartbeat_at.isoformat() if getattr(agent, "last_heartbeat_at", None) else None,
         "created_at": agent.created_at.isoformat() if agent.created_at else None,
         "updated_at": agent.updated_at.isoformat() if agent.updated_at else None,
     }
@@ -478,6 +481,49 @@ def _serialize_delegation(row: Delegation, now: datetime | None = None) -> dict:
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
+
+
+@router.post("/agents/{agent_id}/heartbeat")
+def record_agent_heartbeat(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    #: Heartbeat uses a bespoke check below (linked service account OR
+    #: manage_integrations), so the capability dependency cannot gate it;
+    #: plain authentication via get_caller still applies (default deny).
+    caller: CallerContext = Depends(get_caller),
+) -> dict:
+    """Record an agent heartbeat: sets ``last_heartbeat_at = now``.
+
+    Authorized callers: the agent's own linked service-account token
+    (``auth_kind == "service_token"`` and ``principal_id`` ==
+    ``agent.service_account_id``), or any caller holding
+    ``manage_integrations`` (admin session). Anyone else gets 403.
+    Tenant-scoped via ``_resolve_by_id`` (other-tenant agents are 404).
+    Deliberately NOT audited per beat: heartbeats are frequent health
+    signals, and an audit row per beat would flood the hash chain; the
+    timestamp itself is the observable record.
+    """
+    require_tenant(caller)
+    if caller.pending_mfa:
+        raise HTTPException(status_code=403, detail="Verifikasi MFA diperlukan sebelum melanjutkan.")
+    agent = _resolve_by_id(db, agent_id, caller)
+    is_linked_token = (
+        caller.auth_kind == "service_token"
+        and agent.service_account_id is not None
+        and caller.principal_id == agent.service_account_id
+    )
+    if not is_linked_token and not caller.can("manage_integrations"):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "HEARTBEAT_FORBIDDEN",
+                "message": "Heartbeat hanya boleh dikirim token service account agen ini atau pemegang manage_integrations.",
+            },
+        )
+    agent.last_heartbeat_at = utcnow()
+    db.commit()
+    db.refresh(agent)
+    return _serialize(agent)
 
 
 def _actor(caller: CallerContext) -> str:

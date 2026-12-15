@@ -188,6 +188,10 @@ class Agent(Base, IdMixin, TimestampMixin):
     #: active | idle | busy | disabled | error
     status: Mapped[str] = mapped_column(String(16), default="idle", nullable=False)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    #: Last heartbeat POSTed by the linked agent (or an admin on its behalf).
+    #: Nullable: NULL means no beat has ever been recorded (legacy rows);
+    #: no age is fabricated from it server-side -- consumers compute age.
+    last_heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     capabilities: Mapped[list["AgentCapability"]] = relationship(
         back_populates="agent", cascade="all, delete-orphan", lazy="selectin"

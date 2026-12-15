@@ -105,6 +105,49 @@ ACTION_ADAPTERS = {
 }
 
 
+def _numeric_usage_value(source: dict, keys: tuple[str, ...]):
+    """First present, genuinely numeric (non-bool) value among ``keys``."""
+    for key in keys:
+        value = source.get(key)
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, (int, float)):
+            return value
+    return None
+
+
+def usage_from_result(result: dict | None) -> tuple[int | None, int | None, float | None]:
+    """(tokens_in, tokens_out, cost_usd) measured in an executor result.
+
+    Inventory (verified in code): no current adapter reports usage — the
+    outbox adapters here return only a result id, and the MCP handlers
+    synthesize ``usage`` with null tokens/cost over the backend row. So
+    this copies values only when a future adapter result actually carries
+    them, at the top level or under a nested ``usage`` dict, under the
+    keys tokens_in/input_tokens, tokens_out/output_tokens, and
+    cost_usd/total_cost. Absent or invalid values stay NULL: a missing
+    measurement is never fabricated as 0. Negative values are rejected.
+    """
+    if not isinstance(result, dict):
+        return None, None, None
+    nested = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+
+    def pick(keys: tuple[str, ...]):
+        value = _numeric_usage_value(result, keys)
+        if value is None:
+            value = _numeric_usage_value(nested, keys)
+        return value
+
+    tokens_in = pick(("tokens_in", "input_tokens"))
+    tokens_out = pick(("tokens_out", "output_tokens"))
+    cost = pick(("cost_usd", "total_cost"))
+    return (
+        int(tokens_in) if tokens_in is not None and tokens_in >= 0 else None,
+        int(tokens_out) if tokens_out is not None and tokens_out >= 0 else None,
+        float(cost) if cost is not None and cost >= 0 else None,
+    )
+
+
 def _dispatch(action_type: str, params: dict) -> tuple[str, Path]:
     adapter = ACTION_ADAPTERS.get((action_type or "").lower())
     if adapter is None:
@@ -267,6 +310,7 @@ def execute(
     execution.finished_at = finished
     execution.duration_ms = int((finished - started).total_seconds() * 1000)
     execution.result_json = json.dumps(result, sort_keys=True)
+    execution.tokens_in, execution.tokens_out, execution.cost_usd = usage_from_result(result)
     mandate.status = "executing"
 
     db.add(ActionRecord(

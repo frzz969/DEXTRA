@@ -353,6 +353,8 @@ export async function scanAndDispatch(options: ScanOptions): Promise<ScanResult>
         transport: options.transport,
         chatId: options.chatId,
         now: () => now,
+        ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
+        ...(options.apiBase !== undefined ? { apiBase: options.apiBase } : {}),
         ...(options.audit !== undefined ? { audit: options.audit } : {}),
         ...(options.sleep !== undefined ? { sleep: options.sleep } : {}),
         ...(options.jitter !== undefined ? { jitter: options.jitter } : {}),

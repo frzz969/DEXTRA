@@ -14,19 +14,21 @@ import { MAX_ATTEMPTS, classifyStatus, nextDelayMs } from './policy.ts';
 import type { AlertTransport } from './transport.ts';
 
 /**
- * Delivery persistence gap: the backend has no alert_deliveries table or
- * endpoint, so claim / suppressed-duplicate counting / save have NO durable
- * home after the legacy JSON store retirement. This module therefore does
- * not fabricate persisted deliveries: attempts and decisions are emitted as
- * structured stderr JSON lines (alert identified by a short hash, never the
- * raw id sequence), and the returned `delivery` is an in-memory record for
- * this call only. Consequence, stated honestly: duplicate suppression
- * across scans no longer happens — the same alert in the same dedupe bucket
- * is sent again on the next scan until an `alert_deliveries` table lands.
- * Likewise `appendAudit` has no backend endpoint here; the default audit
- * sink is the same structured stderr line. Nothing is claimed persisted.
+ * Delivery persistence: the backend now has an `alert_deliveries` table
+ * (migration r8a1b2c3d4e5, POST/GET /alerts/deliveries). Dispatch records
+ * each outcome there best-effort (see recordDelivery below) and checks it
+ * before sending for cross-scan duplicate suppression within
+ * DELIVERY_DEDUPE_WINDOW_MS. Recording is strictly best-effort: any
+ * failure (no token env, backend unreachable, non-2xx) is swallowed and
+ * the structured stderr line remains the fallback record — dispatch
+ * behaviour never depends on the backend being reachable. When no token
+ * env is configured, recording/dedupe are silent no-ops.
  */
 export const DISPATCH_STALE_MS = 5 * 60 * 1000;
+
+/** Cross-scan dedupe window: a `sent` delivery for the same alert_hash
+ *  younger than this suppresses the send (recorded as `suppressed`). */
+export const DELIVERY_DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface DispatchDeps {
   transport: AlertTransport;
@@ -37,6 +39,10 @@ export interface DispatchDeps {
   jitter?: () => number;
   /** Injected in tests to capture audit events. Default: structured stderr line. */
   audit?: (event: AuditEvent) => Promise<void>;
+  /** Backend base for best-effort delivery recording; default DEXTRA_API_URL. */
+  apiBase?: string;
+  /** Test seam for the delivery-record fetch; defaults to global fetch. */
+  fetchImpl?: typeof fetch;
 }
 
 export interface DispatchOutcome {
@@ -75,6 +81,100 @@ function logDecision(record: Record<string, string | number>): void {
   process.stderr.write(`${JSON.stringify({ event: 'alert_delivery_decision', ...record })}\n`);
 }
 
+/**
+ * Best-effort delivery persistence against POST/GET /alerts/deliveries.
+ * Token/base resolution mirrors scan.ts (DEXTRA_OPS_TOKEN preferred —
+ * it holds `ingest_audit`; agent-token fallback; DEXTRA_API_URL or the
+ * scan default base). Duplicated here, not imported from scan.ts, because
+ * scan.ts imports this module (importing back would be a cycle). Unlike
+ * scan's fail-closed reads, every helper here swallows errors: recording
+ * must never break dispatch, and the stderr lines remain the fallback.
+ */
+function deliveryToken(): string | undefined {
+  const token = process.env.DEXTRA_OPS_TOKEN ?? process.env.DEXTRA_AGENT_TOKEN;
+  return token === undefined || token === '' ? undefined : token;
+}
+
+function deliveryBase(apiBase?: string): string {
+  return (apiBase ?? process.env.DEXTRA_API_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+}
+
+/** Pure dedupe predicate: any `sent` item delivered within the window. */
+export function hasRecentSentDelivery(
+  items: readonly { status?: unknown; delivered_at?: unknown }[],
+  nowMs: number,
+  windowMs: number = DELIVERY_DEDUPE_WINDOW_MS,
+): boolean {
+  return items.some((item) => {
+    if (item.status !== 'sent' || typeof item.delivered_at !== 'string') return false;
+    const at = Date.parse(item.delivered_at);
+    return Number.isFinite(at) && nowMs - at >= 0 && nowMs - at < windowMs;
+  });
+}
+
+async function fetchRecentSent(
+  deps: DispatchDeps,
+  hash: string,
+  nowMs: number,
+): Promise<boolean> {
+  const token = deliveryToken();
+  if (token === undefined) return false;
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const url = `${deliveryBase(deps.apiBase)}/api/v1/alerts/deliveries?alert_hash=${encodeURIComponent(hash)}&limit=20`;
+  const res = await fetchImpl(url, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return false;
+  const data: unknown = await res.json();
+  if (typeof data !== 'object' || data === null || !('items' in data)) return false;
+  const items = (data as { items?: unknown }).items;
+  if (!Array.isArray(items)) return false;
+  return hasRecentSentDelivery(
+    items.filter((i): i is { status?: unknown; delivered_at?: unknown } =>
+      typeof i === 'object' && i !== null),
+    nowMs,
+  );
+}
+
+async function recordDelivery(
+  deps: DispatchDeps,
+  body: {
+    alert_hash: string;
+    kind: string;
+    provider: string;
+    status: 'sent' | 'failed' | 'suppressed';
+    detail?: Record<string, unknown>;
+  },
+): Promise<void> {
+  const token = deliveryToken();
+  if (token === undefined) return;
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  await fetchImpl(`${deliveryBase(deps.apiBase)}/api/v1/alerts/deliveries`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+/** Fire-and-forget wrapper: recording failure must never break dispatch. */
+async function recordDeliveryBestEffort(
+  deps: DispatchDeps,
+  body: Parameters<typeof recordDelivery>[1],
+): Promise<void> {
+  try {
+    await recordDelivery(deps, body);
+  } catch {
+    /* stderr decision lines already emitted remain the fallback record. */
+  }
+}
+
 function defaultAudit(event: AuditEvent): Promise<void> {
   process.stderr.write(
     `${JSON.stringify({
@@ -97,7 +197,8 @@ function defaultAudit(event: AuditEvent): Promise<void> {
 /**
  * Sends one alert, retrying per policy, and emits one audit record per
  * attempt (injected sink, or a structured stderr line by default).
- * No delivery claim is recorded anywhere durable — see the gap note above.
+ * The final outcome is recorded best-effort via /alerts/deliveries (see
+ * the persistence note above); transport/retry/render logic is unchanged.
  */
 export async function dispatchAlert(alert: Alert, deps: DispatchDeps): Promise<DispatchOutcome> {
   const now = deps.now ?? (() => new Date());
@@ -106,6 +207,7 @@ export async function dispatchAlert(alert: Alert, deps: DispatchDeps): Promise<D
   const audit = deps.audit ?? defaultAudit;
 
   const startedAt = now();
+  const hash = alertHash(alert.alert_id);
   let delivery: AlertDelivery = {
     alert,
     status: 'dispatching',
@@ -122,6 +224,24 @@ export async function dispatchAlert(alert: Alert, deps: DispatchDeps): Promise<D
     provider: deps.transport.name,
     at: startedAt.toISOString(),
   });
+
+  /* Cross-scan dedupe (best-effort): a sent delivery for this hash inside
+     the window suppresses the send. Lookup failure = no suppression. */
+  let alreadySent = false;
+  try {
+    alreadySent = await fetchRecentSent(deps, hash, startedAt.getTime());
+  } catch {
+    alreadySent = false;
+  }
+  if (alreadySent) {
+    delivery = { ...delivery, suppressed_count: delivery.suppressed_count + 1 };
+    logDecision({ decision: 'suppressed_duplicate', alert_hash: hash, kind: alert.kind, provider: deps.transport.name });
+    await recordDeliveryBestEffort(deps, {
+      alert_hash: hash, kind: alert.kind, provider: deps.transport.name, status: 'suppressed',
+      detail: { attempts: 0, dedupe_window_ms: DELIVERY_DEDUPE_WINDOW_MS },
+    });
+    return { status: 'suppressed_duplicate', delivery, attempts: 0 };
+  }
 
   const text = renderAlertText(alert);
   let made = 0;
@@ -167,6 +287,10 @@ export async function dispatchAlert(alert: Alert, deps: DispatchDeps): Promise<D
     if (result.ok) {
       delivery = { ...delivery, status: 'accepted_by_provider' };
       logDecision({ decision: 'accepted_by_provider', alert_hash: alertHash(alert.alert_id), attempts: made });
+      await recordDeliveryBestEffort(deps, {
+        alert_hash: hash, kind: alert.kind, provider: deps.transport.name, status: 'sent',
+        detail: { attempts: made, ...(result.status !== undefined ? { provider_status: result.status } : {}) },
+      });
       return { status: 'accepted_by_provider', delivery, attempts: made };
     }
 
@@ -174,6 +298,15 @@ export async function dispatchAlert(alert: Alert, deps: DispatchDeps): Promise<D
     if (status === 'permanent_failure' || exhausted) {
       delivery = { ...delivery, status: 'failed' };
       logDecision({ decision: 'failed', alert_hash: alertHash(alert.alert_id), attempts: made });
+      await recordDeliveryBestEffort(deps, {
+        alert_hash: hash, kind: alert.kind, provider: deps.transport.name, status: 'failed',
+        detail: {
+          attempts: made,
+          attempt_status: status,
+          ...(result.status !== undefined ? { provider_status: result.status } : {}),
+          ...(result.error !== undefined ? { error: result.error.slice(0, 200) } : {}),
+        },
+      });
       return { status: 'failed', delivery, attempts: made };
     }
 
