@@ -317,6 +317,13 @@ def record_decision(
                         "action_type": request.action_type},
             )
             raise PolicyDenied(policy_row)
+        # Enforcement dini: deny lifecycle/delegasi harus terjadi sebelum
+        # baris Approval dibuat agar audit deny bisa di-commit router
+        # tanpa approval menggantung tanpa mandate (issue() cek ulang).
+        mandate_service.enforce_agent_for_plan(
+            db, plan_id=request.plan_id, tenant_id=request.tenant_id,
+            action_type=request.action_type, actor=actor,
+        )
 
     approval = Approval(
         # Suffix acak: stempel waktu saja tidak unik — dua approval bisa masuk di

@@ -167,6 +167,14 @@ class Agent(Base, IdMixin, TimestampMixin):
     tenant_id: Mapped[str | None] = mapped_column(
         ForeignKey("tenants.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    #: Service-account identity bound 1:1 to this agent (AGENTS.md sec.4).
+    #: Nullable: legacy/unlinked agents stay NULL and skip identity-based
+    #: enforcement (lifecycle at auth, delegation at issuance still apply
+    #: via agent_id). SET NULL so revoking/deleting the account unlinks
+    #: rather than deleting the agent row.
+    service_account_id: Mapped[str | None] = mapped_column(
+        ForeignKey("service_accounts.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     slug: Mapped[str] = mapped_column(String(64), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     agent_type: Mapped[str] = mapped_column(String(64), nullable=False)

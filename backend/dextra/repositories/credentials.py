@@ -24,6 +24,7 @@ from ..core.tokens import generate_token, hash_token, looks_like_token
 from ..database.base import new_id, utcnow
 from ..models.credentials import ApiToken, ServiceAccount
 from ..models.tenant import Tenant
+from ..models.workforce import Agent, effective_lifecycle_status
 from . import tenants as tenant_repo
 
 
@@ -318,6 +319,16 @@ def authenticate_token(
 
     account = db.get(ServiceAccount, token.service_account_id)
     if account is None or not account.is_active() or account.tenant_id != token.tenant_id:
+        return None
+    # Lifecycle enforcement (S3): a service account bound to an agent whose
+    #: effective lifecycle is not ACTIVE may not authenticate. Unlinked
+    # accounts (legacy) and NULL-lifecycle agents (effective ACTIVE) pass.
+    linked_agent = db.scalar(
+        select(Agent).where(
+            Agent.service_account_id == account.id, Agent.tenant_id == token.tenant_id
+        )
+    )
+    if linked_agent is not None and effective_lifecycle_status(linked_agent.lifecycle_status) != "ACTIVE":
         return None
     account_scopes = set(json.loads(account.scopes_json or "[]"))
     effective = tuple(c for c in CAPABILITIES if c in scopes and c in account_scopes)

@@ -297,7 +297,10 @@ def approve_action(
         db.commit()  # audit deny tidak boleh hilang oleh rollback
         raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
-        db.rollback()
+        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION"):
+            db.commit()  # audit deny enforcement tidak boleh hilang oleh rollback
+        else:
+            db.rollback()
         raise HTTPException(
             status_code=409, detail={"code": exc.code, "message": exc.message}
         ) from exc

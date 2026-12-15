@@ -33,6 +33,7 @@ from ...models.workforce import (
     is_legal_lifecycle_transition,
     validate_delegation,
 )
+from ...models.credentials import ServiceAccount
 from ...repositories import audit as audit_repo
 
 router = APIRouter(tags=["workforce"])
@@ -55,6 +56,7 @@ class AgentCreate(BaseModel):
     role: str = Field(min_length=1, max_length=64)
     capabilities: list[str] = Field(default_factory=list)
     status: str = "idle"
+    service_account_id: str | None = Field(default=None, max_length=64)
 
 class AgentUpdate(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=120)
@@ -65,6 +67,9 @@ class AgentUpdate(BaseModel):
     #: When sent, replaces the declared capability set (after the reserved
     #: guard). When omitted, declared capabilities are untouched.
     capabilities: list[str] | None = None
+    #: Bind/unbind service-account identity. Omitted (None) leaves the current
+    #: binding untouched; "" explicitly unlinks; an id must exist in-tenant.
+    service_account_id: str | None = Field(default=None, max_length=64)
 
 
 class LifecycleTransitionRequest(BaseModel):
@@ -131,9 +136,31 @@ def _serialize(agent: Agent) -> dict:
         "capabilities": sorted(c.capability for c in agent.capabilities),
         "versions": len(agent.versions),
         "tenant_id": agent.tenant_id,
+        "service_account_id": getattr(agent, "service_account_id", None),
         "created_at": agent.created_at.isoformat() if agent.created_at else None,
         "updated_at": agent.updated_at.isoformat() if agent.updated_at else None,
     }
+
+
+def _validate_service_account(db: Session, tenant_id: str | None, service_account_id: str) -> None:
+    """Service account must exist in the caller's tenant. Other-tenant and
+    unknown ids are indistinguishable: 404, following _resolve."""
+    account = db.get(ServiceAccount, service_account_id)
+    if account is None or account.tenant_id != tenant_id:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "SERVICE_ACCOUNT_NOT_FOUND", "message": "Service account tidak ditemukan di tenant pemanggil."},
+        )
+
+
+def _apply_service_account(db: Session, agent: Agent, tenant_id: str | None, value: str | None) -> None:
+    if value is None:
+        return
+    if value == "":
+        agent.service_account_id = None
+        return
+    _validate_service_account(db, tenant_id, value)
+    agent.service_account_id = value
 
 
 def _resolve(db: Session, slug: str, caller: CallerContext) -> Agent:
@@ -192,6 +219,7 @@ def update_agent(
             setattr(agent, name, value)
     if payload.capabilities is not None:
         _replace_capabilities(db, agent, payload.capabilities)
+    _apply_service_account(db, agent, caller.tenant_id, payload.service_account_id)
 
     db.commit()
     db.refresh(agent)
@@ -241,6 +269,8 @@ def create_agent(
     if payload.status not in AGENT_STATUSES:
         raise HTTPException(status_code=422, detail="Status agen tidak dikenal.")
     _reject_reserved_capabilities(payload.capabilities)
+    if payload.service_account_id:
+        _validate_service_account(db, tenant_id, payload.service_account_id)
     slug = payload.name.lower().replace(" ", "-")
     agent = Agent(
         id=new_id("agt"),
@@ -251,6 +281,7 @@ def create_agent(
         status=payload.status,
         #: New agents enter the registry unverified; declared != granted.
         lifecycle_status="REGISTERED",
+        service_account_id=payload.service_account_id or None,
     )
     db.add(agent)
     db.flush()
@@ -278,6 +309,7 @@ def update_agent_by_id(
             setattr(agent, name, value)
     if payload.capabilities is not None:
         _replace_capabilities(db, agent, payload.capabilities)
+    _apply_service_account(db, agent, caller.tenant_id, payload.service_account_id)
     db.commit()
     db.refresh(agent)
     return _serialize(agent)
@@ -480,6 +512,11 @@ def create_delegation(
     )
     if child is None:
         _deny(404, "CHILD_NOT_FOUND", "Agen anak tidak ditemukan di tenant pemanggil.")
+    if effective_lifecycle_status(child.lifecycle_status) != "ACTIVE":
+        _deny(
+            409, "CHILD_AGENT_NOT_ACTIVE", "Agen anak tidak berstatus ACTIVE efektif.",
+            {"child_effective_lifecycle_status": effective_lifecycle_status(child.lifecycle_status)},
+        )
     #: Parent capability set is its declared AgentCapability rows; a parent
     #: that is itself a delegate is further bounded by its incoming grant.
     parent_caps = {c.capability for c in parent.capabilities}

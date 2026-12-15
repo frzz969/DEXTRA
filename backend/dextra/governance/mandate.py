@@ -18,6 +18,14 @@ from sqlalchemy.orm import Session
 
 from ..models.governance import Approval, Mandate
 from ..models.office import OfficePlanRequest
+from ..models.workforce import (
+    DELEGATION_CAPABILITY_ESCALATION,
+    Agent,
+    Delegation,
+    delegation_active,
+    effective_lifecycle_status,
+)
+from ..repositories import audit as audit_repo
 
 
 class MandateError(Exception):
@@ -107,6 +115,165 @@ def _plan_creator(db: Session, plan_id: str, tenant_id: str) -> str | None:
     return row.created_by_user_id or row.created_by_service_account_id
 
 
+#: action_type -> delegation capability that must be granted. Unmapped
+#: action types fall back to requiring the action_type itself as capability.
+ACTION_CAPABILITIES: dict[str, str] = {
+    "send_email": "send",
+    "send_message": "send",
+    "create_calendar_event": "create",
+    "create_task": "create_task",
+    "task": "create_task",
+}
+
+
+def _capabilities_of(row) -> set[str]:
+    raw = row.get("capabilities_json") if isinstance(row, dict) else getattr(row, "capabilities_json", None)
+    if raw is None and isinstance(row, dict):
+        raw = row.get("capabilities")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (TypeError, ValueError):
+            return set()
+    if isinstance(raw, (list, tuple, set)):
+        return {str(c) for c in raw}
+    return set()
+
+
+def delegation_grants(delegations, action_type: str, now: datetime) -> bool:
+    """True iff some active delegation grants the capability for ``action_type``.
+
+    Legacy semantics: a child with NO delegation rows at all returns True --
+    enforcement does not apply to direct (non-delegated) agents, so legacy
+    flows are unaffected. Once any delegation row exists for the child, an
+    active (not revoked/expired) grant carrying the mapped capability is
+    required; expired/revoked grants never count.
+    """
+    rows = list(delegations or [])
+    if not rows:
+        return True
+    required = ACTION_CAPABILITIES.get(action_type or "", action_type or "")
+    return any(
+        delegation_active(row, now) and required in _capabilities_of(row) for row in rows
+    )
+
+
+def _agent_value(agent, name: str):
+    if isinstance(agent, dict):
+        return agent.get(name)
+    return getattr(agent, name, None)
+
+
+def check_agent_enforcement(db: Session, *, agent, action_type: str, tenant_id: str, now: datetime) -> None:
+    """DB-backed enforcement: effective lifecycle ACTIVE + delegation grant.
+
+    Raises MandateError(AGENT_NOT_ACTIVE) or
+    MandateError(CAPABILITY_ESCALATION). Legacy agents (stored lifecycle NULL)
+    are effectively ACTIVE; agents with no delegation rows skip the grant
+    check (see ``delegation_grants``).
+    """
+    if effective_lifecycle_status(_agent_value(agent, "lifecycle_status")) != "ACTIVE":
+        raise MandateError("AGENT_NOT_ACTIVE", "Agen tidak berstatus ACTIVE efektif.")
+    agent_id = _agent_value(agent, "id")
+    rows = db.scalars(
+        select(Delegation).where(
+            Delegation.child_agent_id == agent_id,
+            Delegation.tenant_id == tenant_id,
+        )
+    ).all()
+    if rows and not delegation_grants(rows, action_type, now):
+        raise MandateError(
+            DELEGATION_CAPABILITY_ESCALATION,
+            "Delegasi agen tidak memberikan capability untuk aksi ini.",
+        )
+
+
+def _plan_service_account_id(db: Session, plan_id: str, tenant_id: str) -> str | None:
+    row = db.scalar(
+        select(OfficePlanRequest).where(
+            OfficePlanRequest.plan_id == plan_id,
+            OfficePlanRequest.tenant_id == tenant_id,
+        )
+    )
+    if row is None:
+        return None
+    return row.created_by_service_account_id
+
+
+def _resolve_enforcement_agent(db: Session, request: IssueRequest) -> Agent | None:
+    """Agent for enforcement: plan-creator service account wins (server-side
+    truth); explicit ``request.agent_id`` is the fallback."""
+    service_account_id = _plan_service_account_id(db, request.plan_id, request.tenant_id or "")
+    if service_account_id:
+        agent = db.scalar(
+            select(Agent).where(
+                Agent.service_account_id == service_account_id,
+                Agent.tenant_id == request.tenant_id,
+            )
+        )
+        if agent is not None:
+            return agent
+    if request.agent_id:
+        agent = db.scalar(
+            select(Agent).where(
+                Agent.id == request.agent_id,
+                Agent.tenant_id == request.tenant_id,
+            )
+        )
+        if agent is not None:
+            return agent
+    return None
+
+
+def _audit_enforcement_denied(db: Session, *, code: str, actor: str, tenant_id: str,
+                              plan_id: str, agent_id: str, action_type: str, mandate_id: str = "") -> None:
+    audit_repo.append_event(
+        db, event_type="agent_enforcement_denied", actor=actor or "system", scope="ops",
+        action="check_agent_enforcement", resource=agent_id, decision="deny",
+        plan_id=plan_id, mandate_id=mandate_id, tenant_id=tenant_id,
+        detail={"code": code, "agent_id": agent_id, "action_type": action_type},
+    )
+
+
+def enforce_agent_for_plan(db: Session, *, plan_id: str, tenant_id: str,
+                           action_type: str, actor: str = "",
+                           now: datetime | None = None) -> None:
+    """Early enforcement for record_decision, before the Approval row exists.
+
+    Resolves the agent linked to the plan creator service account and
+    applies the same lifecycle/delegation check as ``issue()``, with the
+    deny audit appended. Running this before Approval insertion lets
+    routers commit the deny audit without persisting a dangling
+    approval. Unlinked plans (no creator service account / no agent)
+    pass unchanged, matching ``issue()`` legacy semantics.
+    """
+    service_account_id = _plan_service_account_id(db, plan_id, tenant_id)
+    if not service_account_id:
+        return
+    agent = db.scalar(
+        select(Agent).where(
+            Agent.service_account_id == service_account_id,
+            Agent.tenant_id == tenant_id,
+        )
+    )
+    if agent is None:
+        return
+    moment = now or datetime.now(timezone.utc)
+    try:
+        check_agent_enforcement(
+            db, agent=agent, action_type=action_type,
+            tenant_id=tenant_id, now=moment,
+        )
+    except MandateError as exc:
+        _audit_enforcement_denied(
+            db, code=exc.code,
+            actor=_plan_creator(db, plan_id, tenant_id) or actor,
+            tenant_id=tenant_id, plan_id=plan_id,
+            agent_id=agent.id, action_type=action_type,
+        )
+        raise
+
+
 def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Mandate:
     approval = db.get(Approval, request.approval_id)
     if approval is None:
@@ -138,12 +305,29 @@ def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Ma
         )
 
     moment = now or datetime.now(timezone.utc)
+    # Delegation+lifecycle enforcement (S1/S2): a linked agent must be
+    # effectively ACTIVE, and a delegated child needs an active grant for
+    # this action_type. Unlinked/direct agents (legacy) skip the grant check.
+    enforcement_agent = _resolve_enforcement_agent(db, request)
+    if enforcement_agent is not None:
+        try:
+            check_agent_enforcement(
+                db, agent=enforcement_agent, action_type=request.action_type,
+                tenant_id=request.tenant_id, now=moment,
+            )
+        except MandateError as exc:
+            _audit_enforcement_denied(
+                db, code=exc.code, actor=_plan_creator(db, request.plan_id, request.tenant_id) or approval.approver_id or "",
+                tenant_id=request.tenant_id, plan_id=request.plan_id,
+                agent_id=enforcement_agent.id, action_type=request.action_type,
+            )
+            raise
     mandate = Mandate(
         id=f"mnd_{secrets.token_hex(8)}",
         plan_id=request.plan_id,
         approval_id=request.approval_id,
         tenant_id=request.tenant_id,
-        agent_id=request.agent_id,
+        agent_id=enforcement_agent.id if enforcement_agent is not None else request.agent_id,
         owner_principal_id=_plan_creator(db, request.plan_id, request.tenant_id),
         action_id=request.action_id,
         action_type=request.action_type,
@@ -212,6 +396,27 @@ def validate_for_execution(
         raise MandateError("MANDATE_NOT_USABLE", f"Mandate berstatus {mandate.status}.")
     if not mandate.is_usable(now):
         raise MandateError("MANDATE_EXPIRED", "Mandate sudah kedaluwarsa.")
+    # Re-check agent lifecycle/delegation at execution time (agent suspended
+    # or delegation revoked after issuance must fail here). Legacy mandates
+    # without agent_id are unaffected.
+    if mandate.agent_id:
+        agent = db.scalar(
+            select(Agent).where(Agent.id == mandate.agent_id, Agent.tenant_id == tenant_id)
+        )
+        if agent is not None:
+            try:
+                check_agent_enforcement(
+                    db, agent=agent, action_type=mandate.action_type,
+                    tenant_id=tenant_id, now=now or datetime.now(timezone.utc),
+                )
+            except MandateError as exc:
+                _audit_enforcement_denied(
+                    db, code=exc.code, actor=mandate.owner_principal_id or agent.id,
+                    tenant_id=tenant_id, plan_id=mandate.plan_id,
+                    agent_id=agent.id, action_type=mandate.action_type,
+                    mandate_id=mandate.id,
+                )
+                raise
     mandate.nonce_used_at = now or datetime.now(timezone.utc)
     mandate.consumed_by_execution_id = execution_id
     db.flush()

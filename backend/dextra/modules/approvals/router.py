@@ -217,7 +217,12 @@ def decide(
         db.commit()  # audit deny + evaluasi policy tidak boleh hilang oleh rollback
         raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
-        db.rollback()
+        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION"):
+            # Deny enforcement terjadi sebelum Approval dibuat; commit
+            # agar audit deny + evaluasi policy tidak hilang.
+            db.commit()
+        else:
+            db.rollback()
         raise HTTPException(
             status_code=409, detail={"code": exc.code, "message": exc.message}
         ) from exc
