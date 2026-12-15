@@ -29,17 +29,22 @@ class McpUnauthorizedIngest(BaseModel):
 def ingest_mcp_unauthorized(
     body: McpUnauthorizedIngest,
     db: Session = Depends(get_db),
-    caller: CallerContext = Depends(require_capability("view_audit")),
+    caller: CallerContext = Depends(require_capability("ingest_audit")),
 ) -> dict:
     """Catat panggilan MCP yang ditolak ke rantai hash.
 
     Dipanggil gateway MCP dengan token ops server-side (capability
-    `view_audit`); tenant wajib dari pemanggil, bukan dari body. Token
-    klien tidak diterima dan tidak pernah dicatat."""
+    `ingest_audit`, terpisah dari `view_audit` agar pembaca audit tidak
+    bisa menulis event); tenant wajib dari pemanggil, bukan dari body.
+    Token klien tidak diterima dan tidak pernah dicatat."""
     tenant_id = require_tenant(caller)
     audit_repo.append_event(
         db,
         event_type="mcp_unauthorized",
+        #: Pengecualian label aktor generik yang terdokumentasi: event ini
+        #: melaporkan penolakan atas pemanggil yang tidak terautentikasi
+        #: (tidak ada principal nyata untuk dicatat); identitas yang
+        #: diketahui dibawa `detail` (tool/reason/scope), bukan aktor.
         actor="mcp_gateway",
         scope=body.scope or "none",
         decision="deny",

@@ -323,11 +323,18 @@ def authenticate_token(
     # Lifecycle enforcement (S3): a service account bound to an agent whose
     #: effective lifecycle is not ACTIVE may not authenticate. Unlinked
     # accounts (legacy) and NULL-lifecycle agents (effective ACTIVE) pass.
-    linked_agent = db.scalar(
-        select(Agent).where(
+    #: `.first()` terurut deterministik, bukan `db.scalar`: duplikat legacy
+    #: (dua agen menunjuk service account yang sama, sebelum penegakan
+    #: keunikan di router workforce) membuat `scalar` melempar
+    #: MultipleResultsFound -> 500. Dengan `.first()`, agen tertua menang
+    #: dan pemeriksaan lifecycle tetap fail-closed terhadap agen itu.
+    linked_agent = db.scalars(
+        select(Agent)
+        .where(
             Agent.service_account_id == account.id, Agent.tenant_id == token.tenant_id
         )
-    )
+        .order_by(Agent.created_at, Agent.id)
+    ).first()
     if linked_agent is not None and effective_lifecycle_status(linked_agent.lifecycle_status) != "ACTIVE":
         return None
     account_scopes = set(json.loads(account.scopes_json or "[]"))

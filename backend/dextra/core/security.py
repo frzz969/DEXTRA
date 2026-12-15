@@ -53,6 +53,9 @@ CAPABILITIES: tuple[str, ...] = (
     "revoke_mandate",
     "execute",
     "view_audit",
+    #: Menulis event ingest (POST /audit-events/ingest). Terpisah dari
+    #: `view_audit`: membaca audit tidak boleh memberi hak append event.
+    "ingest_audit",
     "edit_policy",
     "manage_users",
     "manage_integrations",
@@ -92,6 +95,10 @@ SCOPE_CAPABILITIES: dict[str, tuple[str, ...]] = {
         "revoke_mandate",
         "execute",
         "view_audit",
+        #: Token ops legacy (MCP server) mengingest event penolakan lewat
+        #: endpoint ini; scope ops adalah satu-satunya scope token yang
+        #: memegangnya. Scope `agent` sengaja tidak.
+        "ingest_audit",
     ),
 }
 
@@ -131,6 +138,9 @@ ROLE_CAPABILITIES: dict[str, tuple[str, ...]] = {
         "revoke_mandate",
         "execute",
         "view_audit",
+        #: Hanya `admin` (bukan approver/auditor pemegang `view_audit`):
+        #: ingest adalah tulis, bukan baca audit.
+        "ingest_audit",
         "edit_policy",
         "manage_users",
         "manage_integrations",

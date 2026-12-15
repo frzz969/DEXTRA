@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...core.authz import require_tenant, scope_to_tenant
-from ...core.security import CallerContext, get_caller, require_capability
+from ...core.security import CallerContext, require_capability
 from ...database.base import new_id, utcnow
 from ...database.session import get_db
 from ...models.tasks import Task
@@ -153,6 +153,31 @@ def _validate_service_account(db: Session, tenant_id: str | None, service_accoun
         )
 
 
+def _assert_service_account_available(
+    db: Session, tenant_id: str | None, service_account_id: str, exclude_agent_id: str | None = None
+) -> None:
+    """One agent per service account per tenant (1:1 binding, AGENTS.md §4).
+
+    A second agent in the same tenant already linked to this account is a
+    conflict (409), following the lifecycle endpoint's error shape. The
+    account id itself is not echoed back beyond what the caller sent.
+    """
+    statement = select(Agent).where(
+        Agent.tenant_id == tenant_id,
+        Agent.service_account_id == service_account_id,
+    )
+    if exclude_agent_id is not None:
+        statement = statement.where(Agent.id != exclude_agent_id)
+    if db.scalar(statement) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "SERVICE_ACCOUNT_ALREADY_LINKED",
+                "message": "Service account sudah terikat ke agen lain di tenant ini.",
+            },
+        )
+
+
 def _apply_service_account(db: Session, agent: Agent, tenant_id: str | None, value: str | None) -> None:
     if value is None:
         return
@@ -160,7 +185,33 @@ def _apply_service_account(db: Session, agent: Agent, tenant_id: str | None, val
         agent.service_account_id = None
         return
     _validate_service_account(db, tenant_id, value)
+    _assert_service_account_available(db, tenant_id, value, exclude_agent_id=agent.id)
     agent.service_account_id = value
+
+
+def _audit_service_account_change(
+    db: Session, agent: Agent, caller: CallerContext, before: str | None, after: str | None
+) -> None:
+    """Audit link/unlink/relink in the same commit as the PATCH (lifecycle pattern)."""
+    if before == after:
+        return
+    linked = after is not None
+    audit_repo.append_event(
+        db,
+        event_type="agent_service_account_linked" if linked else "agent_service_account_unlinked",
+        actor=_actor(caller),
+        scope=caller.scope,
+        action="link_service_account" if linked else "unlink_service_account",
+        resource=agent.id,
+        decision="allow",
+        tenant_id=caller.tenant_id,
+        detail={
+            "agent_id": agent.id,
+            "slug": agent.slug,
+            "from_service_account_id": before,
+            "to_service_account_id": after,
+        },
+    )
 
 
 def _resolve(db: Session, slug: str, caller: CallerContext) -> Agent:
@@ -176,7 +227,13 @@ def _resolve(db: Session, slug: str, caller: CallerContext) -> Agent:
 
 
 @router.get("/agents")
-def list_agents(db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
+def list_agents(
+    db: Session = Depends(get_db),
+    #: Roster is the tenant directory every role legitimately reads; `view_own`
+    #: is the minimal capability held by all roles (incl. `viewer`, which lacks
+    #: `view_all`). Tenant scoping still bounds rows via `scope_to_tenant`.
+    caller: CallerContext = Depends(require_capability("view_own")),
+) -> dict:
     #: Tenantless caller mendapat query false() dari scope_to_tenant — kosong,
     #: bukan semua agent. Slug yang sama boleh ada di dua tenant (komposit).
     statement = scope_to_tenant(select(Agent), Agent, caller)
@@ -191,7 +248,9 @@ def list_agents(db: Session = Depends(get_db), caller: CallerContext = Depends(g
 
 @router.get("/agents/{slug}")
 def get_agent(
-    slug: str, db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)
+    slug: str,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("view_own")),
 ) -> dict:
     return _serialize(_resolve(db, slug, caller))
 
@@ -219,7 +278,11 @@ def update_agent(
             setattr(agent, name, value)
     if payload.capabilities is not None:
         _replace_capabilities(db, agent, payload.capabilities)
+    service_account_before = agent.service_account_id
     _apply_service_account(db, agent, caller.tenant_id, payload.service_account_id)
+    _audit_service_account_change(
+        db, agent, caller, service_account_before, agent.service_account_id
+    )
 
     db.commit()
     db.refresh(agent)
@@ -271,6 +334,7 @@ def create_agent(
     _reject_reserved_capabilities(payload.capabilities)
     if payload.service_account_id:
         _validate_service_account(db, tenant_id, payload.service_account_id)
+        _assert_service_account_available(db, tenant_id, payload.service_account_id)
     slug = payload.name.lower().replace(" ", "-")
     agent = Agent(
         id=new_id("agt"),
@@ -309,7 +373,11 @@ def update_agent_by_id(
             setattr(agent, name, value)
     if payload.capabilities is not None:
         _replace_capabilities(db, agent, payload.capabilities)
+    service_account_before = agent.service_account_id
     _apply_service_account(db, agent, caller.tenant_id, payload.service_account_id)
+    _audit_service_account_change(
+        db, agent, caller, service_account_before, agent.service_account_id
+    )
     db.commit()
     db.refresh(agent)
     return _serialize(agent)
@@ -609,7 +677,9 @@ def list_delegations(
     parent_id: str,
     child_agent_id: str | None = Query(default=None),
     db: Session = Depends(get_db),
-    caller: CallerContext = Depends(get_caller),
+    #: Delegation linkage (parent->child, granted caps/resources) is sensitive:
+    #: requires `view_all`, so `viewer` (view_own only) cannot read it.
+    caller: CallerContext = Depends(require_capability("view_all")),
 ) -> dict:
     parent = _resolve_by_id(db, parent_id, caller)
     statement = scope_to_tenant(
