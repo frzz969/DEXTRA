@@ -23,6 +23,7 @@ from ...core.authz import require_tenant, scope_to_tenant
 from ...core.security import CallerContext, get_caller, require_capability
 from ...database.base import new_id
 from ...database.session import get_db
+from ...governance.mandate import MandateError, check_agent_enforcement
 from ...models.governance import Mandate
 from ...models.tasks import WORK_STATUSES, Task, WorkPackage
 from ...models.workforce import Agent, AgentAssignment, effective_lifecycle_status
@@ -68,9 +69,27 @@ class AssignmentCreate(BaseModel):
 
 _TASK_MANDATE_ACTIONS = frozenset({"create_task", "task"})
 
+# Per-operation mandate binding. operation -> (allowed mandate action_types,
+# action_type passed to agent enforcement/delegation checks):
+#   create     -> {create_task, task}                    -> create_task
+#   update     -> {update_task, create_task, task}       -> update_task
+#   delete     -> {delete_task, create_task, task}       -> delete_task
+#   transition -> {transition_task, create_task, task}   -> transition_task
+#   assign     -> {assign_task, create_task, task}       -> assign_task
+# "create_task"/"task" remain accepted for every operation (blanket residual:
+# a create mandate can still drive sibling operations), but a mandate issued
+# for a narrower operation no longer satisfies unrelated operations.
+_TASK_MANDATE_OPERATIONS: dict[str, tuple[frozenset[str], str]] = {
+    "create": (frozenset({"create_task", "task"}), "create_task"),
+    "update": (frozenset({"update_task", "create_task", "task"}), "update_task"),
+    "delete": (frozenset({"delete_task", "create_task", "task"}), "delete_task"),
+    "transition": (frozenset({"transition_task", "create_task", "task"}), "transition_task"),
+    "assign": (frozenset({"assign_task", "create_task", "task"}), "assign_task"),
+}
+
 
 def _require_mandate_for_nonhuman(
-    db: Session, caller: CallerContext, mandate_id: str | None
+    db: Session, caller: CallerContext, mandate_id: str | None, operation: str = "create"
 ) -> str | None:
     """Non-session callers need a usable, tenant-scoped, task-action mandate.
 
@@ -91,18 +110,80 @@ def _require_mandate_for_nonhuman(
             status_code=403,
             detail={"code": "MANDATE_REQUIRED", "message": "mandate_id wajib diisi untuk pemanggil non-sesi."},
         )
+    allowed_actions, enforcement_action = _TASK_MANDATE_OPERATIONS.get(
+        operation, _TASK_MANDATE_OPERATIONS["create"]
+    )
     mandate = db.get(Mandate, mandate_id)
     if (
         mandate is None
         or mandate.tenant_id != caller.tenant_id
         or not mandate.is_usable()
-        or (mandate.action_type or "").lower() not in _TASK_MANDATE_ACTIONS
+        or (mandate.action_type or "").lower() not in allowed_actions
     ):
         raise HTTPException(
             status_code=403,
             detail={"code": "MANDATE_NOT_FOUND", "message": "Mandate tidak ditemukan atau tidak berlaku untuk aksi task."},
         )
     actor = caller.principal_id or caller.email or caller.scope
+    # Owner binding: a mandate belongs to the plan creator principal stored
+    # at issuance (owner_principal_id); another principal may not spend it.
+    if mandate.owner_principal_id and mandate.owner_principal_id != caller.principal_id:
+        audit_repo.append_event(
+            db,
+            event_type="mandate_owner_mismatch_denied",
+            actor=actor,
+            scope=caller.scope,
+            action="consume_mandate",
+            resource=mandate.id,
+            decision="deny",
+            plan_id=mandate.plan_id,
+            mandate_id=mandate.id,
+            tenant_id=caller.tenant_id,
+            detail={"code": "MANDATE_OWNER_MISMATCH", "operation": operation},
+        )
+        db.commit()  # deny audit must survive; no business write follows
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "MANDATE_OWNER_MISMATCH", "message": "Mandate ini milik principal lain."},
+        )
+    # Agent enforcement at consume time: a mandate bound to an agent is
+    # re-checked (lifecycle + delegation) for this operation before the
+    # nonce burns, so suspension/revocation after issuance fails here too.
+    if mandate.agent_id:
+        agent = db.scalar(
+            select(Agent).where(Agent.id == mandate.agent_id, Agent.tenant_id == caller.tenant_id)
+        )
+        agent_code = None
+        if agent is None:
+            agent_code = "AGENT_NOT_FOUND"
+        else:
+            try:
+                check_agent_enforcement(
+                    db, agent=agent, action_type=enforcement_action,
+                    tenant_id=caller.tenant_id, now=datetime.now(timezone.utc),
+                )
+            except MandateError as exc:
+                agent_code = exc.code
+        if agent_code:
+            audit_repo.append_event(
+                db,
+                event_type="agent_enforcement_denied",
+                actor=actor,
+                scope=caller.scope,
+                action="consume_mandate",
+                resource=mandate.agent_id,
+                decision="deny",
+                plan_id=mandate.plan_id,
+                mandate_id=mandate.id,
+                tenant_id=caller.tenant_id,
+                detail={"code": agent_code, "agent_id": mandate.agent_id,
+                        "action_type": enforcement_action, "operation": operation},
+            )
+            db.commit()  # deny audit must survive; no business write follows
+            raise HTTPException(
+                status_code=403,
+                detail={"code": agent_code, "message": "Enforcement agen untuk aksi task ini ditolak."},
+            )
     result = db.execute(
         update(Mandate)
         .where(Mandate.id == mandate.id, Mandate.nonce_used_at.is_(None))
@@ -296,7 +377,7 @@ def update_work_package(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id, "update")
     package = _resolve_package(db, package_id, caller)
 
     if payload.status is not None and payload.status not in WORK_STATUSES:
@@ -334,7 +415,7 @@ def delete_work_package(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id, "delete")
     package = _resolve_package(db, package_id, caller)
     _drop_assignments(db, [task.id for task in package.tasks])
     db.delete(package)
@@ -359,7 +440,7 @@ def create_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     tenant_id = require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id, "create")
     #: Relasi lintas tenant ditolak 404 (bukan 403) agar keberadaan package
     #: tenant lain tidak terkonfirmasi. tenant_id selalu dari caller.
     package = _resolve_package(db, payload.work_package_id, caller)
@@ -386,7 +467,7 @@ def update_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id, "update")
     task = _resolve_task(db, task_id, caller)
 
     if payload.status is not None and payload.status not in WORK_STATUSES:
@@ -414,7 +495,7 @@ def delete_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id, "delete")
     task = _resolve_task(db, task_id, caller)
     _drop_assignments(db, [task.id])
     db.delete(task)
@@ -453,7 +534,7 @@ def assign_agent(
     baris yang sudah ada, bukan menggandakannya.
     """
     tenant_id = require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id, "assign")
     task = _resolve_task(db, task_id, caller)
     agent = db.scalar(
         scope_to_tenant(select(Agent).where(Agent.slug == payload.agent_slug), Agent, caller)
@@ -550,7 +631,7 @@ def unassign_agent(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id, "assign")
     task = _resolve_task(db, task_id, caller)
     assignment = db.scalar(
         scope_to_tenant(
@@ -590,7 +671,7 @@ def transition_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id, "transition")
     task = _resolve_task(db, task_id, caller)
     if payload.to_status not in WORK_STATUSES:
         raise HTTPException(status_code=422, detail="Status tidak dikenal.")

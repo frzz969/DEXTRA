@@ -275,6 +275,8 @@ def enforce_agent_for_plan(db: Session, *, plan_id: str, tenant_id: str,
 
 
 def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Mandate:
+    if not isinstance(request.ttl_minutes, int) or isinstance(request.ttl_minutes, bool) or not 1 <= request.ttl_minutes <= 1440:
+        raise MandateError("TTL_OUT_OF_RANGE", "ttl_minutes harus antara 1 dan 1440.")
     approval = db.get(Approval, request.approval_id)
     if approval is None:
         raise MandateError("APPROVAL_NOT_FOUND", "Approval tidak ditemukan.")
@@ -344,23 +346,22 @@ def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Ma
             )
             raise
     else:
-        # Legacy unlinked path, made visible: the plan creator HAS a service
-        # account but it resolves to no agent in this tenant, so lifecycle/
-        # delegation enforcement was skipped for this issuance. Audit-only
-        # (flush via append_event; the router owns commit/rollback, exactly
-        # like the deny path above): one event per issuance, never a denial.
+        # Fail closed when the plan creator HAS a service account but it
+        # resolves to no agent in this tenant and no explicit agent_id was
+        # supplied: issuing then would skip lifecycle/delegation enforcement
+        # entirely (agent_id NULL normal path). Legacy/session-created plans
+        # (creator service account None) are unchanged.
         creator_sa_id = _plan_service_account_id(db, request.plan_id, request.tenant_id)
-        if creator_sa_id:
-            audit_repo.append_event(
-                db, event_type="agent_enforcement_skipped_unlinked",
+        if creator_sa_id and request.agent_id is None:
+            _audit_enforcement_denied(
+                db, code="AGENT_NOT_LINKED",
                 actor=_plan_creator(db, request.plan_id, request.tenant_id) or approval.approver_id or "",
-                scope="ops", action="issue_mandate", resource=request.plan_id,
-                decision="allow", plan_id=request.plan_id, tenant_id=request.tenant_id,
-                detail={
-                    "plan_id": request.plan_id,
-                    "service_account_id": creator_sa_id,
-                    "reason": "creator_service_account_has_no_linked_agent",
-                },
+                tenant_id=request.tenant_id, plan_id=request.plan_id,
+                agent_id=creator_sa_id, action_type=request.action_type,
+            )
+            raise MandateError(
+                "AGENT_NOT_LINKED",
+                "Service account pembuat plan tidak tertaut ke agen mana pun pada tenant ini.",
             )
     mandate = Mandate(
         id=f"mnd_{secrets.token_hex(8)}",

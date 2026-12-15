@@ -37,7 +37,7 @@ from ...database.session import get_db
 from ...governance import approval as approval_service
 from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
-from ...models.governance import ApprovalChallenge
+from ...models.governance import Approval, ApprovalChallenge, Mandate
 from ...models.identity import Session as AuthSession
 from ...models.office import OfficeIntake, OfficePlanRequest
 from ...repositories import audit as audit_repo
@@ -352,7 +352,7 @@ def approve_action(
         db.commit()  # audit deny tidak boleh hilang oleh rollback
         raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
-        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION", "AGENT_NOT_FOUND"):
+        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION", "AGENT_NOT_FOUND", "AGENT_NOT_LINKED"):
             db.commit()  # audit deny enforcement tidak boleh hilang oleh rollback
         else:
             db.rollback()
@@ -361,7 +361,24 @@ def approve_action(
         ) from exc
 
     if payload.decision == "rejected":
-        row.status = "rejected"
+        # Per-action rejection must not flip a plan that already has an
+        # approved sibling action (approved approval and/or issued mandate
+        # on this plan): the rejection lives on its own approval row.
+        approved_sibling = db.scalar(
+            select(Approval.id).where(
+                Approval.plan_id == row.plan_id,
+                Approval.tenant_id == tenant_id,
+                Approval.decision == "approved",
+                Approval.id != approval.id,
+            ).limit(1)
+        ) or db.scalar(
+            select(Mandate.id).where(
+                Mandate.plan_id == row.plan_id,
+                Mandate.tenant_id == tenant_id,
+            ).limit(1)
+        )
+        if not approved_sibling:
+            row.status = "rejected"
     else:
         row.status = "partially_approved"
     db.commit()

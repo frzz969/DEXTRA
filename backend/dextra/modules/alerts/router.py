@@ -29,6 +29,7 @@ from ...core.security import CallerContext, require_capability
 from ...database.base import new_id, utcnow
 from ...database.session import get_db
 from ...models.alerts import ALERT_DELIVERY_STATUSES, AlertDelivery
+from ...repositories import audit as audit_repo
 from ...repositories.plans import list_conversation_work_requests
 
 router = APIRouter(tags=["alerts"])
@@ -103,6 +104,22 @@ def create_alert_delivery(
         delivered_at=utcnow(),
     )
     db.add(row)
+    audit_repo.append_event(
+        db,
+        event_type="alert_delivery_recorded",
+        actor=caller.principal_id or caller.email or caller.scope,
+        scope=caller.scope,
+        action="record_alert_delivery",
+        resource=row.id,
+        decision="allow",
+        tenant_id=tenant_id,
+        detail={
+            "alert_hash": row.alert_hash,
+            "kind": row.kind,
+            "provider": row.provider,
+            "status": row.status,
+        },
+    )
     db.commit()
     db.refresh(row)
     return _serialize_delivery(row)

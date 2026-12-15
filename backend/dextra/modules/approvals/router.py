@@ -38,7 +38,7 @@ class ApprovalRequest(BaseModel):
     #: membuat audit mencatat klaim klien apa adanya.
     decision: str = Field(pattern="^(approved|rejected|revision)$")
     reason: str = ""
-    ttl_minutes: int = 30
+    ttl_minutes: int = Field(default=30, ge=1, le=1440)
     agent_id: str | None = None
     # Optional during phased rollout: absent preserves the legacy web UI path;
     # clients enforcing challenges send "<challenge_id>.<code>" (apc_<id>.<6 digits>).
@@ -219,7 +219,7 @@ def decide(
         db.commit()  # audit deny + evaluasi policy tidak boleh hilang oleh rollback
         raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
-        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION", "AGENT_NOT_FOUND"):
+        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION", "AGENT_NOT_FOUND", "AGENT_NOT_LINKED"):
             # Deny enforcement terjadi sebelum Approval dibuat; commit
             # agar audit deny + evaluasi policy tidak hilang.
             db.commit()
