@@ -7,24 +7,31 @@ akan mengonfirmasi keberadaan agen itu).
 """
 from __future__ import annotations
 
+import json
+from datetime import datetime, timezone
+
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...core.authz import require_tenant, scope_to_tenant
 from ...core.security import CallerContext, get_caller, require_capability
-from ...database.base import new_id
+from ...database.base import new_id, utcnow
 from ...database.session import get_db
 from ...models.tasks import Task
 from ...models.workforce import (
     AGENT_LIFECYCLE_STATUSES,
+    MAX_DELEGATION_DEPTH,
     Agent,
     AgentAssignment,
     AgentCapability,
+    Delegation,
+    delegation_active,
     effective_lifecycle_status,
     find_reserved_agent_capabilities,
     is_legal_lifecycle_transition,
+    validate_delegation,
 )
 from ...repositories import audit as audit_repo
 
@@ -62,6 +69,17 @@ class AgentUpdate(BaseModel):
 
 class LifecycleTransitionRequest(BaseModel):
     target_status: str = Field(min_length=1, max_length=16)
+
+
+class DelegationCreate(BaseModel):
+    child_agent_id: str = Field(min_length=1, max_length=64)
+    capabilities: list[str] = Field(default_factory=list)
+    resources: list[str] = Field(default_factory=list)
+    expires_at: datetime
+
+
+class DelegationRevoke(BaseModel):
+    reason: str = Field(default="", max_length=1000)
 
 
 def _reject_reserved_capabilities(capabilities) -> None:
@@ -327,3 +345,241 @@ def transition_agent_lifecycle(
     db.commit()
     db.refresh(agent)
     return _serialize(agent)
+
+
+def _json_list(value) -> list:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return list(value)
+    try:
+        parsed = json.loads(value)
+    except (TypeError, ValueError):
+        return []
+    return list(parsed) if isinstance(parsed, list) else []
+
+
+def _serialize_delegation(row: Delegation, now: datetime | None = None) -> dict:
+    return {
+        "id": row.id,
+        "tenant_id": row.tenant_id,
+        "parent_agent_id": row.parent_agent_id,
+        "child_agent_id": row.child_agent_id,
+        "capabilities": _json_list(row.capabilities_json),
+        "resources": _json_list(row.resources_json),
+        "delegation_depth": row.delegation_depth,
+        "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+        "revoked_at": row.revoked_at.isoformat() if row.revoked_at else None,
+        "revoke_reason": row.revoke_reason or "",
+        "created_by": row.created_by,
+        "is_active": delegation_active(
+            {"expires_at": row.expires_at, "revoked_at": row.revoked_at}, now or utcnow()
+        ),
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
+def _actor(caller: CallerContext) -> str:
+    return caller.principal_id or ("service" if caller.auth_kind == "service_token" else "user")
+
+
+def _parent_delegation_context(db: Session, parent: Agent, caller: CallerContext):
+    """(depth, expiry bound, granted capabilities) of grants that created ``parent``.
+
+    A parent that is itself a delegate may only pass on what its own grant
+    holds, and never past that grant's expiry. Every incoming grant counts
+    (even revoked/expired) so a dead grant cannot be used to reset the chain.
+    """
+    statement = scope_to_tenant(
+        select(Delegation).where(Delegation.child_agent_id == parent.id), Delegation, caller
+    )
+    incoming = db.scalars(statement).all()
+    if not incoming:
+        return 1, None, None
+    depth = max(int(r.delegation_depth or 1) for r in incoming) + 1
+    expiry = max(r.expires_at for r in incoming if r.expires_at is not None)
+    # When several grants created the parent, only capabilities granted by
+    # every binding grant are safe to pass on; intersect across grants that
+    # share the deepest depth.
+    deepest = [r for r in incoming if int(r.delegation_depth or 1) == depth - 1]
+    granted = set(_json_list(deepest[0].capabilities_json))
+    for row in deepest[1:]:
+        granted &= set(_json_list(row.capabilities_json))
+    return depth, expiry, granted
+
+
+def _get_delegation(db: Session, parent: Agent, delegation_id: str, caller: CallerContext) -> Delegation:
+    statement = scope_to_tenant(
+        select(Delegation).where(
+            Delegation.id == delegation_id, Delegation.parent_agent_id == parent.id
+        ),
+        Delegation,
+        caller,
+    )
+    row = db.scalar(statement)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Delegasi tidak ditemukan.")
+    return row
+
+
+@router.post("/agents/{parent_id}/delegations", status_code=201)
+def create_delegation(
+    parent_id: str,
+    payload: DelegationCreate,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("manage_integrations")),
+) -> dict:
+    """Record a parent->child delegation: child caps subset of parent, bounded, revocable.
+
+    Every attempt is audited; a deny commits its audit row before raising,
+    following the lifecycle endpoint pattern.
+    """
+    tenant_id = require_tenant(caller)
+    parent = _resolve_by_id(db, parent_id, caller)
+    actor = _actor(caller)
+    now = utcnow()
+    expires_at = payload.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    depth, parent_expiry, granted = _parent_delegation_context(db, parent, caller)
+    detail = {
+        "parent_agent_id": parent.id,
+        "child_agent_id": payload.child_agent_id,
+        "capabilities": list(payload.capabilities),
+        "resources": list(payload.resources),
+        "expires_at": expires_at.isoformat(),
+        "delegation_depth": depth,
+        "max_delegation_depth": MAX_DELEGATION_DEPTH,
+    }
+
+    def _audit(decision: str, extra: dict, resource: str = "") -> None:
+        audit_repo.append_event(
+            db,
+            event_type="agent_delegation",
+            actor=actor,
+            scope=caller.scope,
+            action="create_delegation",
+            resource=resource or parent.id,
+            decision=decision,
+            tenant_id=caller.tenant_id,
+            detail={**detail, **extra},
+        )
+
+    def _deny(status: int, code: str, message: str, extra: dict | None = None):
+        _audit("deny", {"code": code, **(extra or {})})
+        db.commit()  #: deny-audit must survive the error raise
+        raise HTTPException(status_code=status, detail={"code": code, "message": message, **(extra or {})})
+
+    if effective_lifecycle_status(parent.lifecycle_status) != "ACTIVE":
+        _deny(409, "PARENT_NOT_ACTIVE", "Agen induk tidak berstatus ACTIVE efektif.")
+    if payload.child_agent_id == parent.id:
+        _deny(422, "SELF_DELEGATION", "Agen tidak dapat mendelegasikan ke dirinya sendiri.")
+    child = db.scalar(
+        scope_to_tenant(select(Agent).where(Agent.id == payload.child_agent_id), Agent, caller)
+    )
+    if child is None:
+        _deny(404, "CHILD_NOT_FOUND", "Agen anak tidak ditemukan di tenant pemanggil.")
+    #: Parent capability set is its declared AgentCapability rows; a parent
+    #: that is itself a delegate is further bounded by its incoming grant.
+    parent_caps = {c.capability for c in parent.capabilities}
+    if granted is not None:
+        parent_caps &= granted
+    codes = validate_delegation(
+        parent_caps,
+        payload.capabilities,
+        parent_expiry,
+        expires_at,
+        depth,
+        now=now,
+    )
+    if codes:
+        _deny(
+            422,
+            codes[0],
+            "Delegasi ditolak: " + ", ".join(codes),
+            {"codes": list(codes)},
+        )
+
+    delegation_id = new_id("dlg")
+    row = Delegation(
+        id=delegation_id,
+        tenant_id=tenant_id,
+        parent_agent_id=parent.id,
+        child_agent_id=child.id,
+        capabilities_json=list(dict.fromkeys(payload.capabilities)),
+        resources_json=list(dict.fromkeys(payload.resources)),
+        delegation_depth=depth,
+        expires_at=expires_at,
+        created_by=actor,
+    )
+    db.add(row)
+    _audit("allow", {}, resource=delegation_id)
+    db.commit()
+    db.refresh(row)
+    return _serialize_delegation(row, now=now)
+
+
+@router.post("/agents/{parent_id}/delegations/{delegation_id}/revoke")
+def revoke_delegation(
+    parent_id: str,
+    delegation_id: str,
+    payload: DelegationRevoke,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("manage_integrations")),
+) -> dict:
+    require_tenant(caller)
+    parent = _resolve_by_id(db, parent_id, caller)
+    row = _get_delegation(db, parent, delegation_id, caller)
+    actor = _actor(caller)
+    detail = {
+        "parent_agent_id": parent.id,
+        "child_agent_id": row.child_agent_id,
+        "delegation_id": row.id,
+        "reason": payload.reason,
+    }
+
+    def _audit(decision: str, extra: dict) -> None:
+        audit_repo.append_event(
+            db,
+            event_type="agent_delegation",
+            actor=actor,
+            scope=caller.scope,
+            action="revoke_delegation",
+            resource=row.id,
+            decision=decision,
+            tenant_id=caller.tenant_id,
+            detail={**detail, **extra},
+        )
+
+    if row.revoked_at is not None:
+        _audit("deny", {"code": "ALREADY_REVOKED"})
+        db.commit()  #: deny-audit must survive the error raise
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "ALREADY_REVOKED", "message": "Delegasi sudah dicabut."},
+        )
+    row.revoked_at = utcnow()
+    row.revoke_reason = payload.reason
+    _audit("allow", {})
+    db.commit()
+    db.refresh(row)
+    return _serialize_delegation(row)
+
+
+@router.get("/agents/{parent_id}/delegations")
+def list_delegations(
+    parent_id: str,
+    child_agent_id: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(get_caller),
+) -> dict:
+    parent = _resolve_by_id(db, parent_id, caller)
+    statement = scope_to_tenant(
+        select(Delegation).where(Delegation.parent_agent_id == parent.id), Delegation, caller
+    )
+    if child_agent_id is not None:
+        statement = statement.where(Delegation.child_agent_id == child_agent_id)
+    rows = db.scalars(statement.order_by(Delegation.created_at.desc(), Delegation.id)).all()
+    now = utcnow()
+    return {"items": [_serialize_delegation(r, now=now) for r in rows]}

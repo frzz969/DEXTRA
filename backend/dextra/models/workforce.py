@@ -6,7 +6,10 @@ mengisi direktori.
 """
 from __future__ import annotations
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
+from datetime import datetime, timezone
+from typing import Mapping
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database.base import Base, IdMixin, TimestampMixin, new_id
@@ -73,6 +76,90 @@ def find_reserved_agent_capabilities(capabilities) -> tuple[str, ...]:
     return tuple(c for c in RESERVED_AGENT_CAPABILITIES if c in declared)
 
 
+#: Maximum parent->child delegation chain length (AGENTS.md section 4: no
+#: privilege escalation via nesting). A root->child grant is depth 1; the
+#: deepest legal grant is depth 3. Depth 4+ is rejected fail-closed.
+MAX_DELEGATION_DEPTH = 3
+
+#: Typed reason codes returned by ``validate_delegation``.
+DELEGATION_RESERVED_CAPABILITY = "RESERVED_CAPABILITY_NOT_DELEGABLE"
+DELEGATION_CAPABILITY_ESCALATION = "CAPABILITY_ESCALATION"
+DELEGATION_DEPTH_EXCEEDED = "DELEGATION_DEPTH_EXCEEDED"
+DELEGATION_INVALID_DEPTH = "INVALID_DELEGATION_DEPTH"
+DELEGATION_EXPIRY_REQUIRED = "EXPIRY_REQUIRED"
+DELEGATION_EXPIRY_EXCEEDS_PARENT = "EXPIRY_EXCEEDS_PARENT"
+DELEGATION_EXPIRY_NOT_IN_FUTURE = "EXPIRY_NOT_IN_FUTURE"
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def is_subset(child_capabilities, parent_capabilities) -> bool:
+    """True iff every child capability is held by the parent (fail-closed).
+
+    A parent with no capabilities is the empty set, so only an empty child
+    set is a subset.
+    """
+    return {str(c) for c in child_capabilities or ()} <= {str(c) for c in parent_capabilities or ()}
+
+
+def _row_value(row, name: str):
+    if isinstance(row, Mapping):
+        return row.get(name)
+    return getattr(row, name, None)
+
+
+def delegation_active(row, now: datetime) -> bool:
+    """True iff a delegation row (dict or object) is not revoked and not expired."""
+    if _row_value(row, "revoked_at") is not None:
+        return False
+    expires_at = _as_utc(_row_value(row, "expires_at"))
+    if expires_at is None:
+        return True
+    return expires_at > _as_utc(now)
+
+
+def validate_delegation(
+    parent_capabilities,
+    child_capabilities,
+    parent_expires_at: datetime | None,
+    child_expires_at: datetime | None,
+    depth: int,
+    max_depth: int = MAX_DELEGATION_DEPTH,
+    now: datetime | None = None,
+) -> tuple[str, ...]:
+    """Pure delegation check; empty tuple means legal.
+
+    ``parent_expires_at`` is the expiry of the delegation that created the
+    parent, or ``None`` when the parent is a root (not itself delegated).
+    A child grant may never outlive it. Reserved capabilities are never
+    delegable, even if the parent somehow holds them.
+    """
+    codes: list[str] = []
+    child = {str(c) for c in child_capabilities or ()}
+    if child & set(RESERVED_AGENT_CAPABILITIES):
+        codes.append(DELEGATION_RESERVED_CAPABILITY)
+    if not is_subset(child, parent_capabilities):
+        codes.append(DELEGATION_CAPABILITY_ESCALATION)
+    if not isinstance(depth, int) or isinstance(depth, bool) or depth < 1:
+        codes.append(DELEGATION_INVALID_DEPTH)
+    elif depth > max_depth:
+        codes.append(DELEGATION_DEPTH_EXCEEDED)
+    child_expiry = _as_utc(child_expires_at)
+    if child_expiry is None:
+        codes.append(DELEGATION_EXPIRY_REQUIRED)
+    else:
+        if now is not None and child_expiry <= _as_utc(now):
+            codes.append(DELEGATION_EXPIRY_NOT_IN_FUTURE)
+        parent_expiry = _as_utc(parent_expires_at)
+        if parent_expiry is not None and child_expiry > parent_expiry:
+            codes.append(DELEGATION_EXPIRY_EXCEEDS_PARENT)
+    return tuple(codes)
+
+
 class Agent(Base, IdMixin, TimestampMixin):
     __tablename__ = "agents"
     __table_args__ = (UniqueConstraint("tenant_id", "slug", name="agent_tenant_slug"),)
@@ -122,6 +209,37 @@ class AgentVersion(Base, IdMixin, TimestampMixin):
     notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
     agent: Mapped[Agent] = relationship(back_populates="versions")
+
+
+class Delegation(Base, IdMixin, TimestampMixin):
+    """A recorded, revocable parent->child attenuation (AGENTS.md section 4).
+
+    The child receives only ``capabilities_json`` (a subset of the parent's),
+    only on ``resources_json``, and only until ``expires_at`` -- which never
+    outlives the delegation that created the parent. Enforcement at mandate
+    issuance is a follow-up; this row is the auditable grant of record.
+    """
+
+    __tablename__ = "delegations"
+
+    tenant_id: Mapped[str] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    parent_agent_id: Mapped[str] = mapped_column(
+        ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    child_agent_id: Mapped[str] = mapped_column(
+        ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    capabilities_json: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    resources_json: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    #: Chain length of this grant: 1 for a root parent, +1 per nesting level.
+    delegation_depth: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoke_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: Real principal that created the grant (same actor audit rows use).
+    created_by: Mapped[str] = mapped_column(String(120), nullable=False)
 
 
 class AgentAssignment(Base, IdMixin, TimestampMixin):
