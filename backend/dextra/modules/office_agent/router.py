@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,6 +41,7 @@ from ...models.governance import ApprovalChallenge
 from ...models.identity import Session as AuthSession
 from ...models.office import OfficeIntake, OfficePlanRequest
 from ...repositories import audit as audit_repo
+from . import intake_rules
 
 router = APIRouter(tags=["office-agent"])
 
@@ -391,75 +391,33 @@ class ClarifyPayload(BaseModel):
     answers: dict = Field(default_factory=dict)
 
 
-_REQUIRED = {
-    "send_email": ["recipient", "subject", "body"],
-    "create_task": ["title"],
-    "create_calendar_event": ["title", "when"],
-}
+_REQUIRED = intake_rules.REQUIRED
 
-_ALLOWED_TIMEZONES = {"Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"}
-_TIMEZONE_LABELS = {"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar", "WIT": "Asia/Jayapura"}
+_ALLOWED_TIMEZONES = intake_rules.ALLOWED_TIMEZONES
+_TIMEZONE_LABELS = intake_rules.TIMEZONE_LABELS
 
 
 def _canonicalize_timezone(fields: dict) -> dict:
     """Normalisasi timezone bila payload sudah membawanya; tolak selain allowlist."""
-    raw = None
-    for key in ("timezone", "time_zone", "tz"):
-        if fields.get(key) not in (None, ""):
-            raw = fields[key]
-            break
-    for key in ("time_zone", "tz"):
-        fields.pop(key, None)
-    if raw is None:
-        fields.pop("timezone", None)
-        return fields
-    value = str(raw).strip()
-    value = _TIMEZONE_LABELS.get(value.upper(), value)
-    value = next((tz for tz in _ALLOWED_TIMEZONES if tz.lower() == value.lower()), value)
-    if value not in _ALLOWED_TIMEZONES:
+    try:
+        return intake_rules.canonicalize_timezone(fields)
+    except intake_rules.InvalidTimezone as exc:
         raise HTTPException(
             status_code=422,
-            detail={"code": "INVALID_TIMEZONE", "message": f"timezone tidak diizinkan: {raw}"},
-        )
-    fields["timezone"] = value
-    return fields
+            detail={"code": "INVALID_TIMEZONE", "message": str(exc)},
+        ) from exc
 
 
 def _classify(text: str) -> str:
-    low = text.lower()
-    if any(k in low for k in ("email", "mail", "kirim", "surat")):
-        return "send_email"
-    if any(k in low for k in ("task", "tugas", "todo")):
-        return "create_task"
-    if any(k in low for k in ("meeting", "jadwal", "calendar", "acara", "rapat")):
-        return "create_calendar_event"
-    return "send_email"
+    return intake_rules.classify(text)
 
 
 def _extract(text: str, fields: dict) -> dict:
-    f = dict(fields)
-    low = text.lower()
-    patterns = {
-        "recipient": r"(?:to|kepada|recipient)\s*[:=]\s*([^\n,;]+)",
-        "subject": r"(?:subject|subjek)\s*[:=]\s*([^\n]+)",
-        "title": r"(?:title|judul)\s*[:=]\s*([^\n]+)",
-        "when": r"(?:when|kapan|pada|at)\s*[:=]\s*([^\n]+)",
-        "body": r"(?:body|isi)\s*[:=]\s*([^\n]+)",
-        "timezone": r"(?:timezone|zona waktu|tz)\s*[:=]\s*([^\n,;]+)",
-    }
-    for name, pattern in patterns.items():
-        m = re.search(pattern, low)
-        if m and name not in f:
-            f[name] = m.group(1).strip()
-    return f
+    return intake_rules.extract_fields(text, fields)
 
 
 def _questions(intent: str, fields: dict) -> list[dict]:
-    out = []
-    for req in _REQUIRED[intent]:
-        if req not in fields or not fields.get(req):
-            out.append({"field": req, "question": f"Isi {req} untuk {intent}."})
-    return out
+    return intake_rules.questions_for(intent, fields)
 
 
 def _serialize_intake(intake: OfficeIntake) -> dict:
@@ -479,20 +437,39 @@ def _build_plan(intake: OfficeIntake, fields: dict, db, tenant_id, caller) -> st
     if intake.plan_id:
         return intake.plan_id
     intent = intake.intent
-    if intent == "send_email":
-        params = {"to": fields.get("recipient", ""), "subject": fields.get("subject", ""), "body": fields.get("body", "")}
-    elif intent == "create_task":
-        params = {"title": fields.get("title", ""), "description": fields.get("body", "")}
+    # Bounded multi-action: only when every segment independently classifies
+    # (explicit keyword + a required field). Stored whole-text fields act as
+    # the timezone base and fill-only overlay (clarification answers); a
+    # segment's own extraction always wins. None -> exact legacy path below.
+    try:
+        segment_actions = intake_rules.build_segment_actions(
+            intake.raw_text or "", base_fields=fields, overlay_fields=fields
+        )
+    except intake_rules.InvalidTimezone as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_TIMEZONE", "message": str(exc)},
+        ) from exc
+    if segment_actions is not None:
+        actions = [
+            {**action, "source_ref": {"intake_id": intake.id}}
+            for action in segment_actions
+        ]
     else:
-        params = {"title": fields.get("title", ""), "when": fields.get("when", "")}
-        if fields.get("timezone"):
-            params["timezone"] = fields["timezone"]
-    actions = [{
-        "action_id": "act-1",
-        "action_type": intent,
-        "params": params,
-        "source_ref": {"intake_id": intake.id},
-    }]
+        if intent == "send_email":
+            params = {"to": fields.get("recipient", ""), "subject": fields.get("subject", ""), "body": fields.get("body", "")}
+        elif intent == "create_task":
+            params = {"title": fields.get("title", ""), "description": fields.get("body", "")}
+        else:
+            params = {"title": fields.get("title", ""), "when": fields.get("when", "")}
+            if fields.get("timezone"):
+                params["timezone"] = fields["timezone"]
+        actions = [{
+            "action_id": "act-1",
+            "action_type": intent,
+            "params": params,
+            "source_ref": {"intake_id": intake.id},
+        }]
     row = _store_plan(
         db,
         caller,
@@ -532,7 +509,21 @@ def create_intake(
         if payload.context.get(key) not in (None, ""):
             fields[key] = payload.context[key]
     _canonicalize_timezone(fields)
-    questions = _questions(intent, fields)
+    # Bounded multi-action gate: questions come from the first incomplete
+    # segment. Limitation: no multi-segment clarify state machine -- answers
+    # merge into the stored whole fields and fill missing segment keys.
+    try:
+        segments = intake_rules.segment_intake(payload.text, base_fields=fields)
+    except intake_rules.InvalidTimezone as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_TIMEZONE", "message": str(exc)},
+        ) from exc
+    if segments is not None:
+        intent = segments[0]["intent"]
+        questions = intake_rules.first_incomplete_questions(segments)
+    else:
+        questions = _questions(intent, fields)
 
     intake = OfficeIntake(
         id=new_id("int"),
