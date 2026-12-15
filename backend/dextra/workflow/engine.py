@@ -260,13 +260,17 @@ def advance(
         try:
             output = _run_step(db, run, step, actor=actor)
         except Exception as exc:  # noqa: BLE001 - kegagalan langkah harus tercatat
-            message = str(exc)
+            # Yang disimpan/ditampilkan hanya kode aman + teks generik.
+            # Teks exception bisa memuat pesan upstream berisi path/SQL/detail
+            # adapter, jadi tidak pernah masuk row.error/run.error/audit;
+            # nama kelas exception cukup untuk diagnosis internal.
+            code = getattr(exc, "code", None) or type(exc).__name__
             if row.attempts >= step.max_attempts:
                 row.status = "failed"
-                row.error = message[:500]
+                row.error = code[:500]
                 row.finished_at = datetime.now(timezone.utc)
                 run.status = "failed"
-                run.error = f"Langkah {step.id} gagal: {message}"[:500]
+                run.error = f"Langkah {step.id} gagal ({code})."[:500]
                 run.finished_at = datetime.now(timezone.utc)
                 _checkpoint(db, run, state)
                 audit_repo.append_event(
@@ -278,13 +282,14 @@ def advance(
                     resource=run.id,
                     decision="deny",
                     tenant_id=run.tenant_id,
-                    detail={"step_id": step.id, "attempts": row.attempts, "error": message[:200]},
+                    detail={"step_id": step.id, "attempts": row.attempts,
+                            "code": code, "error_class": type(exc).__name__},
                 )
                 db.flush()
                 return run
             # Sisa percobaan: kembalikan ke pending, putaran berikutnya mencoba lagi.
             row.status = "pending"
-            row.error = message[:500]
+            row.error = code[:500]
             db.flush()
             continue
 

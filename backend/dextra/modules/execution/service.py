@@ -39,6 +39,14 @@ class ExecutionError(Exception):
 
 ADAPTER_NAME = "outbox"
 
+# Pesan client-facing untuk kegagalan adapter: generik dan stabil. Detail
+# exception internal (teks exception bisa memuat path/SQL/isi adapter) tidak pernah
+# sampai ke HTTP response atau result tersimpan; nama kelas exception cukup
+# untuk audit internal.
+EXECUTOR_FAILURE_MESSAGE = (
+    "Eksekusi gagal di executor. Hubungi administrator dengan execution id."
+)
+
 OUTBOX_DIR = Path("data/outbox")
 
 
@@ -111,7 +119,7 @@ def execute(
     action_id: str,
     action_type: str | None = None,
     params: dict | None = None,
-    actor: str = "executor",
+    actor: str,
     principal_id: str | None = None,
     correlation_id: str = "",
     tenant_id: str | None = None,
@@ -232,23 +240,27 @@ def execute(
         execution.duration_ms = int((finished - started).total_seconds() * 1000)
         db.add(ExecutionStep(
             id=f"stp_{execution.id}_2", execution_id=execution.id, seq=2,
-            name="action_executed", status="failed", detail=str(last_exc),
+            name="action_executed", status="failed",
+            detail=f"error_class={type(last_exc).__name__}",
         ))
+        execution.error = "EXECUTOR_FAILURE"
         audit_repo.append_event(
             db, event_type="action_blocked", actor=actor, scope="ops",
             action=action_type, resource=mandate_id, decision="deny",
             plan_id=mandate.plan_id, mandate_id=mandate.id, execution_id=execution.id,
             tenant_id=tenant_id or mandate.tenant_id, correlation_id=correlation_id,
-            detail={"code": "EXECUTOR_FAILURE", "message": str(last_exc)},
+            detail={"code": "EXECUTOR_FAILURE", "message": EXECUTOR_FAILURE_MESSAGE,
+                    "error_class": type(last_exc).__name__},
         )
         db.commit()
-        raise ExecutionError("EXECUTOR_FAILURE", str(last_exc))
+        raise ExecutionError("EXECUTOR_FAILURE", EXECUTOR_FAILURE_MESSAGE)
 
+    # result_id mengidentifikasi artefak outbox; path filesystem tidak
+    # disimpan/dikembalikan (path internal server, bukan kontrak API).
     result = {
         "adapter": ADAPTER_NAME,
         "provider": "outbox",
         "result_id": result_id,
-        "path": str(path),
         "action_type": action_type,
     }
     finished = datetime.now(timezone.utc)

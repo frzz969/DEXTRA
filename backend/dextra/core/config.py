@@ -51,7 +51,7 @@ class Settings:
 
     @property
     def is_development(self) -> bool:
-        return self.environment in ("development", "test")
+        return self.environment.strip().lower() in ("development", "test")
 
 
 _DEV_AGENT_TOKEN = "agent-dev-token"
@@ -89,9 +89,12 @@ def get_settings() -> Settings:
         "http://127.0.0.1:8899,http://localhost:8899,http://127.0.0.1:3000,http://localhost:3000",
     )
     origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
-    environment = _env("DEXTRA_ENV", "development")
+    # Kosong bila tidak diset: unset bukan development. Validator memakai
+    # nilai resolved yang sama, jadi display, cookie default, dan gerbang
+    # token tidak bisa berbeda soal env mana yang berlaku.
+    environment = _env("DEXTRA_ENV", "").strip().lower()
     _validate_production_secrets(
-        os.environ.get("DEXTRA_ENV") or "",
+        environment,
         _env("DEXTRA_AGENT_TOKEN", _DEV_AGENT_TOKEN),
         _env("DEXTRA_OPS_TOKEN", _DEV_OPS_TOKEN),
     )

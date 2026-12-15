@@ -14,9 +14,17 @@ from ...database.session import get_db
 from ...models.execution import Execution
 from ...models.governance import Mandate
 from ...repositories import audit as audit_repo
-from .service import ExecutionError, execute as run_execution
+from .service import EXECUTOR_FAILURE_MESSAGE, ExecutionError, execute as run_execution
 
 router = APIRouter(tags=["execution"])
+
+
+def _safe_error_message(exc: ExecutionError) -> str:
+    # Kegagalan executor selalu generik di client, apa pun isi exception
+    # internal di service. Kode lain membawa pesan server yang sudah aman.
+    if exc.code == "EXECUTOR_FAILURE":
+        return EXECUTOR_FAILURE_MESSAGE
+    return exc.message
 
 
 class ExecuteRequest(BaseModel):
@@ -137,7 +145,7 @@ def create_execution(
         )
     except ExecutionError as exc:
         # Umumnya 409 (ditolak aturan); derivasi gagal 422, owner mismatch 403.
-        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": _safe_error_message(exc)}) from exc
     return {
         "id": execution.id,
         "status": execution.status,
@@ -370,7 +378,7 @@ def retry_execution(
             status_code=exc.status_code,
             detail={
                 "code": exc.code,
-                "message": exc.message,
+                "message": _safe_error_message(exc),
                 "original_execution_id": original.id,
                 "mandate_id": original.mandate_id,
             },

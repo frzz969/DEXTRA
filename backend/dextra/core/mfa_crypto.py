@@ -5,10 +5,12 @@ HMAC-based stream cipher (hashlib/hmac) dengan nonce acak per nilai.
 Format: enc$v1$<nonce_b64>$<ct_b64>  (kunci scrypt pakai salt tetap, bukan per-nilai)
 
 Aturan jujur:
-- Dev/test tanpa DEXTRA_MFA_KEY: encryption DISABLED, secret disimpan apa
-  adanya (back-compat, TANPA klaim enkripsi). Peringatan dicatat sekali.
-- Production (DEXTRA_ENV=production): kunci WAJIB ada, jangan startup diam-diam
-  dengan plaintext.
+- Env lokal eksplisit (development/local/test, strip/lower) tanpa
+  DEXTRA_MFA_KEY: encryption DISABLED, secret disimpan apa adanya
+  (back-compat, TANPA klaim enkripsi). Peringatan dicatat sekali.
+- Env apa pun di luar allowlist itu (kosong/tidak diset, production,
+  staging, salah eja): kunci WAJIB ada, jangan startup diam-diam dengan
+  plaintext. Allowlist satu sumber dengan config._DEV_TOKEN_ENVS.
 - Nilai lama (tanpa prefix enc$) otomatis dibaca sebagai plaintext supaya
   migrasi tidak memutus user yang sudah enroll; ditulis ulang terenkripsi
   pada enrollment/rotasi berikutnya.
@@ -20,6 +22,10 @@ import hashlib
 import hmac
 import os
 import secrets
+
+# config.py adalah leaf module (hanya os/dataclass), jadi import ini tidak
+# membentuk siklus: config tidak mengimpor mfa_crypto.
+from .config import _DEV_TOKEN_ENVS
 
 _PREFIX = "enc$v1$"
 _warned = False
@@ -41,7 +47,7 @@ def _warn_once() -> None:
     import logging
     logging.getLogger(__name__).warning(
         "DEXTRA_MFA_KEY tidak diset: mfa_secret disimpan PLAINTEXT (dev/test saja). "
-        "Di production set DEXTRA_MFA_KEY sebelum start."
+        "Di luar env lokal eksplisit set DEXTRA_MFA_KEY sebelum start."
     )
 
 
@@ -60,9 +66,12 @@ def encrypt_secret(secret: str) -> str:
         raise ValueError("secret kosong")
     key = _key()
     if key is None:
-        env = (os.environ.get("DEXTRA_ENV") or "development").strip().lower()
-        if env == "production":
-            raise RuntimeError("DEXTRA_MFA_KEY wajib diset di production mode")
+        env = (os.environ.get("DEXTRA_ENV") or "").strip().lower()
+        if env not in _DEV_TOKEN_ENVS:
+            raise RuntimeError(
+                "DEXTRA_MFA_KEY wajib diset di luar lingkungan lokal eksplisit "
+                "(development/local/test)"
+            )
         _warn_once()
         return secret
     nonce = secrets.token_bytes(16)
