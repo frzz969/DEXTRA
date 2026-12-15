@@ -309,7 +309,7 @@
       /* No server context. Say which one is missing instead of calling an
        * authenticated session a "demo persona". */
       if (D.store && D.store.mode === 'live') {
-        return 'Sesi server aktif, tetapi gateway MCP (v1) belum menerima token: ' +
+        return 'Sesi server aktif, tetapi konteks pemanggil belum diterima: ' +
           'data work package, mandat, eksekusi, dan audit tidak terbaca.';
       }
       return 'Mode demo: persona contoh, bukan identitas terautentikasi.';
@@ -353,17 +353,470 @@
   }
   var api = window.DEXTRA_API.create(createOpts);
 
+  /* ---------------- REST adapter (satu transport untuk UI inti) ----------------
+   * D.api.call(toolName, args) adalah interface publik lama dan TIDAK berubah:
+   * views memanggil nama tool, adapter di bawah menerjemahkannya ke REST
+   * FastAPI dan mengembalikan bentuk data yang sama persis dengan handler MCP
+   * (apps/mcp-server/src/handlers.ts: mapPlan/mapMandate/mapExecution/
+   * mapAuditEvent/mapSpecialist/mapOrgRules, urutan audit, ringkasan eksekusi).
+   * Jadi store/views tidak berubah; hanya jaringan di bawahnya yang pindah.
+   *
+   * Mode ditentukan boot (lihat D.boot):
+   *   api._restMode === true  -> semua tool di bawah dipetakan ke REST.
+   *   api._restMode === false -> fallback lama: token ops MCP tanpa sesi REST,
+   *     api.call diteruskan ke gateway MCP persis seperti sebelum ini.
+   * Tool tanpa padanan REST menolak dengan error eksplisit; tidak ada
+   * panggilan MCP diam-diam dari jalur REST, terutama untuk mutasi. */
+  var rawMcpCall = api.call.bind(api);
+  api._rawMcpCall = rawMcpCall;
+  api._restMode = true;
+
+  function restQs(params) {
+    var parts = [];
+    Object.keys(params || {}).forEach(function (k) {
+      var v = params[k];
+      if (v !== null && v !== undefined && v !== '') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+    });
+    return parts.length ? '?' + parts.join('&') : '';
+  }
+  function restGet(path, params) { return api.rest('GET', '/api/v1' + path + restQs(params)); }
+  function restPost(path, body) { return api.rest('POST', '/api/v1' + path, body || {}); }
+  /* Backend membatasi limit per halaman (plans 100, mandates/executions 200,
+   * audit 500); handler MCP mengambil semua halaman sampai cap. Samakan:
+   * halaman diteruskan sampai halaman pendek atau cap tercapai. */
+  function fetchAllItems(path, params, pageSize, cap) {
+    var out = [], offset = 0;
+    cap = cap || 500;
+    function next() {
+      var q = Object.assign({}, params || {}, { limit: pageSize, offset: offset });
+      return restGet(path, q).then(function (d) {
+        var items = (d && d.items) || [];
+        out = out.concat(items);
+        offset += items.length;
+        if (items.length === pageSize && out.length < cap) return next();
+        return { items: out.slice(0, cap), truncated: out.length > cap || (items.length === pageSize && out.length >= cap) };
+      });
+    }
+    return next();
+  }
+  function isRec(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function str(v) { return typeof v === 'string' && v !== '' ? v : undefined; }
+  function prefixedPlanHash(hash) {
+    if (typeof hash !== 'string' || hash === '') return undefined;
+    return hash.indexOf('sha256:') === 0 ? hash : 'sha256:' + hash;
+  }
+  /* Backend plan status -> status kontrak yang views/UI kenal (persis
+   * PLAN_STATUS_TO_CONTRACT di handlers.ts): received->DRAFT,
+   * approved->READY, partially_approved->NEEDS_REVIEW, rejected->BLOCKED.
+   * Nilai backend lain (termasuk nilai kontrak yang sudah benar) diteruskan
+   * apa adanya; counts()/displayStatus() di store menangani sisanya. */
+  var PLAN_STATUS_TO_CONTRACT = { received: 'DRAFT', approved: 'READY', partially_approved: 'NEEDS_REVIEW', rejected: 'BLOCKED' };
+  function mapPlan(row) {
+    var rawStatus = (row && typeof row.status === 'string') ? row.status : '';
+    var mapped = {
+      plan_id: row && row.plan_id, request_id: row && row.request_id,
+      created_at: row && row.created_at,
+      status: PLAN_STATUS_TO_CONTRACT[rawStatus] || rawStatus,
+      intent: '', actions: (row && Array.isArray(row.actions)) ? row.actions : [],
+      findings: (row && Array.isArray(row.findings)) ? row.findings : []
+    };
+    var hash = prefixedPlanHash(row && row.plan_hash);
+    if (hash !== undefined) mapped.plan_hash = hash;
+    return mapped;
+  }
+  var MANDATE_STATUS_TO_CONTRACT = { issued: 'active', approved: 'active', executing: 'active' };
+  function mapMandate(row) {
+    var rawStatus = (row && typeof row.status === 'string') ? row.status : '';
+    var mapped = {
+      mandate_id: row && row.id, plan_id: row && row.plan_id,
+      approval_id: (row && row.approval_id) || '', issued_at: row && row.issued_at,
+      expires_at: row && row.expires_at,
+      allowed_action_ids: str(row && row.action_id) ? [row.action_id] : [],
+      allowed_action_types: str(row && row.action_type) ? [row.action_type] : [],
+      status: MANDATE_STATUS_TO_CONTRACT[rawStatus] || rawStatus,
+      issued_by: str(row && row.approver_id) || ''
+    };
+    var owner = str(row && row.owner_principal_id);
+    if (owner !== undefined) mapped.owner_principal_id = owner;
+    return mapped;
+  }
+  var EXECUTION_STATUS_TO_CONTRACT = { succeeded: 'sent', failed: 'failed', running: 'queued', pending: 'queued', blocked: 'blocked' };
+  function parseResultJson(row) {
+    var raw = row && row.result;
+    if (typeof raw === 'string') {
+      try { var p = JSON.parse(raw); return (p && typeof p === 'object') ? p : {}; } catch (e) { return {}; }
+    }
+    return (raw && typeof raw === 'object') ? raw : {};
+  }
+  function mapExecution(row) {
+    var rawStatus = (row && typeof row.status === 'string') ? row.status : '';
+    var result = parseResultJson(row);
+    var evidence = { provider: str(result.provider) || str(row && row.adapter) || 'outbox' };
+    if (str(result.result_id)) evidence.result_id = result.result_id;
+    if (str(result.path)) evidence.outbox_path = result.path;
+    evidence.note = 'backend_status:' + rawStatus;
+    var mapped = {
+      execution_id: row && row.id, mandate_id: row && row.mandate_id,
+      action_id: row && row.action_id,
+      result: EXECUTION_STATUS_TO_CONTRACT[rawStatus] || 'queued',
+      reason_code: str(result.code) || null, evidence: evidence
+    };
+    if (str(row && row.started_at)) mapped.executed_at = row.started_at;
+    if (row && typeof row.duration_ms === 'number') {
+      mapped.usage = { provider: evidence.provider, model: null, tokens_in: null, tokens_out: null, cost_usd: null, latency_ms: row.duration_ms };
+    }
+    return mapped;
+  }
+  function summarizeExecutions(rows) {
+    var byResult = { sent: 0, blocked: 0, failed: 0, queued: 0 }, latencies = [];
+    var tokenRows = 0, tokensIn = 0, tokensOut = 0, costRows = 0, costTotal = 0;
+    var costBySource = { provider_reported: 0, rate_card: 0, unknown: 0 };
+    rows.forEach(function (row) {
+      if (typeof row.result === 'string' && row.result in byResult) byResult[row.result] += 1;
+      var usage = row.usage;
+      if (!usage || typeof usage !== 'object') return;
+      if (typeof usage.latency_ms === 'number') latencies.push(usage.latency_ms);
+      if (usage.tokens_in !== null && usage.tokens_out !== null && typeof usage.tokens_in === 'number' && typeof usage.tokens_out === 'number') { tokenRows++; tokensIn += usage.tokens_in; tokensOut += usage.tokens_out; }
+      if (typeof usage.cost_usd === 'number') {
+        costRows++; costTotal += usage.cost_usd;
+        if (usage.cost_source === 'provider_reported' || usage.cost_source === 'rate_card') costBySource[usage.cost_source]++; else costBySource.unknown++;
+      }
+    });
+    var sorted = latencies.slice().sort(function (a, b) { return a - b; });
+    function pct(p) { if (!sorted.length) return null; var rank = Math.ceil((p / 100) * sorted.length) - 1; return sorted[Math.min(Math.max(rank, 0), sorted.length - 1)]; }
+    return {
+      total: rows.length, by_result: byResult,
+      dispatch_rate: rows.length === 0 ? null : (byResult.sent || 0) / rows.length,
+      latency: { scope: 'adapter_call', measured: sorted.length, p50_ms: pct(50), p95_ms: pct(95), max_ms: sorted.length ? sorted[sorted.length - 1] : null },
+      tokens: { measured: tokenRows, input: tokensIn, output: tokensOut, total: tokensIn + tokensOut },
+      cost_usd: { measured: costRows, total: costTotal, by_source: costBySource }
+    };
+  }
+  var AUDIT_ACTOR_TO_CONTRACT = { agent: 'agent', dashboard: 'dashboard', executor: 'executor', service: 'service', user: 'dashboard', ops: 'executor', system: 'service' };
+  function mapAuditEvent(row) {
+    var rawType = str(row && row.event_type) || '', rawActor = str(row && row.actor) || '';
+    var detail = {}, rawDetail = (row && isRec(row.detail)) ? row.detail : {};
+    Object.keys(rawDetail).forEach(function (k) { var v = rawDetail[k]; detail[k] = typeof v === 'string' ? v : JSON.stringify(v); });
+    if (rawActor !== '' && AUDIT_ACTOR_TO_CONTRACT[rawActor] !== undefined && AUDIT_ACTOR_TO_CONTRACT[rawActor] !== rawActor) detail._actor_raw = rawActor;
+    if (str(row && row.action)) detail._action = row.action;
+    if (str(row && row.resource)) detail._resource = row.resource;
+    if (str(row && row.decision)) detail._decision = row.decision;
+    if (str(row && row.scope)) detail._scope = row.scope;
+    if (row && typeof row.seq === 'number') detail._seq = String(row.seq);
+    if (str(row && row.correlation_id)) detail._correlation_id = row.correlation_id;
+    var mapped = { event_id: row && row.id, at: row && row.at, type: rawType, actor: AUDIT_ACTOR_TO_CONTRACT[rawActor] || 'service', detail: detail };
+    if (str(row && row.plan_id)) mapped.plan_id = row.plan_id;
+    if (str(row && row.mandate_id)) mapped.mandate_id = row.mandate_id;
+    if (str(row && row.execution_id)) mapped.action_id = row.execution_id;
+    if (str(rawDetail.plan_hash)) mapped.plan_hash = rawDetail.plan_hash;
+    if (str(rawDetail.code)) mapped.reason_code = rawDetail.code;
+    if (str(row && row.entry_hash)) mapped.hash = row.entry_hash;
+    return mapped;
+  }
+  function mapSpecialist(row) {
+    var mapped = {};
+    var slug = str(row && row.slug) || str(row && row.id); if (slug !== undefined) mapped.id = slug;
+    var name = str(row && row.display_name) || str(row && row.name); if (name !== undefined) mapped.name = name;
+    var role = str(row && row.agent_type) || str(row && row.role); if (role !== undefined) mapped.role = role;
+    if (row && Array.isArray(row.capabilities)) mapped.tools = row.capabilities.filter(function (t) { return typeof t === 'string'; });
+    else if (row && Array.isArray(row.tools)) mapped.tools = row.tools.filter(function (t) { return typeof t === 'string'; });
+    return mapped;
+  }
+  function mapOrgRules(raw) {
+    var src = isRec(raw && raw.org) ? raw.org : isRec(raw && raw.settings) ? Object.assign({}, raw.settings, raw) : isRec(raw) ? raw : {};
+    var mapped = {};
+    if (str(src.org_id)) mapped.org_id = src.org_id;
+    if (Array.isArray(src.timezones)) { var zones = src.timezones.filter(function (z) { return typeof z === 'string' && z !== ''; }); if (zones.length) mapped.timezones = zones; }
+    if (isRec(src.office_hours) && str(src.office_hours.start) && str(src.office_hours.end)) mapped.office_hours = { start: src.office_hours.start, end: src.office_hours.end };
+    if (src.friday_prayer === null) mapped.friday_prayer = null;
+    else if (isRec(src.friday_prayer) && str(src.friday_prayer.start) && str(src.friday_prayer.end)) mapped.friday_prayer = { start: src.friday_prayer.start, end: src.friday_prayer.end };
+    if (Array.isArray(src.holidays)) mapped.holidays = src.holidays.filter(function (hh) { return typeof hh === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(hh); });
+    if (str(src.approval_matrix_version)) mapped.approval_matrix_version = src.approval_matrix_version;
+    if (str(src.contract_version)) mapped.contract_version = src.contract_version;
+    return mapped;
+  }
+  function canonicalSerialize(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canonicalSerialize).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canonicalSerialize(v[k]); }).join(',') + '}';
+  }
+  /* Draft action -> backend action; sama dengan toBackendAction di handlers.ts. */
+  function toBackendAction(rawAction, index) {
+    var raw = isRec(rawAction) ? rawAction : {};
+    var target = isRec(raw.target) ? raw.target : null;
+    var schedule = isRec(raw.schedule) ? raw.schedule : null;
+    var content = isRec(raw.content) ? raw.content : null;
+    var params = isRec(raw.params) ? Object.assign({}, raw.params) : {};
+    var actionType = typeof raw.action_type === 'string' ? raw.action_type : '';
+    if (target) params.target = target;
+    if (schedule) params.schedule = schedule;
+    if (content) params.content = content;
+    var to = params.to !== undefined ? params.to : (target && (target.masked_address !== undefined ? target.masked_address : target.address !== undefined ? target.address : target.email !== undefined ? target.email : target.to));
+    if (to !== undefined && params.to === undefined) params.to = to;
+    if (params.subject === undefined && content && content.subject !== undefined) params.subject = content.subject;
+    if (params.body === undefined && content && content.body !== undefined) params.body = content.body;
+    if (params.title === undefined && content && content.subject !== undefined) params.title = content.subject;
+    if (params.detail === undefined && actionType === 'create_task' && content && content.body !== undefined) params.detail = content.body;
+    var start = schedule && (schedule.start_at !== undefined ? schedule.start_at : schedule.start);
+    if (params.start === undefined && start !== undefined) params.start = start;
+    if (params.end_at === undefined && schedule && schedule.end_at !== undefined) params.end_at = schedule.end_at;
+    var tz = schedule && (schedule.timezone !== undefined ? schedule.timezone : schedule.tz);
+    if (params.timezone === undefined && tz !== undefined) params.timezone = tz;
+    if (params.channel === undefined && target && target.channel !== undefined) params.channel = target.channel;
+    if (params.risk === undefined && raw.risk !== undefined) params.risk = raw.risk;
+    return {
+      action_id: (typeof raw.action_id === 'string' && raw.action_id !== '') ? raw.action_id : 'action_' + ('00' + (index + 1)).slice(-3),
+      action_type: actionType, params: params,
+      source_ref: isRec(raw.source_ref) ? raw.source_ref : { origin: 'mcp_create_plan' }
+    };
+  }
+  function recipientsOf(rawAction, params) {
+    var out = [];
+    function push(v) {
+      if (typeof v === 'string' && v !== '') out.push(v);
+      else if (Array.isArray(v)) v.forEach(push);
+      else if (isRec(v)) {
+        var a = v.masked_address !== undefined ? v.masked_address : v.address !== undefined ? v.address : v.email !== undefined ? v.email : v.to;
+        if (typeof a === 'string' && a !== '') out.push(a);
+        else if (typeof v.contact_id === 'string' && v.contact_id !== '') out.push(v.contact_id);
+      }
+    }
+    ['recipients', 'to', 'recipient', 'emails', 'attendees', 'cc'].forEach(function (k) { push(params[k]); });
+    push(params.target); push(rawAction && rawAction.target);
+    return out.filter(function (v, i) { return out.indexOf(v) === i; });
+  }
+  function unmapped(tool) {
+    var e = new Error('Tool ' + tool + ' tidak dipetakan ke REST dan tidak ada endpoint backend untuk itu; panggilan ditolak, bukan difabrikasi.');
+    e.code = 'TOOL_UNMAPPED_REST';
+    return Promise.reject(e);
+  }
+
+  api.call = function (tool, args) {
+    args = args || {};
+    if (api._restMode === false) return rawMcpCall(tool, args);
+    switch (tool) {
+      case 'get_caller_context':
+        return restGet('/permissions').catch(function (e) {
+          /* Baca konteks saja yang boleh fallback ke token ops: login ops
+           * (views/auth.js) memverifikasi token sebelum sesi REST ada. */
+          if (api.token()) return rawMcpCall(tool, args);
+          throw e;
+        });
+      case 'get_org_rules':
+        return restGet('/org-rules').then(mapOrgRules);
+      case 'find_precedent':
+        /* Tidak ada endpoint preseden di backend (sama dengan handler MCP). */
+        return Promise.reject(new Error('find_precedent has no backend source: no precedent endpoint exists in the DEXTRA API yet.'));
+      case 'list_plans': {
+        var backendStatus = args.status ? (({ DRAFT: 'received', READY: 'approved', NEEDS_REVIEW: 'partially_approved', BLOCKED: 'rejected' })[args.status] || args.status) : null;
+        var limit = typeof args.limit === 'number' ? args.limit : 100;
+        var offset = typeof args.offset === 'number' ? args.offset : 0;
+        return fetchAllItems('/office-agent/plans', { status: backendStatus, q: args.q || null }, 100, 1000).then(function (f) {
+          var mapped = f.items.map(mapPlan).filter(function (p) {
+            return (!args.requester_id || p.requester_id === args.requester_id) && (!args.assignee_id || p.assignee_id === args.assignee_id);
+          });
+          return { plans: mapped.slice(offset, offset + limit), total: mapped.length, offset: offset, limit: limit, truncated: !!f.truncated };
+        });
+      }
+      case 'get_plan':
+        return restGet('/office-agent/plans/' + encodeURIComponent(String(args.plan_id || '')))
+          .then(function (d) { return { plan: mapPlan(d) }; })
+          .catch(function (e) { if (e && e.status === 404) return { plan: null }; throw e; });
+      case 'list_mandates': {
+        var mLimit = typeof args.limit === 'number' ? args.limit : 100;
+        var mOffset = typeof args.offset === 'number' ? args.offset : 0;
+        var mStatus = (!args.status || args.status === 'active') ? null : args.status;
+        return fetchAllItems('/mandates', { status: mStatus, q: args.q || null, mandate_id: args.mandate_id || null, action_id: args.action_id || null }, 200, 1000).then(function (f) {
+          var mapped = f.items.map(mapMandate);
+          var filtered = args.status ? mapped.filter(function (m) { return m.status === args.status; }) : mapped;
+          return { mandates: filtered.slice(mOffset, mOffset + mLimit), total: filtered.length, offset: mOffset, limit: mLimit, truncated: !!f.truncated };
+        });
+      }
+      case 'get_mandate':
+        return restGet('/mandates/' + encodeURIComponent(String(args.mandate_id || '')))
+          .then(function (d) { return { mandate: mapMandate(d) }; })
+          .catch(function (e) { if (e && e.status === 404) return { mandate: null }; throw e; });
+      case 'list_executions': {
+        var eLimit = typeof args.limit === 'number' ? args.limit : 100;
+        var eOffset = typeof args.offset === 'number' ? args.offset : 0;
+        return fetchAllItems('/executions', { q: args.q || null, mandate_id: args.mandate_id || null, action_id: args.action_id || null }, 200, 1000).then(function (f) {
+          var mapped = f.items.map(mapExecution);
+          return { executions: mapped.slice(eOffset, eOffset + eLimit), total: mapped.length, offset: eOffset, limit: eLimit, summary: summarizeExecutions(mapped), truncated: !!f.truncated };
+        });
+      }
+      case 'get_audit_log': {
+        var aLimit = typeof args.limit === 'number' ? args.limit : 50;
+        var aOffset = typeof args.offset === 'number' ? args.offset : 0;
+        return fetchAllItems('/audit-events', { q: args.q || null }, 500, 500).then(function (f) {
+          var all = f.items.map(mapAuditEvent).reverse();
+          return restGet('/audit-events/verify').then(function (v) { return { all: all, f: f, v: v }; }, function () { return { all: all, f: f, v: null }; });
+        }).then(function (r) {
+          var v = r.v;
+          var brokenSeq = (v && typeof v.broken_at_seq === 'number') ? v.broken_at_seq : null;
+          var checked = (v && typeof v.checked === 'number') ? v.checked : 0;
+          var integrity = v ? {
+            verified: v.ok ? checked : brokenSeq !== null ? Math.max(0, brokenSeq - 1) : 0,
+            unchained: 0, broken_at: brokenSeq !== null ? String(brokenSeq) : null,
+            broken_index: brokenSeq !== null ? brokenSeq - 1 : null, malformed_at: null,
+            checkpoint: null, checkpoint_status: 'missing', ok: !!v.ok, backend_verify: v
+          } : { verified: 0, unchained: 0, broken_at: null, broken_index: null, malformed_at: null, checkpoint: null, checkpoint_status: 'missing', ok: false, backend_verify_available: false };
+          var end = Math.max(0, r.all.length - aOffset), start = Math.max(0, end - aLimit);
+          var out = { events: r.all.slice(start, end), total: r.all.length, scanned: r.f.items.length, offset: aOffset, limit: aLimit, integrity: integrity };
+          if (r.f.truncated) out.truncated = true;
+          return out;
+        });
+      }
+      case 'list_specialists':
+        return restGet('/agents').then(function (d) {
+          var items = Array.isArray(d && d.items) ? d.items : Array.isArray(d) ? d : [];
+          var specialists = items.map(mapSpecialist);
+          return { specialists: specialists, total: specialists.length };
+        });
+      case 'request_approval_challenge': {
+        if (!args.plan_id) return Promise.reject(new Error('plan_id is required.'));
+        return restGet('/office-agent/plans/' + encodeURIComponent(String(args.plan_id))).then(function (d) {
+          var plan = mapPlan(d);
+          return restPost('/approvals/challenges', { plan_id: args.plan_id }).then(function (r) {
+            var out = { challenge_id: r.challenge_id, expires_at: r.expires_at, plan_id: args.plan_id, approval_token: r.challenge_id + '.' + r.code };
+            if (plan.plan_hash) out.plan_hash = plan.plan_hash;
+            return out;
+          });
+        });
+      }
+      case 'submit_approval': {
+        /* Cermin handler MCP: ambil plan tersimpan, cocokkan hash klien bila
+         * ada, POST /approvals per aksi; approval_token hanya pada aksi
+         * pertama (single-use); kegagalan per aksi menghentikan loop. */
+        var decisionMap = { approve: 'approved', reject: 'rejected', revise: 'revision' };
+        var backendDecision = decisionMap[args.decision];
+        if (!args.plan_id) return Promise.reject(new Error('plan_id is required.'));
+        if (!backendDecision) return Promise.reject(new Error('decision must be one of: approve, reject, revise.'));
+        return restGet('/office-agent/plans/' + encodeURIComponent(String(args.plan_id))).then(function (d) {
+          var plan = mapPlan(d);
+          var clientHash = typeof args.plan_hash === 'string' ? args.plan_hash.replace(/^sha256:/, '') : '';
+          var storedHash = typeof plan.plan_hash === 'string' ? plan.plan_hash.replace(/^sha256:/, '') : '';
+          if (clientHash && storedHash && clientHash !== storedHash) throw new Error('PLAN_HASH_MISMATCH: Plan hash mismatch.');
+          var actions = Array.isArray(plan.actions) ? plan.actions : [];
+          if (!actions.length) throw new Error('INVALID_PLAN: Plan has no actions to submit for approval.');
+          var approvalIds = [], mandateIds = [];
+          var chain = Promise.resolve();
+          actions.forEach(function (action, i) {
+            chain = chain.then(function () {
+              var body = {
+                plan_id: args.plan_id, action_id: action.action_id || '', action_type: action.action_type || '',
+                params: isRec(action.params) ? action.params : {}, plan_hash: storedHash,
+                decision: backendDecision, reason: typeof args.reason === 'string' ? args.reason : '',
+                ttl_minutes: typeof args.ttl_minutes === 'number' ? args.ttl_minutes : 30
+              };
+              if (i === 0 && args.approval_token) body.approval_token = args.approval_token;
+              return restPost('/approvals', body).then(function (r) {
+                if (r && r.id) approvalIds.push(r.id);
+                if (r && r.mandate_id) mandateIds.push(r.mandate_id);
+              }, function (e) { throw new Error('Approval failed for action ' + (action.action_id || ('index_' + i)) + ': ' + (e && e.message)); });
+            });
+          });
+          return chain.then(function () {
+            var out = { status: backendDecision === 'approved' ? 'granted' : backendDecision === 'rejected' ? 'rejected' : 'revision_requested' };
+            if (approvalIds.length) out.approval_ids = approvalIds;
+            if (mandateIds.length) out.mandate_ids = mandateIds;
+            if (approvalIds.length === 1) out.approval_id = approvalIds[0];
+            if (mandateIds.length === 1) out.mandate_id = mandateIds[0];
+            return out;
+          });
+        });
+      }
+      case 'execute_action': {
+        if (!args.mandate_id || !args.action_id || !args.execution_key) return Promise.reject(new Error('mandate_id, action_id and execution_key are required.'));
+        return restPost('/executions', { mandate_id: args.mandate_id, action_id: args.action_id, correlation_id: args.execution_key }).then(function (r) {
+          return { result: mapExecution({ id: r.id, mandate_id: args.mandate_id, action_id: args.action_id, status: r.status, adapter: r.adapter, duration_ms: r.duration_ms, started_at: r.started_at, result: r.result }) };
+        });
+      }
+      case 'revoke_mandate': {
+        if (!args.mandate_id) return Promise.reject(new Error('mandate_id is required.'));
+        return restPost('/mandates/' + encodeURIComponent(String(args.mandate_id)) + '/revoke', { reason: args.reason || 'Revoked via MCP execute path' })
+          .then(function (d) { return { mandate: mapMandate(d) }; });
+      }
+      case 'create_plan': {
+        /* Cermin handler MCP: payload backend dari draft, replay idempoten
+         * perbandingan actions kanonis, konflik konten = error. */
+        var requestId = typeof args.request_id === 'string' ? args.request_id : '';
+        if (requestId.length < 4 || requestId.length > 96) return Promise.reject(new Error('request_id is required and must be 4-96 characters.'));
+        if (!Array.isArray(args.actions) || args.actions.length < 1 || args.actions.length > 50) return Promise.reject(new Error('actions must be an array of 1-50 actions.'));
+        var actions = args.actions.map(toBackendAction);
+        if (actions.some(function (a) { return a.action_type === ''; })) return Promise.reject(new Error('each action requires a non-empty action_type.'));
+        var planId = (typeof args.plan_id === 'string' && args.plan_id !== '') ? args.plan_id : 'plan_' + requestId.replace(/^req_/, '');
+        var submitted = canonicalSerialize(actions);
+        function conflict() { return new Error('PLAN_ALREADY_EXISTS: Plan ' + planId + ' already exists for request_id "' + requestId + '" with different content.'); }
+        var payload = {
+          request_id: requestId, plan_id: planId,
+          source: Object.assign({ origin: 'mcp_create_plan' },
+            typeof args.intent === 'string' && args.intent !== '' ? { intent: args.intent } : {},
+            typeof args.assignee_id === 'string' && args.assignee_id !== '' ? { assignee_id: args.assignee_id } : {}),
+          document: {}, actions: actions, findings: [], validation: { origin: 'mcp_create_plan' }
+        };
+        return restGet('/office-agent/plans/' + encodeURIComponent(planId)).then(function (existing) {
+          if (canonicalSerialize(existing.actions || []) === submitted) return { plan: mapPlan(existing), idempotent_replay: true };
+          throw conflict();
+        }).catch(function (e) {
+          if (e && e.status !== 404) throw e;
+          return null;
+        }).then(function (replayed) {
+          if (replayed) return replayed;
+          return restPost('/office-agent/plans', payload).then(function (d) {
+            if (canonicalSerialize(d.actions || []) !== submitted) throw conflict();
+            return { plan: mapPlan(d) };
+          });
+        });
+      }
+      case 'validate_plan': {
+        /* Evaluasi per aksi ke POST /policies/evaluate; tidak mempersist plan.
+         * is_holiday/is_friday_prayer/contains_injection tidak diturunkan di
+         * klien (gap 6: deteksi injeksi harus server-side) — dikirim false,
+         * dan evidence menamakannya, bukan menyembunyikannya. */
+        var inputPlan = isRec(args.plan) ? args.plan : {};
+        var rawActions = Array.isArray(inputPlan.actions) ? inputPlan.actions : [];
+        var findings = [], perAction = [], sawDeny = false, sawReview = false;
+        var vChain = Promise.resolve();
+        rawActions.forEach(function (rawAction) {
+          var backend = toBackendAction(rawAction, 0);
+          var params = isRec(backend.params) ? backend.params : {};
+          var recipients = recipientsOf(rawAction, params);
+          var at = params.start || params.start_at || params.at || (isRec(params.schedule) ? (params.schedule.start_at || params.schedule.start) : undefined);
+          vChain = vChain.then(function () {
+            var body = { action_type: backend.action_type, recipients: recipients, recipient_count: recipients.length || 1, plan_id: inputPlan.plan_id || '', contains_injection: false, is_holiday: false, is_friday_prayer: false };
+            if (at) body.at = at;
+            return restPost('/policies/evaluate', body).then(function (r) {
+              var decision = typeof r.decision === 'string' ? r.decision : 'review';
+              if (decision === 'deny') sawDeny = true; else if (decision === 'review') sawReview = true;
+              var bf = Array.isArray(r.findings) ? r.findings : [];
+              bf.forEach(function (f) { findings.push({ code: f.code || 'POLICY_REVIEW', severity: f.decision === 'deny' ? 'blocking' : f.decision === 'review' ? 'warning' : 'info', action_id: backend.action_id, message: f.message || '' }); });
+              if (!bf.length && decision !== 'allow') findings.push({ code: r.reason_code || 'POLICY_REVIEW', severity: decision === 'deny' ? 'blocking' : 'warning', action_id: backend.action_id, message: r.detail || '' });
+              perAction.push({ action_id: backend.action_id, action_type: backend.action_type, decision: decision, reason_code: r.reason_code || '', recipients_count: recipients.length, notes: ['contains_injection/is_holiday/is_friday_prayer sent as false: not derived client-side (server-side detection is authoritative follow-up)'] });
+            });
+          });
+        });
+        return vChain.then(function () {
+          var status = sawDeny ? 'BLOCKED' : (sawReview || findings.some(function (f) { return f.severity === 'warning'; })) ? 'NEEDS_REVIEW' : 'READY';
+          var plan = Object.assign({}, inputPlan, { actions: rawActions, findings: findings, status: status });
+          return { plan: plan, evidence: { persisted: false, evaluator: 'POST /api/v1/policies/evaluate', actions_evaluated: rawActions.length, per_action: perAction } };
+        });
+      }
+      default:
+        return unmapped(tool);
+    }
+  };
+
   /* ---------------- store (demo + live overlay) ---------------- */
   var store = {
     mode: 'demo',
     /* Which transport actually answered, not which one we hoped for:
      *   'demo' — no server authority at all
-     *   'mcp'  — gateway v1 accepted this tab's ops token (data v1 terbaca)
-     *   'rest' — FastAPI session authenticated, but no ops token: halaman v1
-     *            kosong dan harus dinyatakan, bukan diisi angka contoh
+     *   'rest' — FastAPI session authenticated; data inti dibaca lewat REST
+     *   'mcp'  — fallback: no REST session, gateway accepted this tab's ops token
      */
     transport: 'demo',
     mcpAuthorized: false,
+    restAuthorized: false,
     plans: [], mandates: [], audit: [], executions: [], policies: [], org: null,
     executionSummary: null,
     auditIntegrity: null,
@@ -466,7 +919,7 @@
             mandate_id: e.mandate_id,
             at: e.executed_at,
             result: e.result,
-            adapter: 'mcp',
+            adapter: self.transport === 'mcp' ? 'mcp' : (ev.provider || e.adapter || 'rest'),
             detail: ev.mock_message_id || ev.mock_event_id || ev.mock_task_id || e.reason_code || '—',
             /* Was hardcoded 0 — a duration the server never measured. Now the
              * executor's real measurement, or null when the record predates it. */
@@ -490,7 +943,35 @@
         return (d && d.principal) ? d.principal : null;
       }).catch(function () { return null; });
 
-      return Promise.all([plansP, mandatesP, executionsP, specialistsP, principalP]).then(function (res) {
+      /* Policies lewat REST langsung (tidak ada tool MCP padanannya).
+       * Backend: {items:[{id,slug,title,scope,is_active,versions,
+       * current_version,rules_json,created_at,updated_at}], writable}.
+       * Dipetakan ke bentuk store yang views baca ({id,name,desc,category,
+       * severity,active,scope,updated,by}); severity/category/desc hanya
+       * diisi bila rules_json (JSON) benar-benar memuatnya — tidak dikarang.
+       * Hanya mengganti roster bila server menjawab (pola specialists). */
+      var policiesP = api.rest('GET', '/api/v1/policies').then(function (d) {
+        var items = (d && d.items) || [];
+        return items.map(function (p) {
+          var rules = {};
+          try { rules = p.rules_json ? JSON.parse(p.rules_json) : {}; } catch (e) { rules = {}; }
+          if (!isRec(rules)) rules = {};
+          var out = {
+            id: p.slug || p.id, slug: p.slug, title: p.title,
+            name: p.title || p.slug || p.id,
+            desc: rules.desc || rules.description || '',
+            category: rules.category || '',
+            active: p.is_active !== false, scope: p.scope || '',
+            updated: p.updated_at || p.created_at || null, by: '',
+            is_active: p.is_active, versions: p.versions, current_version: p.current_version,
+            rules_json: p.rules_json
+          };
+          if (rules.severity === 'blocking' || rules.severity === 'warning') out.severity = rules.severity;
+          return out;
+        });
+      }).catch(function () { return null; });
+
+      return Promise.all([plansP, mandatesP, executionsP, specialistsP, principalP, policiesP]).then(function (res) {
         self.plans = res[0].map(function (p) {
           /* The Plan contract has no `specialist` field. Defaulting it to
            * 'dispatcher' (as this used to) attributed every plan to an agent the
@@ -547,7 +1028,7 @@
               mandate_id: e.mandate_id,
               at: e.at,
               result: null,
-              adapter: 'mcp',
+              adapter: self.transport === 'mcp' ? 'mcp' : 'rest',
               detail: (e.detail && e.detail.mock_message_id) || '—',
               duration_ms: null
             };
@@ -558,6 +1039,7 @@
            the page shows its "needs server" state rather than stale demo rows. */
         if (res[3]) self.specialists = res[3];
         self.principal = res[4] || null;
+        if (res[5]) self.policies = res[5];
 
         /*
          * The Plan contract has four statuses — DRAFT, READY, NEEDS_REVIEW,
@@ -801,80 +1283,61 @@
   D.boot = function () {
     theme.apply(theme.get());
     store.hydrateDemo();
-    /* Tiga sumber wewenang yang berbeda, jangan dicampur:
-     *   1. gateway MCP (:8765) + token ops  -> data v1 (plan, mandat, eksekusi, audit)
-     *   2. FastAPI (resolver apiBase) + cookie sesi -> identitas manusia, capability, modul v2
-     *   3. tidak ada keduanya              -> mode demo, dinyatakan di layar
-     *
-     * Dulu probe-nya berurutan: bila MCP mati, seluruh boot langsung jatuh ke
-     * demo walau sesi REST sehat — dan bila sesi REST sehat tanpa token ops,
-     * capability tidak pernah dipasang sehingga UI memakai matriks contoh dan
-     * menampilkan wewenang persona fiktif untuk operator sungguhan. */
+    /* Keputusan transport (satu jalur utama: REST):
+     *   1. Sesi REST FastAPI terautentikasi -> transport 'rest':
+     *      api._restMode = true, konteks dari GET /permissions, lalu
+     *      hydrateLive() membaca semua data inti lewat adapter REST.
+     *      Gateway MCP tidak diprobe sama sekali di jalur ini.
+     *   2. Tanpa sesi REST, tetapi token ops MCP ada -> fallback lama:
+     *      api._restMode = false, get_caller_context lewat gateway MCP;
+     *      hanya bila gateway menjawab (scope/principal) transport
+     *      jadi 'mcp' dan hydrateLive berjalan di jalur MCP apa adanya.
+     *   3. Tidak ada keduanya -> demo berlabel, seperti sebelumnya.
+     * Token ops yang ditolak gateway pada jalur 2 diperlakukan seperti
+     * sebelumnya: token dibersihkan, diarahkan ke login, mode demo. */
     var hasBearer = !!api.token();
-    var mcpUpP = api.health();
-    var sessP = api.auth.getSession().catch(function () { return null; });
-    return Promise.all([mcpUpP, sessP]).then(function (res) {
-      var mcpUp = !!res[0];
-      var sessionInfo = res[1];
-      var authenticated = !!(sessionInfo && sessionInfo.authenticated);
-
-      if (!mcpUp && !authenticated) {
-        store.mode = 'demo';
-        store.transport = 'demo';
-        store.mcpAuthorized = false;
-        return null;
+    function toDemo(err) {
+      session.applyServerContext(null);
+      store.mcpAuthorized = false;
+      store.restAuthorized = false;
+      api._restMode = true;
+      store.mode = 'demo';
+      store.transport = 'demo';
+      store.hydrateDemo();
+      if (err && String(err.message || '').toLowerCase().indexOf('unauthorized') >= 0) {
+        api.clearToken();
+        D.authRejected = true;
+        if (location.hash !== '#/login') location.hash = '#/login';
       }
-
-      /* Konteks capability dari server. /permissions memuat principal, scope,
-       * capabilities, dan daftar capability tanpa penegak — bentuk yang sama
-       * dengan get_caller_context MCP, jadi satu normalizer cukup. */
-      var restCtxP = authenticated
-        ? api.rest('GET', '/api/v1/permissions')
+      return null;
+    }
+    return api.auth.getSession().catch(function () { return null; }).then(function (sessionInfo) {
+      var authenticated = !!(sessionInfo && sessionInfo.authenticated);
+      if (authenticated) {
+        api._restMode = true;
+        return api.rest('GET', '/api/v1/permissions')
           .then(function (ctx) { return ctx || sessionInfo; })
           .catch(function () { return sessionInfo; })
-        : Promise.resolve(null);
-
-      return restCtxP.then(function (restCtx) {
-        if (restCtx) session.applyServerContext(restCtx);
-
-        var mcpCtxP = mcpUp
-          ? api.call('get_caller_context', {}).then(function (ctx) {
-            if (ctx && (ctx.scope || ctx.principal)) {
-              /* Gateway v1 menjawab: ia yang paling dekat dengan eksekusi, jadi
-               * ia yang dipakai untuk gating UI. */
-              session.applyServerContext(ctx);
-              store.mcpAuthorized = true;
-            }
-            return store.hydrateLive();
-          }).catch(function (err) {
-            if (hasBearer) throw err;
-            return null;
-          })
-          : Promise.resolve(null);
-
-        return mcpCtxP.then(function () {
-          store.mode = 'live';
-          if (store.mcpAuthorized) { store.transport = 'mcp'; return null; }
-          store.transport = 'rest';
-          /* Tanpa otoritas MCP, jangan biarkan dataset contoh mengisi halaman
-           * v1 seolah itu data nyata. Kosongkan dan biarkan layar menyatakan
-           * sumbernya tidak terhubung. */
-          store.clearV1Data();
-          return null;
-        }).catch(function (err) {
-          session.applyServerContext(null);
-          store.mcpAuthorized = false;
-          store.mode = 'demo';
-          store.transport = 'demo';
-          store.hydrateDemo();
-          if (String((err && err.message) || '').toLowerCase().indexOf('unauthorized') >= 0) {
-            api.clearToken();
-            D.authRejected = true;
-            if (location.hash !== '#/login') location.hash = '#/login';
-          }
-          return null;
-        });
-      });
+          .then(function (restCtx) {
+            if (restCtx) session.applyServerContext(restCtx);
+            store.mode = 'live';
+            store.transport = 'rest';
+            store.restAuthorized = true;
+            store.mcpAuthorized = false;
+            return store.hydrateLive().then(function () { return null; }, function () { return null; });
+          });
+      }
+      if (!hasBearer) return toDemo(null);
+      return api._rawMcpCall('get_caller_context', {}).then(function (ctx) {
+        if (!ctx || (!ctx.scope && !ctx.principal)) return toDemo(null);
+        api._restMode = false;
+        session.applyServerContext(ctx);
+        store.mcpAuthorized = true;
+        store.restAuthorized = false;
+        store.mode = 'live';
+        store.transport = 'mcp';
+        return store.hydrateLive().then(function () { return null; }, function (err) { return toDemo(err); });
+      }).catch(function (err) { return toDemo(err); });
     });
   };
 })();
