@@ -29,16 +29,17 @@
     });
   }
 
-  /* Sesi REST aktif tanpa token ops: store v1 dikosongkan oleh core, jadi angka
-     nol berarti "tidak terbaca", bukan "tidak ada". Di keadaan itu KPI v1
-     tampil "Tidak tersedia", bukan nol. */
+  /* Data v1 terbaca di mode demo (data contoh store) dan di kedua transport
+     live (REST maupun MCP). Hanya live dengan transport lain yang tidak
+     dikenal yang membuat KPI v1 tampil "Tidak tersedia", bukan nol. */
   function v1Readable() {
-    return !(store.mode === 'live' && store.transport !== 'mcp');
+    return store.mode !== 'live' || store.transport === 'rest' || store.transport === 'mcp';
   }
 
   function modeText() {
     if (D.authRejected) return 'Mode live gagal: token ditolak server. Masuk kembali untuk data nyata.';
     if (store.mode === 'demo') return 'Mode demo. Semua angka di layar ini adalah data contoh, bukan keadaan nyata.';
+    if (store.transport === 'rest') return 'Mode live via REST API. Angka dibaca dari store. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
     if (store.transport === 'mcp') return 'Mode live via gateway MCP lokal. Angka dibaca dari store. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
     return 'Mode live sebagian: sesi API aktif, gateway MCP belum terhubung. Data v1 tidak terbaca.';
   }

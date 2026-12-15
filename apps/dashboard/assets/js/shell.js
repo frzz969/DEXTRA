@@ -298,11 +298,11 @@
     if (!host) return;
     var mode = store.mode;
     /* Label mengikuti transport yang benar-benar menjawab, bukan yang diharapkan:
-     * sesi REST tanpa token ops bukan "Live · local MCP". */
+     * REST dan MCP keduanya live; label menyebut transport yang menjawab. */
     var envLabel = mode !== 'live'
       ? 'Demo data'
-      : (store.transport === 'mcp' ? 'Live · local MCP' : 'Sesi API · data v1 belum terhubung');
-    var envState = mode !== 'live' ? 'demo' : (store.transport === 'mcp' ? 'live' : 'offline');
+      : (store.transport === 'rest' ? 'Live · REST API' : (store.transport === 'mcp' ? 'Live · local MCP' : 'Sesi API · data v1 belum terhubung'));
+    var envState = mode !== 'live' ? 'demo' : ((store.transport === 'rest' || store.transport === 'mcp') ? 'live' : 'offline');
     host.innerHTML =
       '<div class="topbar__left">' +
         '<button type="button" class="icon-btn menu-btn" id="mobile-menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>' +
@@ -407,6 +407,10 @@
       host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">error</span>' +
         '<p><strong>Mode live gagal: token ditolak server.</strong> Data contoh tidak ditampilkan sebagai pengganti. ' +
         '<a href="#/login">Masuk kembali dengan sesi API</a> atau <button type="button" data-mode-retry>Muat ulang halaman</button>.</p>';
+    } else if (store.mode === 'live' && store.transport === 'rest') {
+      host.dataset.state = 'live';
+      host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span>' +
+        '<p><strong>Mode live.</strong> Angka dan tabel dari REST API. Modul yang berlabel DEMO di halamannya memakai data contoh, bukan data live.</p>';
     } else if (store.mode === 'live' && store.transport === 'mcp') {
       host.dataset.state = 'live';
       host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span>' +
@@ -558,16 +562,18 @@
     paintActive();
   }
 
-  /* Sesi REST aktif tetapi gateway MCP belum menerima token ops. Tanpa
-   * pernyataan ini, halaman work package/mandat/eksekusi/audit tampak "kosong"
-   * padahal sebabnya bukan tidak ada pekerjaan - melainkan tidak ada sumber. */
+  /* Hanya bila data inti benar-benar belum terhubung (mode bukan live).
+   * Transport REST maupun MCP yang live keduanya sudah membaca data inti,
+   * jadi banner ini tidak tampil hanya karena transport bukan MCP.
+   * Mode demo dikecualikan: banner mode demo sudah menyatakan data contoh,
+   * dan teks banner ini menyebut sesi API yang aktif. */
   function paintV1Banner() {
     var root = document.getElementById('view-root');
     if (!root) return;
     var page = root.querySelector('.page');
     if (!page) return;
     var existing = document.getElementById('v1-banner');
-    var needs = store.mode === 'live' && store.transport !== 'mcp';
+    var needs = store.mode !== 'live' && store.transport !== 'demo';
     if (!needs) { if (existing) existing.remove(); return; }
     if (existing) return;
     var el = document.createElement('div');

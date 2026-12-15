@@ -106,25 +106,11 @@
         };
       }
 
-      function call(tool, args) {
-        return transport.call(tool, args || {});
-      }
-
       function rest(method, path, body) {
         return Promise.resolve().then(function () {
           return transport.rest(method, path, body);
         }).catch(function (err) {
           throw new Error(err && err.message ? err.message : 'Panggilan REST ' + path + ' gagal.');
-        });
-      }
-
-      function liveCall(tool, args) {
-        return Promise.resolve().then(function () {
-          return call(tool, args);
-        }).catch(function (err) {
-          /* Diteruskan apa adanya: layar harus menampilkan alasan server,
-             bukan berganti ke data contoh. */
-          throw new Error(err && err.message ? err.message : 'Panggilan ' + tool + ' gagal.');
         });
       }
 
