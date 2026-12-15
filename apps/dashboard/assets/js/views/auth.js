@@ -122,14 +122,15 @@
     /* Google: cek backend; 503 = unavailable jujur */
     (function probeGoogle() {
       var api = D.api;
-      var baseUrl = (api && api.restBase) || (api && api.API ? String(api.API).replace(/:8765$/, ':8000') : 'http://127.0.0.1:8000');
-      fetch(baseUrl + '/api/v1/auth/google', { method: 'GET', credentials: 'include' })
+      var baseUrl = (api && typeof api.restBase === 'string') ? api.restBase : '';
+      var googlePath = baseUrl + '/api/v1/auth/google';
+      fetch(googlePath, { method: 'GET', credentials: 'include' })
         .then(function (r) {
           if (r.ok) {
             googleBtn.disabled = false;
             googleBtn.removeAttribute('title');
             googleBtn.addEventListener('click', function () {
-              fetch(baseUrl + '/api/v1/auth/google', { method: 'GET', credentials: 'include' })
+              fetch(googlePath, { method: 'GET', credentials: 'include' })
                 .then(function (r2) { if (!r2.ok) throw new Error('HTTP ' + r2.status); return r2.json(); })
                 .then(function (j) {
                   if (j.authorization_url) window.location.href = j.authorization_url;
@@ -173,7 +174,7 @@
         } else if (api && typeof api.rest === 'function') {
           promise = api.rest('POST', '/api/v1/auth/login', { email: email, password: pass });
         } else {
-          promise = fetch(((api && api.restBase) || 'http://127.0.0.1:8000') + '/api/v1/auth/login', {
+          promise = fetch(((api && typeof api.restBase === 'string') ? api.restBase : '') + '/api/v1/auth/login', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
             body: JSON.stringify({ email: email, password: pass })
           }).then(function (r) { if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return r.json(); });
@@ -200,7 +201,7 @@
         if (e && (e.status === 401 || String(msg).indexOf('unauthorized') > -1)) {
           showError(humanErr, 'Email atau password salah. (Backend: 401)');
         } else if (String(msg).indexOf('Failed to fetch') > -1 || (e && e.name === 'TypeError')) {
-          showError(humanErr, 'Backend DEXTRA tidak merespons di 127.0.0.1:8000. Jalankan backend, atau gunakan mode demo.');
+          showError(humanErr, 'Backend DEXTRA tidak merespons. Jalankan backend, atau gunakan mode demo.');
         } else if (e && e.status === 422) {
           showError(humanErr, 'Data yang dikirim tidak valid (422). Periksa format email/password.');
         } else {

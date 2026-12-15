@@ -1,20 +1,15 @@
-/* DEXTRA P8/P9/P10 — jembatan API live-first.
+/* DEXTRA P8/P9/P10 - jembatan API live-first.
  *
- * Server-side kontrak: docs/API-CONTRACT-P7-P12.md §1-2,5,9.
- * Transport resmi: window.DEXTRA.api.rest(method,path,body) →
- * /api/v1/... dengan cookie + CSRF.
+ * Kontrak server: docs/API-CONTRACT-P7-P12.md. Semua jalur API dibangun
+ * resolver di berkas ini: window.DEXTRA_CONFIG.apiBase (config.js) bila
+ * diisi, selain itu relatif same-origin. Kredensial: cookie sesi
+ * (credentials include) + header CSRF untuk mutasi, sama seperti
+ * api-client.js.
  *
- * Mode dipertahankan per-instance dan diputuskan oleh probe():
- * live bila GET /api/v1/auth/session dan GET /api/v1/permissions
- * berhasil (backend hidup + kredensial valid); demo bila backend
- * tak tercapai / kredensial tak valid.
- * Setelah live, kegagalan 403 dari backend dilempar ke pemanggil
- * (tidak fallback diam-diam) agar pemblokiran akses jelas.
- * Role/permission nyata dari backend: listMembers/listRoles memanggil
- * GET /api/v1/users dan /api/v1/roles yang di-proteksi manage_users;
- * listPermissions memetakan /api/v1/permissions ke matriks caller.
- * Demo memakai salinan fixture in-memory, diberi label DEMO di layar.
- * Tidak ada secret yang disimpan di localStorage.
+ * Mode per-instance diputuskan probe(): live bila sesi dan permissions
+ * berhasil; demo bila backend tak tercapai / kredensial tak valid.
+ * Setelah live, 403 dilempar ke pemanggil, bukan fallback diam-diam.
+ * Demo memakai fixture in-memory berlabel DEMO. Tanpa secret di storage.
  */
 (function () {
   'use strict';
@@ -24,17 +19,49 @@
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function demoMsg(m) { return 'Demo lokal — tidak tercatat di backend' + (m ? ': ' + m : ''); }
-  function D() { return window.DEXTRA || {}; }
-  function client() {
-    var d = D();
-    var a = d.api;
-    return (a && typeof a.rest === 'function') ? a : null;
+  var API_PREFIX = '/api/v1';
+
+  // apiBase kosong = same-origin (deploy satu origin via reverse proxy).
+  // Nilai dari config.js dinormalisasi: tanpa trailing slash, dan tanpa
+  // suffix API_PREFIX bila operator terlanjur menulisnya.
+  function resolveApiBase() {
+    var cfg = (window.DEXTRA_CONFIG && window.DEXTRA_CONFIG.apiBase) || '';
+    cfg = String(cfg).trim().replace(/\/+$/, '');
+    if (cfg.slice(-API_PREFIX.length) === API_PREFIX) cfg = cfg.slice(0, -API_PREFIX.length);
+    return cfg.replace(/\/+$/, '');
   }
+  function apiPath(suffix) {
+    return resolveApiBase() + API_PREFIX + (suffix.charAt(0) === '/' ? suffix : '/' + suffix);
+  }
+
+  function csrfToken() {
+    try { var m = document.cookie.match(/(?:^|; )dextra_csrf=([^;]*)/); return m ? decodeURIComponent(m[1]) : ''; }
+    catch (e) { return ''; }
+  }
+  var HTTP_ERRORS = { 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 422: 'validation', 429: 'throttled' };
+
+  // Transport berkas ini tidak lewat D.api.rest: rest() di api-client.js
+  // selalu menempelkan restBase-nya sendiri, jadi URL hasil resolver
+  // (relatif same-origin atau absolut dari config) tidak bisa diteruskan
+  // apa adanya. Kontrak fetch-nya sama: credentials include + CSRF.
   function authed(method, path, body) {
-    return new Promise(function (resolve, reject) {
-      var a = client();
-      if (!a) return reject(new Error('D.api.rest tidak tersedia'));
-      a.rest(method, path, body).then(resolve, reject);
+    if (typeof fetch !== 'function') return Promise.reject(new Error('fetch tidak tersedia'));
+    var m = String(method || 'GET').toUpperCase();
+    var headers = { 'Content-Type': 'application/json' };
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].indexOf(m) >= 0) {
+      var c = csrfToken();
+      if (c) headers['X-CSRF-Token'] = c;
+    }
+    return fetch(path, {
+      method: m, headers: headers, credentials: 'include',
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (res) {
+      if (!res.ok) {
+        var e = new Error(HTTP_ERRORS[res.status] || ('http_' + res.status));
+        e.status = res.status;
+        throw e;
+      }
+      return res.status === 204 ? null : res.json();
     });
   }
 
@@ -171,8 +198,8 @@
           probePromise = Promise.resolve({ mode: 'demo', reason: 'Diminta eksplisit mode demo.' });
           return probePromise;
         }
-        probePromise = authed('GET', '/api/v1/auth/session').then(function () {
-          return authed('GET', '/api/v1/permissions').then(function (perm) {
+        probePromise = authed('GET', apiPath('/auth/session')).then(function () {
+          return authed('GET', apiPath('/permissions')).then(function (perm) {
             sessionCache = perm;
             instanceMode = 'live';
             return { mode: 'live', reason: 'Backend session aktif.' };
@@ -193,7 +220,7 @@
       }
       function getSessionCapabilities() {
         if (sessionCache) return Promise.resolve(sessionCache);
-        return authed('GET', '/api/v1/permissions').then(function (perm) {
+        return authed('GET', apiPath('/permissions')).then(function (perm) {
           sessionCache = perm;
           return perm;
         }).catch(function (err) {
@@ -228,8 +255,8 @@
       function getAuthSnapshot() {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('GET', '/api/v1/auth/session').then(function (d) {
-              return authed('GET', '/api/v1/auth/sessions').then(function (s) {
+            return authed('GET', apiPath('/auth/session')).then(function (d) {
+              return authed('GET', apiPath('/auth/sessions')).then(function (s) {
                 var snap = normalizeAuthSession(d);
                 snap.sessions = ((s && s.items) || s || []).map(mapSession);
                 snap.loginActivity = [];
@@ -246,7 +273,7 @@
         return ensure().then(function (m) {
           if (m === 'live') {
             change = change || {};
-            return authed('POST', '/api/v1/auth/password', {
+            return authed('POST', apiPath('/auth/password'), {
               current_password: change.current, new_password: change.next
             }).then(function (d) { return liveResult({ changed: !!(d && d.changed), sessionsRevoked: (d && d.sessions_revoked) || 0 }); });
           }
@@ -265,7 +292,7 @@
       function enrollMfa() {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('POST', '/api/v1/auth/mfa/enroll', {}).then(function (d) {
+            return authed('POST', apiPath('/auth/mfa/enroll'), {}).then(function (d) {
               return liveResult({ secret: d.secret, otpauth: d.otpauth_uri || d.otpauth, active: !!d.active });
             });
           }
@@ -276,7 +303,7 @@
       function verifyMfa(code) {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('POST', '/api/v1/auth/mfa/verify', { code: String(code || '').trim() })
+            return authed('POST', apiPath('/auth/mfa/verify'), { code: String(code || '').trim() })
               .then(function () { return liveResult({ verified: true }); });
           }
           if (!/^\d{6}$/.test(String(code || '').trim())) { var e = new Error('Kode MFA harus 6 digit angka.'); e.code = 'LOCAL_VALIDATION'; return Promise.reject(e); }
@@ -287,7 +314,7 @@
       function disableMfa(password, code) {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('POST', '/api/v1/auth/mfa/disable', { password: password || '', code: code || '' })
+            return authed('POST', apiPath('/auth/mfa/disable'), { password: password || '', code: code || '' })
               .then(function () { return liveResult({ disabled: true }); });
           }
           var s = store(); s.auth.mfa.enrolled = false; s.auth.mfa.verified = false; s.auth.mfa.status = 'disabled';
@@ -296,14 +323,14 @@
       }
       function listSessions() {
         return ensure().then(function (m) {
-          if (m === 'live') return authed('GET', '/api/v1/auth/sessions').then(function (d) { return ((d && d.items) || d || []).map(mapSession); });
+          if (m === 'live') return authed('GET', apiPath('/auth/sessions')).then(function (d) { return ((d && d.items) || d || []).map(mapSession); });
           return clone(store().auth.sessions);
         });
       }
       function revokeSession(id) {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('POST', '/api/v1/auth/sessions/' + encodeURIComponent(id) + '/revoke', {}).then(function () { return liveResult({ revoked: true, id: id }); });
+            return authed('POST', apiPath('/auth/sessions/' + encodeURIComponent(id) + '/revoke'), {}).then(function () { return liveResult({ revoked: true, id: id }); });
           }
           var s = store(), before = s.auth.sessions.length;
           s.auth.sessions = s.auth.sessions.filter(function (x) { return x.id !== id || x.current; });
@@ -315,7 +342,7 @@
           if (m === 'live') {
             return listLiveSessions().then(function (list) {
               var others = list.filter(function (x) { return !x.current; });
-              return Promise.all(others.map(function (x) { return authed('POST', '/api/v1/auth/sessions/' + encodeURIComponent(x.id) + '/revoke', {}).catch(function () { return null; }); }))
+              return Promise.all(others.map(function (x) { return authed('POST', apiPath('/auth/sessions/' + encodeURIComponent(x.id) + '/revoke'), {}).catch(function () { return null; }); }))
                 .then(function () { return liveResult({ revokedCount: others.length, revokedIds: others.map(function (x) { return x.id; }) }); });
             });
           }
@@ -325,7 +352,7 @@
         });
       }
       function listLiveSessions() {
-        return authed('GET', '/api/v1/auth/sessions').then(function (d) { return ((d && d.items) || d || []).map(mapSession); });
+        return authed('GET', apiPath('/auth/sessions')).then(function (d) { return ((d && d.items) || d || []).map(mapSession); });
       }
 
       /* P9 */
@@ -340,7 +367,7 @@
                 err.status = 403;
                 throw err;
               }
-              return authed('GET', '/api/v1/users').then(function (d) {
+              return authed('GET', apiPath('/users')).then(function (d) {
                 var items = (d && d.items) || d || [];
                 return { tenant: { id: (d && d.tenant_id) || '', name: '', slug: '' }, members: items.map(mapMember), capabilities: caps };
               });
@@ -361,7 +388,7 @@
                 throw err;
               }
               var unbacked = (perm && perm.unbacked_capabilities) || [];
-              return authed('GET', '/api/v1/roles').then(function (d) {
+              return authed('GET', apiPath('/roles')).then(function (d) {
                 return ((d && d.items) || d || []).map(function (r) { return mapRole(r, [], unbacked); });
               });
             });
@@ -429,7 +456,7 @@
       function listTokens() {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('GET', '/api/v1/tokens').then(function (d) { return ((d && d.items) || d || []).map(mapToken); });
+            return authed('GET', apiPath('/tokens')).then(function (d) { return ((d && d.items) || d || []).map(mapToken); });
           }
           return clone(store().tokens);
         });
@@ -438,7 +465,7 @@
         return ensure().then(function (m) {
           if (m === 'live') {
             input = input || {};
-            return authed('POST', '/api/v1/tokens', {
+            return authed('POST', apiPath('/tokens'), {
               name: input.name, scopes: input.scopes, expires_in_days: input.expiresInDays || 90,
               service_account_id: input.serviceAccountId || null
             }).then(function (d) {
@@ -457,7 +484,7 @@
       }
       function revokeToken(id) {
         return ensure().then(function (m) {
-          if (m === 'live') return authed('POST', '/api/v1/tokens/' + encodeURIComponent(id) + '/revoke', {}).then(function () { return liveResult({ revoked: true, id: id }); });
+          if (m === 'live') return authed('POST', apiPath('/tokens/' + encodeURIComponent(id) + '/revoke'), {}).then(function () { return liveResult({ revoked: true, id: id }); });
           var s = store(), t = null;
           s.tokens.forEach(function (x) { if (x.id === id) t = x; });
           if (!t) { var e = new Error('Token tidak ditemukan di fixture demo.'); e.code = 'NOT_FOUND'; return Promise.reject(e); }
@@ -468,7 +495,7 @@
       function rotateToken(id) {
         return ensure().then(function (m) {
           if (m === 'live') {
-            return authed('POST', '/api/v1/tokens/' + encodeURIComponent(id) + '/rotate', {}).then(function (d) {
+            return authed('POST', apiPath('/tokens/' + encodeURIComponent(id) + '/rotate'), {}).then(function (d) {
               return liveResult({ token: mapToken(d), plaintext: d.token || '', revokedId: id });
             });
           }
@@ -482,6 +509,8 @@
       }
 
       return {
+        resolveApiBase: resolveApiBase,
+        apiPath: apiPath,
         probe: probe,
         isLive: live,
         getMode: function () { return instanceMode; },

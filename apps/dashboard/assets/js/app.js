@@ -1,4 +1,4 @@
-/* DEXTRA Dashboard — bootstrap. */
+/* DEXTRA Dashboard: bootstrap. */
 (function () {
   'use strict';
   var D = window.DEXTRA;
@@ -15,8 +15,17 @@
         D.ui.toast('Terhubung ke server MCP lokal. Data live.', 'success', 4200);
       }
     }).catch(function (err) {
-      document.getElementById('view-root').innerHTML =
-        '<div class="banner banner--danger"><span class="material-symbols-outlined">error</span><div><b>Gagal memulai dashboard.</b> ' + D.util.esc(err.message) + '</div></div>';
+      var root = document.getElementById('view-root');
+      root.innerHTML =
+        '<div class="banner banner--danger" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><div>' +
+        '<b>Gagal memulai dashboard.</b> Penyebab: ' + D.util.esc(err.message) + '. ' +
+        'Tidak ada data contoh yang ditampilkan sebagai pengganti. ' +
+        '<span class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn btn--primary" id="boot-retry" type="button">Muat ulang dashboard</button>' +
+        '<a class="btn btn--secondary" href="#/login">Masuk dengan sesi API</a>' +
+        '</span></div></div>';
+      var retry = root.querySelector('#boot-retry');
+      if (retry) retry.addEventListener('click', function () { location.reload(); });
     });
   }
 

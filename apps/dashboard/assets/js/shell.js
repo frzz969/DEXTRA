@@ -1,4 +1,4 @@
-/* DEXTRA Dashboard — global shell: navigation, topbar, breadcrumbs, tabs, search. */
+/* DEXTRA Dashboard: global shell, navigation, topbar, breadcrumbs, tabs, search. */
 (function () {
   'use strict';
   var D = window.DEXTRA;
@@ -9,7 +9,7 @@
     { group: 'Workspace', items: [
       { path: '/overview', title: 'Overview', icon: 'space_dashboard', view: 'overview', cap: 'view_all', desc: 'Ringkasan operasi, persetujuan, dan tata kelola' },
       { path: '/assistant', title: 'AI Assistant', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
-      { path: '/office-agent', title: 'Office Agent', icon: 'auto_awesome', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action — notulen menjadi rencana yang disetujui manusia' },
+      { path: '/office-agent', title: 'Office Agent', icon: 'auto_awesome', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' },
       { path: '/requests', title: 'My Requests', icon: 'send', view: 'requests', cap: 'view_own', desc: 'Permintaan yang saya kirim' },
       { path: '/my-work', title: 'My Work', icon: 'assignment_ind', view: 'myWork', cap: 'view_own', desc: 'Pekerjaan yang menunggu saya' }
     ]},
@@ -38,7 +38,7 @@
     { group: 'Administration', items: [
       { path: '/permissions', title: 'Permissions', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Kapabilitas yang benar-benar dipegang token ini' },
       { path: '/integrations', title: 'Integrations', icon: 'extension', view: 'integrations', cap: 'manage_integrations', desc: 'Koneksi sistem eksternal' },
-      { path: '/data-management', title: 'Data Management', icon: 'database', view: 'dataManagement', cap: 'manage_integrations', desc: 'PostgreSQL, tenant, membership, migrasi — status yang jujur' },
+      { path: '/data-management', title: 'Data Management', icon: 'database', view: 'dataManagement', cap: 'manage_integrations', desc: 'PostgreSQL, tenant, membership, migrasi - status yang jujur' },
       { path: '/access', title: 'Access Management', icon: 'admin_panel_settings', view: 'access', cap: 'manage_users', desc: 'Peran, anggota, dan matriks izin' },
       { path: '/tokens', title: 'API Tokens', icon: 'key', view: 'tokens', cap: 'manage_users', desc: 'Token API, scope, kedaluwarsa, dan rotasi' },
       { path: '/service-identities', title: 'Service Identity', icon: 'smart_toy', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun layanan, kredensial, dan rotasi (DEMO)' },
@@ -109,9 +109,11 @@
     var tabs = readTabs();
     var current = '/' + (location.hash.replace(/^#/, '').split('?')[0] || '/overview').replace(/^\//, '');
     host.innerHTML = tabs.map(function (t) {
-      return '<a class="tab' + (t.path === current ? ' is-active' : '') + '" href="#' + t.path + '" data-tab="' + esc(t.path) + '">' +
-        '<span>' + esc(t.title) + '</span><span class="tab__x" data-close-tab="' + esc(t.path) + '" title="Tutup"><span class="material-symbols-outlined">close</span></span></a>';
-    }).join('') + (tabs.length ? '<div class="spacer"></div><button class="tab" data-close-all style="color:var(--faint)">Tutup semua</button>' : '');
+      var active = t.path === current;
+      return '<span class="tab' + (active ? ' is-active' : '') + '">' +
+        '<a class="tab__link" href="#' + t.path + '" data-tab="' + esc(t.path) + '"' + (active ? ' aria-current="page"' : '') + '>' + esc(t.title) + '</a>' +
+        '<button type="button" class="tab__x" data-close-tab="' + esc(t.path) + '" aria-label="Tutup tab ' + esc(t.title) + '"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></span>';
+    }).join('') + (tabs.length ? '<div class="spacer"></div><button type="button" class="tab tab--text" data-close-all>Tutup semua tab</button>' : '');
     host.querySelectorAll('[data-close-tab]').forEach(function (x) {
       x.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -138,12 +140,12 @@
       if (n) count = '<span class="nav-item__count">' + n + '</span>';
     }
     if (!allowed) {
-      return '<button class="nav-item is-disabled" data-denied="' + esc(item.title) + '" title="Peran Anda tidak memiliki akses ke halaman ini">' +
-        '<span class="material-symbols-outlined">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' +
-        '<span class="material-symbols-outlined" style="font-size:15px">lock</span></button>';
+      return '<button type="button" class="nav-item is-disabled" data-denied="' + esc(item.title) + '" aria-label="' + esc(item.title) + ': tidak ada akses untuk peran Anda" title="Peran Anda tidak memiliki akses ke halaman ini">' +
+        '<span class="material-symbols-outlined" aria-hidden="true">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' +
+        '<span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">lock</span></button>';
     }
-    return '<a class="nav-item" href="#' + item.path + '" data-nav="' + item.path + '">' +
-      '<span class="material-symbols-outlined">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' + count + '</a>';
+    return '<a class="nav-item" href="#' + item.path + '" data-nav="' + item.path + '" aria-label="' + esc(item.title) + '" title="' + esc(item.title) + '">' +
+      '<span class="material-symbols-outlined" aria-hidden="true">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' + count + '</a>';
   }
 
   function paintSidebar() {
@@ -154,7 +156,7 @@
         '<div class="brand-mark">D</div>' +
         '<div class="brand-text"><b>DEXTRA</b><span>Governed AI Workforce</span></div>' +
       '</div>' +
-      '<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Ciutkan sidebar" title="Ciutkan sidebar"><span class="material-symbols-outlined">chevron_left</span></button>' +
+      '<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-expanded="' + (document.body.classList.contains('is-collapsed') ? 'false' : 'true') + '" aria-controls="sidebar" aria-label="Ciutkan atau lebarkan sidebar" title="Ciutkan atau lebarkan sidebar"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>' +
       '<div class="sidebar__scroll">' +
         NAV.map(function (g) {
           return '<div class="nav-group"><span class="nav-group__label">' + esc(g.group) + '</span>' +
@@ -177,7 +179,10 @@
     var toggle = document.getElementById('sidebar-toggle');
     if (toggle) toggle.addEventListener('click', function () {
       document.body.classList.toggle('is-collapsed');
-      try { localStorage.setItem('dextra_sidebar', document.body.classList.contains('is-collapsed') ? 'collapsed' : 'open'); } catch (e) {}
+      var collapsed = document.body.classList.contains('is-collapsed');
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggle.setAttribute('aria-label', collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar');
+      try { localStorage.setItem('dextra_sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
     });
     var chip = host.querySelector('[data-user-menu]');
     if (chip) chip.addEventListener('click', userMenu);
@@ -201,7 +206,7 @@
       { text: 'Profil & preferensi', icon: 'person', onClick: function () { D.router.go('/settings'); } },
       { text: 'Ganti tema', icon: 'contrast', onClick: function () { D.theme.toggle(); paintAll(); } },
       { sep: true },
-      { label: 'Prototipe — lihat sebagai' },
+      { label: 'Prototipe - lihat sebagai' },
       { text: 'Operations Manager' + (session.user.role === 'operations_manager' ? ' ✓' : ''), icon: 'engineering', onClick: function () { switchRole('operations_manager'); } },
       { text: 'Governance Lead' + (session.user.role === 'governance_lead' ? ' ✓' : ''), icon: 'policy', onClick: function () { switchRole('governance_lead'); } },
       { text: 'Requester' + (session.user.role === 'requester' ? ' ✓' : ''), icon: 'send', onClick: function () { switchRole('requester'); } },
@@ -249,7 +254,7 @@
     var envState = mode !== 'live' ? 'demo' : (store.transport === 'mcp' ? 'live' : 'offline');
     host.innerHTML =
       '<div class="topbar__left">' +
-        '<button class="icon-btn menu-btn" id="mobile-menu" aria-label="Buka navigasi"><span class="material-symbols-outlined">menu</span></button>' +
+        '<button type="button" class="icon-btn menu-btn" id="mobile-menu" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>' +
         '<nav class="breadcrumbs" id="crumbs"></nav>' +
         '<span class="env-pill" id="env-pill" data-state="' + envState + '"><i class="dot"></i>' + esc(envLabel) + '</span>' +
       '</div>' +
@@ -275,7 +280,7 @@
     var cp = document.getElementById('copilot-trigger');
     if (cp) cp.addEventListener('click', function () { if (D.copilotPanel) D.copilotPanel.toggle(); });
     var mb = document.getElementById('mobile-menu');
-    if (mb) mb.addEventListener('click', function () { document.body.classList.add('is-mobile-open'); paintScrim(); });
+    if (mb) mb.addEventListener('click', function () { openMobileNav(); });
     paintCrumbs();
   }
 
@@ -304,14 +309,84 @@
     });
   }
 
+  function openMobileNav() {
+    document.body.classList.add('is-mobile-open');
+    var btn = document.getElementById('mobile-menu');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    paintScrim();
+    var first = document.querySelector('#sidebar .nav-item:not(.is-disabled)');
+    if (first) first.focus();
+  }
+
+  function closeMobileNav(returnFocus) {
+    document.body.classList.remove('is-mobile-open');
+    var btn = document.getElementById('mobile-menu');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    paintScrim();
+    if (returnFocus && btn) btn.focus();
+  }
+
   function paintScrim() {
     var old = document.querySelector('.mobile-scrim');
     if (old) old.remove();
     if (document.body.classList.contains('is-mobile-open')) {
-      var s = U.h('div', { class: 'mobile-scrim' });
-      s.addEventListener('click', function () { document.body.classList.remove('is-mobile-open'); s.remove(); });
+      var s = U.h('button', { class: 'mobile-scrim', type: 'button', 'aria-label': 'Tutup navigasi' });
+      s.addEventListener('click', function () { closeMobileNav(true); });
       document.body.appendChild(s);
     }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.body.classList.contains('is-mobile-open')) {
+      e.preventDefault();
+      closeMobileNav(true);
+    }
+  });
+
+  /* Banner mode permanen. Teks, bukan warna saja. Modul enterprise (akun,
+     akses, token, skills, workflow, service identity, data management)
+     menentukan mode sendiri lewat probe; label DEMO pada modul tetap berlaku
+     walau banner global ini tertulis live. */
+  function paintModeBanner() {
+    var host = document.getElementById('mode-banner');
+    if (!host) return;
+    var authRejected = !!D.authRejected;
+    if (authRejected) {
+      host.dataset.state = 'error';
+      host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">error</span>' +
+        '<p><strong>Mode live gagal: token ditolak server.</strong> Data contoh tidak ditampilkan sebagai pengganti. ' +
+        '<a href="#/login">Masuk kembali dengan sesi API</a> atau <button type="button" data-mode-retry>Muat ulang halaman</button>.</p>';
+    } else if (store.mode === 'live' && store.transport === 'mcp') {
+      host.dataset.state = 'live';
+      host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span>' +
+        '<p><strong>Mode live.</strong> Angka dan tabel dari gateway MCP lokal. Modul yang berlabel DEMO di halamannya memakai data contoh, bukan data live.</p>';
+    } else if (store.mode === 'live') {
+      host.dataset.state = 'warning';
+      host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">link_off</span>' +
+        '<p><strong>Mode live sebagian: sesi API aktif, gateway MCP belum terhubung.</strong> Work package, mandat, eksekusi, dan audit kosong karena sumbernya tidak terbaca, bukan karena tidak ada pekerjaan. ' +
+        '<a href="#/login">Pasang token ops di halaman masuk</a> atau <button type="button" data-mode-retry>Muat ulang halaman</button>.</p>';
+    } else {
+      host.dataset.state = 'demo';
+      host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">science</span>' +
+        '<p><strong>Mode demo: semua angka dan tabel di layar ini adalah data contoh.</strong> Bukan keadaan nyata, bukan untuk keputusan operasional. ' +
+        '<a href="#/login">Masuk untuk mode live</a> atau <button type="button" data-mode-retry>Muat ulang halaman</button>.</p>';
+    }
+    var retry = host.querySelector('[data-mode-retry]');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+  }
+
+  /* Di mode demo, beri label teks pada setiap tabel yang tampil. */
+  function labelDemoTables() {
+    if (store.mode !== 'demo') return;
+    var root = document.getElementById('view-root');
+    if (!root) return;
+    root.querySelectorAll('.table-wrap, table.table').forEach(function (t) {
+      if (t.previousElementSibling && t.previousElementSibling.classList.contains('table-demo-label')) return;
+      var p = document.createElement('p');
+      p.className = 'tiny strong muted table-demo-label';
+      p.textContent = 'Data demo: tabel ini contoh, bukan data nyata.';
+      t.parentNode.insertBefore(p, t);
+    });
   }
 
   /* ---------------- command palette ---------------- */
@@ -394,23 +469,28 @@
     var hit = D.router.resolve('#' + path);
     var activePath = hit.route && hit.route.parent ? hit.route.parent : path;
     document.querySelectorAll('[data-nav]').forEach(function (a) {
-      a.classList.toggle('is-active', a.getAttribute('data-nav') === activePath);
+      var on = a.getAttribute('data-nav') === activePath;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     paintCrumbs();
     pushTab(path);
     document.body.classList.remove('is-mobile-open');
+    var mbBtn = document.getElementById('mobile-menu');
+    if (mbBtn) mbBtn.setAttribute('aria-expanded', 'false');
     paintScrim();
   }
 
   function paintAll() {
     paintSidebar();
     paintTopbar();
+    paintModeBanner();
     paintActive();
   }
 
   /* Sesi REST aktif tetapi gateway MCP belum menerima token ops. Tanpa
    * pernyataan ini, halaman work package/mandat/eksekusi/audit tampak "kosong"
-   * padahal sebabnya bukan tidak ada pekerjaan — melainkan tidak ada sumber. */
+   * padahal sebabnya bukan tidak ada pekerjaan - melainkan tidak ada sumber. */
   function paintV1Banner() {
     var root = document.getElementById('view-root');
     if (!root) return;
@@ -451,6 +531,8 @@
       var bare = !!(route && route.bare);
       document.body.classList.toggle('is-bare', bare);
       if (!bare) paintActive();
+      if (!bare) paintModeBanner();
+      if (!bare) labelDemoTables();
       if (!bare) paintV1Banner();
       /* The panel is mounted once and survives navigation; sync() only re-scopes
          it to the new route and closes it on bare pages (login, errors). */

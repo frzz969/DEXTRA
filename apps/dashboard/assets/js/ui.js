@@ -1,4 +1,4 @@
-/* DEXTRA Dashboard — UI primitives: overlays, toasts, menus, tables, charts, states. */
+/* DEXTRA Dashboard - UI primitives: overlays, toasts, menus, tables, charts, states. */
 (function () {
   'use strict';
   var D = window.DEXTRA;
@@ -264,7 +264,7 @@
             (opts.selectable ? '<td><input type="checkbox" class="checkbox" data-check></td>' : '') +
             columns.map(function (c) {
               var v = c.render ? c.render(r) : esc(r[c.key]);
-              return '<td class="' + (c.align === 'right' ? 'num ' : '') + (c.class || '') + '">' + (v === undefined || v === null || v === '' ? '<span class="faint">—</span>' : v) + '</td>';
+              return '<td class="' + (c.align === 'right' ? 'num ' : '') + (c.class || '') + '">' + (v === undefined || v === null || v === '' ? '<span class="faint">-</span>' : v) + '</td>';
             }).join('') + '</tr>';
         }).join('');
       }
@@ -401,14 +401,14 @@
     return out;
   };
 
-  /* Compact status breakdown strip. One card, segmented — avoids a row of
+  /* Compact status breakdown strip. One card, segmented - avoids a row of
      oversized KPI widgets where a simple count breakdown is what's needed. */
   ui.statstrip = function (items, opts) {
     opts = opts || {};
     return '<div class="statstrip' + (opts.className ? ' ' + opts.className : '') + '">' +
       items.map(function (it) {
         var inner = '<span class="statstrip__label">' + esc(it.label) + '</span>' +
-          '<span class="statstrip__value' + (it.tone ? ' statstrip__value--' + it.tone : '') + '">' + (it.value === undefined ? '—' : it.value) + '</span>' +
+          '<span class="statstrip__value' + (it.tone ? ' statstrip__value--' + it.tone : '') + '">' + (it.value === undefined ? '-' : it.value) + '</span>' +
           (it.hint ? '<span class="statstrip__hint">' + esc(it.hint) + '</span>' : '');
         return it.href
           ? '<a class="statstrip__item" href="' + it.href + '">' + inner + '</a>'
@@ -466,8 +466,9 @@
     return '<div class="card kpi kpi--' + (o.tone || '') + '">' +
       '<div class="kpi__top"><span class="kpi__label">' + esc(o.label) + '</span>' +
       '<span class="kpi__icon"><span class="material-symbols-outlined">' + (o.icon || 'analytics') + '</span></span></div>' +
-      '<div class="kpi__value">' + (o.value === undefined ? '—' : o.value) + (o.unit ? '<small>' + esc(o.unit) + '</small>' : '') + '</div>' +
-      '<div class="kpi__foot">' + (o.foot || '') + '</div>' +
+      '<div class="kpi__value">' + (o.value === undefined ? '-' : o.value) + (o.unit ? '<small>' + esc(o.unit) + '</small>' : '') + '</div>' +
+      '<div class="kpi__foot">' + (o.foot || '') +
+        (D.store.mode === 'demo' ? ' <span class="badge badge--outline">Data demo</span>' : '') + '</div>' +
       (o.spark ? '<div class="kpi__spark">' + o.spark + '</div>' : '') +
       '</div>';
   };
@@ -516,7 +517,7 @@
             (risk === 'high' || risk === 'critical' ? D.riskBadge(risk) : '') +
           '</div>' +
           '<div class="small strong truncate" style="color:var(--text)">' + esc(p.intent) + '</div>' +
-          '<div class="tiny muted" style="margin-top:2px">' + esc((D.store.specialist(p.specialist) || {}).name || '—') + ' · ' + U.rel(p.created_at) + '</div>' +
+          '<div class="tiny muted" style="margin-top:2px">' + esc((D.store.specialist(p.specialist) || {}).name || '-') + ' · ' + U.rel(p.created_at) + '</div>' +
         '</div>' +
         (opts.action === false ? '' : '<span class="material-symbols-outlined" style="font-size:17px;color:var(--faint);margin-top:2px">chevron_right</span>') +
       '</div></a>';

@@ -344,7 +344,14 @@
   if (!window.DEXTRA_API || typeof window.DEXTRA_API.create !== 'function') {
     throw new Error('packages/api-client tidak dimuat sebelum core.js');
   }
-  var api = window.DEXTRA_API.create({ baseUrl: API, tokenKey: TOKEN_KEY });
+  /* REST base HANYA dari resolver api-client (window.DEXTRA_CONFIG.apiBase,
+   * '' = same-origin) — sama seperti enterprise/api.js. baseUrl di bawah
+   * adalah gateway MCP, bukan asal-usul URL REST. */
+  var createOpts = { baseUrl: API, tokenKey: TOKEN_KEY };
+  if (typeof window.DEXTRA_API.resolveApiBase === 'function') {
+    createOpts.restUrl = window.DEXTRA_API.resolveApiBase();
+  }
+  var api = window.DEXTRA_API.create(createOpts);
 
   /* ---------------- store (demo + live overlay) ---------------- */
   var store = {
@@ -796,7 +803,7 @@
     store.hydrateDemo();
     /* Tiga sumber wewenang yang berbeda, jangan dicampur:
      *   1. gateway MCP (:8765) + token ops  -> data v1 (plan, mandat, eksekusi, audit)
-     *   2. FastAPI (:8000) + cookie sesi    -> identitas manusia, capability, modul v2
+     *   2. FastAPI (resolver apiBase) + cookie sesi -> identitas manusia, capability, modul v2
      *   3. tidak ada keduanya              -> mode demo, dinyatakan di layar
      *
      * Dulu probe-nya berurutan: bila MCP mati, seluruh boot langsung jatuh ke
