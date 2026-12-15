@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   getAgents,
@@ -11,6 +12,18 @@ import CopyExportButtons from "./CopyExportButtons";
 import { FORWARD_STATUSES, NEGATIVE_STATUSES, PRIORITY_LABEL, statusLabel } from "../labels";
 
 export const dynamic = "force-dynamic";
+
+/* Same loader the page itself uses (getWorkPackageDetail); no new endpoint.
+   The root layout template appends the site suffix, so the title stays bare. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const result = await getWorkPackageDetail(id);
+  return { title: result.ok ? result.data.title : "Detail Work Package" };
+}
 
 /**
  * Acuan: apps/dashboard/assets/js/views/workpackages.js:142-308.

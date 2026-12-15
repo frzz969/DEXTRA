@@ -103,7 +103,7 @@ export default async function SecurityPage() {
             <div className="card kpi">
               <div className="kpi__top">
                 <span className="kpi__label">Service account</span>
-                <span className="kpi__icon" aria-hidden="true"><span className="material-symbols-outlined">smart_toy</span></span>
+                <span className="kpi__icon" aria-hidden="true"><span className="material-symbols-outlined">badge</span></span>
               </div>
               <div className="kpi__value">{overview.data.service_accounts.active}</div>
             </div>

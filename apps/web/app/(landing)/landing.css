@@ -684,7 +684,9 @@
 .lp-step__kicker--3 { color: var(--lp-purple-600); }
 .lp-step__kicker--4 { color: var(--lp-rose-700); }
 .lp-step__kicker--5 { color: var(--lp-purple-800); }
-.lp-step__kicker--6 { color: var(--lp-emerald-600); }
+/* emerald-600 (#059669) on slate-50 is 3.60:1, under WCAG AA for 11px text.
+   emerald-700 (#047857) on the same background is 5.24:1. */
+.lp-step__kicker--6 { color: var(--lp-emerald-700); }
 
 .lp-step h3 { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
 .lp-step p { font-size: 12px; line-height: 1.65; color: var(--lp-slate-600); }

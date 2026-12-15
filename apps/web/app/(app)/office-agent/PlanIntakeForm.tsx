@@ -105,7 +105,7 @@ export default function PlanIntakeForm({ worker }: { worker?: Worker }) {
         <div className="card__body" style={{ display: "grid", gap: "var(--s-4)" }}>
           {fromAssistant && (
             <div className="banner" role="status">
-              <span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <span className="material-symbols-outlined" aria-hidden="true">forum</span>
               <span>
                 <strong>Diisi dari percakapan AI Assistant.</strong> Periksa dan sunting dulu, draf AI belum tentu
                 benar, dan hanya yang Anda kirim yang dinilai validator.

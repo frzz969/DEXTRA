@@ -184,7 +184,7 @@ function WorkforceCard({ agents, ok, error }: { agents: { id: string; display_na
             {agents.map((a) => (
               <Link key={a.id} href="/agents" className="row" style={{ padding: "9px 0", borderBottom: "1px solid var(--border)" }}>
                 <span className="spec-avatar" style={{ width: 30, height: 30, borderRadius: 8 }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">smart_toy</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">badge</span>
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="small strong truncate">{a.display_name}</div>

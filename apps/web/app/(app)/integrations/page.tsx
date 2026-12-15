@@ -138,7 +138,11 @@ export default async function IntegrationsPage() {
         </div>
       </div>
 
-      <h2 style={{ fontSize: 15, margin: "0 0 var(--s-3)" }}>Bukti integration layer (eksekusi nyata)</h2>
+      <h2 style={{ fontSize: 15, margin: "0 0 var(--s-3)" }}>Bukti integration layer (adapter lokal, outbox)</h2>
+      <p className="field__hint" style={{ marginBottom: "var(--s-3)" }}>
+        Baris di bawah adalah catatan eksekusi integration layer: adapter email dan kalender
+        menulis file outbox lokal (.eml dan .ics), bukan pengiriman ke sistem eksternal.
+      </p>
       {executions.ok ? (
         recent.length === 0 ? (
           <div className="banner" role="status">

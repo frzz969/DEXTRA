@@ -63,7 +63,7 @@ export default async function AgentsPage({
         <Unavailable title="Workforce" error={result.error} />
       ) : all.length === 0 ? (
         <EmptyState
-          icon="smart_toy"
+          icon="groups"
           title="Belum ada agen terdaftar."
           body="Registri agen untuk tenant ini kosong. Halaman ini tidak mengisi daftarnya dengan data contoh."
         />

@@ -62,7 +62,7 @@ export default async function AppShell({ children }: { children: ReactNode }) {
               <span className="nav-group__label">{t("Ruang Kerja")}</span>
               <NavItem href="/overview" icon="space_dashboard" label={t("Overview")} />
               <NavItem href="/assistant" icon="forum" label={t("AI Assistant")} />
-              <NavItem href="/office-agent" icon="auto_awesome" label={t("Office Agent")} />
+              <NavItem href="/office-agent" icon="description" label={t("Office Agent")} />
               <NavItem href="/my-work" icon="assignment_ind" label={t("Pekerjaan Saya")} />
             </nav>
 

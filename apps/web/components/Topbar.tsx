@@ -158,7 +158,7 @@ export default function Topbar({
           title={t("Copilot (Ctrl+J)")}
           aria-label={t("Buka Copilot")}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+          <span className="material-symbols-outlined" aria-hidden="true">forum</span>
           <span className="label">Copilot</span><kbd>⌘J</kbd>
         </button>
         {/* Pemicu palette. Sebelumnya ini <Link ke /explorer> yang mencetak

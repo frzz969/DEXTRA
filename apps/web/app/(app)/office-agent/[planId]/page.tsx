@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/states";
@@ -26,6 +27,19 @@ import {
 } from "./view-model";
 
 export const dynamic = "force-dynamic";
+
+/* A plan has no display name: its id is the identity the page shows as the
+   heading, so the title derives from the param alone (same pattern as
+   review/[id]) and needs no extra fetch. The root layout template appends
+   the site suffix, so the title stays bare. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ planId: string }>;
+}): Promise<Metadata> {
+  const { planId } = await params;
+  return { title: `Rencana ${planId}` };
+}
 
 const PLAN_STATUS_TONE: Record<string, string> = {
   received: "badge--info",

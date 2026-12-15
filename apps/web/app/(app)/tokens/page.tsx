@@ -164,7 +164,7 @@ export default async function TokensPage() {
       {serviceAccounts.ok ? (
         (serviceAccounts.data.items as ServiceAccount[]).length === 0 ? (
           <div className="banner" role="status">
-            <span className="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+            <span className="material-symbols-outlined" aria-hidden="true">badge</span>
             <span>Tidak ada service account.</span>
           </div>
         ) : (

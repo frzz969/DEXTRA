@@ -140,7 +140,7 @@ export default function AssistantChat({
       <div className="assistant-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Riwayat percakapan">
         {notConfigured ? (
           <div className="banner banner--warning" role="alert" style={{ margin: "var(--s-4)" }}>
-            <span className="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+            <span className="material-symbols-outlined" aria-hidden="true">warning</span>
             <div>
               <strong>AI belum dikonfigurasi.</strong>
               <p style={{ marginTop: 6 }}>
@@ -156,7 +156,7 @@ DEXTRA_AI_MODEL=gpt-4o-mini                     # opsional</pre>
           </div>
         ) : messages.length === 0 ? (
           <div className="empty" style={{ margin: "var(--s-6) auto" }}>
-            <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span></div>
+            <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">forum</span></div>
             <h3>{worker ? `${worker.name} siap` : "Mulai percakapan"}</h3>
             <p>
               {worker
@@ -173,7 +173,7 @@ DEXTRA_AI_MODEL=gpt-4o-mini                     # opsional</pre>
             ) : (
               <div className="msg" key={msg.id}>
                 <span className="avatar avatar--sm" aria-hidden="true" style={{ background: "var(--brand-100)", color: "var(--brand-700)", display: "grid", placeItems: "center" }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 16 }}>auto_awesome</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: 16 }}>forum</span>
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div className="msg__bubble">{msg.content}</div>

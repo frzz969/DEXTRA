@@ -82,7 +82,7 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
         aria-controls="copilot-panel"
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="material-symbols-outlined" aria-hidden="true">{open ? "close" : "auto_awesome"}</span>
+        <span className="material-symbols-outlined" aria-hidden="true">{open ? "close" : "forum"}</span>
       </button>
 
       {open && (
@@ -95,7 +95,7 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
         >
           <div className="copilot-panel__head">
             <span className="avatar" aria-hidden="true" style={{ background: "var(--brand-100)", color: "var(--brand-700)", display: "grid", placeItems: "center", width: 26, height: 26, borderRadius: 6 }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>auto_awesome</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>forum</span>
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.2 }}>DEXTRA Copilot</div>
@@ -109,7 +109,7 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
           <div className="copilot-panel__body" ref={bodyRef} role="log" aria-live="polite" aria-label="Riwayat Copilot">
             {notConfigured ? (
               <div className="banner banner--warning" role="alert">
-                <span className="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+                <span className="material-symbols-outlined" aria-hidden="true">warning</span>
                 <span>
                   <strong>AI belum dikonfigurasi.</strong>
                   <br />
@@ -118,7 +118,7 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
               </div>
             ) : messages.length === 0 ? (
               <div className="empty" style={{ padding: "var(--s-5) var(--s-3)" }}>
-                <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span></div>
+                <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">forum</span></div>
                 <h3>Tanya apa pun</h3>
                 <p>Draf pesan, alur governance, kebijakan, tanpa meninggalkan halaman Anda.</p>
               </div>
@@ -129,7 +129,7 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
                 ) : (
                   <div className="msg" key={msg.id}>
                     <span className="avatar avatar--sm" aria-hidden="true" style={{ background: "var(--brand-100)", color: "var(--brand-700)", display: "grid", placeItems: "center" }}>
-                      <span className="material-symbols-outlined" style={{ fontSize: 16 }}>auto_awesome</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: 16 }}>forum</span>
                     </span>
                     <div style={{ minWidth: 0 }}>
                       <div className="msg__bubble">{msg.content}</div>

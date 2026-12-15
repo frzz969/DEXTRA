@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAgent } from "@/lib/api";
@@ -7,6 +8,18 @@ import { Unavailable } from "@/components/states";
 import AgentToggle from "./AgentToggle";
 
 export const dynamic = "force-dynamic";
+
+/* Same loader the page itself uses (getAgent); no new endpoint. The root
+   layout template appends the site suffix, so the title stays bare. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getAgent(slug);
+  return { title: result.ok ? result.data.display_name : "Detail Agent" };
+}
 
 /**
  * Bentuk instruksi contoh. Kalimatnya hanya membungkus nama kapabilitas yang

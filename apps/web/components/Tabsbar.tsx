@@ -13,7 +13,7 @@ const TABS = [
   { href: "/approvals", label: "Kotak Persetujuan", icon: "fact_check" },
   { href: "/executions", label: "Riwayat Eksekusi", icon: "play_circle" },
   { href: "/audit", label: "Jejak Audit", icon: "receipt_long" },
-  { href: "/agents", label: "Workforce", icon: "smart_toy" },
+  { href: "/agents", label: "Workforce", icon: "groups" },
 ] as const;
 
 export default function Tabsbar() {

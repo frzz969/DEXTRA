@@ -157,7 +157,7 @@ export default async function OfficeAgentPage({
                     className="btn btn--ghost btn--block"
                     style={{ minHeight: 44 }}
                   >
-                    <span className="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">forum</span>
                     Spawn di AI Assistant
                   </Link>
                 </div>

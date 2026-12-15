@@ -146,6 +146,14 @@ html, body { overflow-x: clip; }
 .tab__x { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
 .btn, .input, .select, .textarea { min-height: 44px; }
 
+/* Command palette rows: the design-system copy gives .cmdk__item 8px vertical
+   padding (~33px tall), under the 44px target minimum. The canonical design
+   system is owned by a parallel lane, so the fix lives here as an unlayered web
+   override (unlayered rules win over the unlayered design-system copy) rather
+   than in packages/design-system. display/flex centering is restated so the
+   min-height grows the row instead of pushing its content down. */
+.cmdk__item { display: flex; align-items: center; min-height: 44px; }
+
 /* Tabsbar: design system sudah mengatur overflow-x dan flex: 0 0 auto pada
    .tab; yang kurang hanya menyembunyikan scrollbar-nya. */
 
@@ -289,7 +297,8 @@ body.is-bare .copilot-panel {
   .textarea,
   .tab__x,
   .chip,
-  .copilot-trigger {
+  .copilot-trigger,
+  .cmdk__item {
     min-height: 44px;
   }
   .icon-btn,

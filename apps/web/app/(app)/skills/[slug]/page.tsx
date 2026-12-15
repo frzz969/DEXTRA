@@ -1,8 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, type SkillDetail } from "@/lib/api";
 import SkillStatusButton from "./SkillStatusButton";
 
 export const dynamic = "force-dynamic";
+
+/* Same request the page itself makes; no new endpoint. The root layout
+   template appends the site suffix, so the title stays bare. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await apiGet<SkillDetail>(`/skills/${encodeURIComponent(slug)}`);
+  return { title: result.ok ? result.data.display_name : "Detail Skill" };
+}
 
 const STATUS_TONE: Record<string, string> = {
   active: "badge--success",
