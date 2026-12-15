@@ -1,20 +1,20 @@
 /*
- * Berapa biaya membaca audit log saat log tumbuh?
- * Diukur, bukan dikira-kira. Menulis berkas langsung dengan rantai hash yang
- * benar, supaya yang diukur adalah biaya BACA, bukan biaya tulis.
+ * Benchmark komputasi hash audit kanonis (packages/audit-export), murni CPU.
+ *
+ * Cakupan baru: script ini dulu mengukur jalur baca store lama lewat
+ * handleTool('get_audit_log') dengan DEXTRA_DATA_DIR. Store itu sudah pensiun
+ * (AGENTS.md §2/§5: satu sumber kebenaran = SQLAlchemy/PostgreSQL lewat
+ * gateway FastAPI), jadi jalur baca itu tidak lagi mencerminkan sistem.
+ * Yang diukur sekarang hanya biaya canonicalAuditPayload + auditHash per
+ * event dan per rantai — tanpa filesystem, tanpa store, tanpa handler.
+ * Membaca audit log nyata tetap lewat backend (GET /api/v1/audit-events).
  */
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+const { auditHash, canonicalAuditPayload } = await import(
+  '../packages/audit-export/src/canonical.ts'
+);
 
-const dir = mkdtempSync(join(tmpdir(), 'dextra-bench-'));
-process.env.DEXTRA_DATA_DIR = dir;
-
-const { auditHash } = await import('../packages/audit-export/src/canonical.ts');
-const { handleTool } = await import('../apps/mcp-server/src/handlers.ts');
-
-function build(n) {
-  const lines = [];
+function buildEvents(n) {
+  const events = [];
   let prev = null;
   for (let i = 0; i < n; i += 1) {
     const base = {
@@ -24,35 +24,35 @@ function build(n) {
       actor: 'executor',
       plan_id: `plan_bench_${i % 500}`,
       mandate_id: `mandate_bench_${i % 500}`,
-      detail: { index: String(i), note: 'baris audit sintetis untuk mengukur biaya baca' },
+      detail: { index: String(i), note: 'baris audit sintetis untuk mengukur biaya hash kanonis' },
     };
     const hash = auditHash(base, prev);
-    lines.push(JSON.stringify({ ...base, prev_hash: prev, hash }));
+    events.push({ base, prev, hash });
     prev = hash;
   }
-  return { text: lines.join('\n') + '\n', head: prev };
+  return events;
 }
 
 for (const n of [1000, 5000, 20000]) {
-  const { text, head } = build(n);
-  writeFileSync(join(dir, 'audit.jsonl'), text);
-  writeFileSync(join(dir, 'audit.checkpoint.json'), JSON.stringify({ event_count: n, head_hash: head, at: new Date().toISOString() }));
+  const events = buildEvents(n);
 
   const t0 = performance.now();
-  const result = await handleTool('get_audit_log', { limit: 25 }, 'ops');
+  let payloadBytes = 0;
+  for (const { base, prev } of events) {
+    payloadBytes += Buffer.byteLength(canonicalAuditPayload(base, prev));
+  }
   const t1 = performance.now();
 
+  let head = null;
+  for (const { base, prev } of events) {
+    head = auditHash(base, prev);
+  }
   const t2 = performance.now();
-  await handleTool('get_audit_log', { q: 'bench_499', limit: 25 }, 'ops');
-  const t3 = performance.now();
 
-  const mb = (Buffer.byteLength(text) / 1024 / 1024).toFixed(1);
+  const mb = (payloadBytes / 1024 / 1024).toFixed(1);
   console.log(
-    `n=${String(n).padStart(5)}  ${mb.padStart(5)} MB  ` +
-    `baca+verifikasi ${(t1 - t0).toFixed(0).padStart(5)} ms  ` +
-    `dengan q ${(t3 - t2).toFixed(0).padStart(5)} ms  ` +
-    `ok=${result.data.integrity.ok} verified=${result.data.integrity.verified}`,
+    `n=${String(n).padStart(5)}  payload ${mb.padStart(5)} MB  ` +
+    `kanonis ${(t1 - t0).toFixed(0).padStart(5)} ms  ` +
+    `hash-rantai ${(t2 - t1).toFixed(0).padStart(5)} ms  head=${head}`,
   );
 }
-
-rmSync(dir, { recursive: true, force: true });

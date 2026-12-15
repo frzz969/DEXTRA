@@ -6,9 +6,8 @@
   "description": "DEXTRA — agen AI kantor dengan eksekusi berbasis mandat",
   "packageManager": "pnpm@12.10.1",
   "workspaces": [
-    "packages/*",
-    "apps/mcp-server",
-    "apps/telegram-adapter"
+    "apps/*",
+    "packages/*"
   ],
   "engines": {
     "node": ">=20"
