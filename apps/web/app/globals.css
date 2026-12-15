@@ -140,10 +140,11 @@
    ke samping. */
 html, body { overflow-x: clip; }
 
-/* Target sentuh >= 44px untuk kontrol ikon di layar kecil; tombol tutup tab
-   sengaja lebih kecil supaya tetap muat di dalam .tab (tinggi 26px). */
+/* Target sentuh >= 44px untuk kontrol ikon; tombol tutup tab muat karena
+   .tab di design system sekarang min-height 44px (dulu 26px, saat itu .tab__x
+   sengaja 36px). Override ini harus tetap >=44px, tidak menimpanya ke bawah. */
 .icon-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
-.tab__x { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
+.tab__x { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
 .btn, .input, .select, .textarea { min-height: 44px; }
 
 /* Command palette rows: the design-system copy gives .cmdk__item 8px vertical

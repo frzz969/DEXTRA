@@ -134,7 +134,9 @@
   font-size: 10.5px;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, .62);
+  /* .62 on the lightest gradient stop (#4a32bf) is 4.21:1, under WCAG AA for
+     10.5px text. .72 is 5.15:1 there (worst stop; darker stops rate higher). */
+  color: rgba(255, 255, 255, .72);
 }
 
 .lg-brand__body {

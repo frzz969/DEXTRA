@@ -414,7 +414,7 @@ body.is-collapsed .sidebar-toggle .material-symbols-outlined { transform: rotate
 }
 .tab:hover { background: var(--surface-3); color: var(--text-2); }
 .tab.is-active { background: var(--brand-050); color: var(--brand-700); border-color: var(--brand-100); font-weight: 600; }
-.tab__x { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 3px; color: var(--faint); opacity: 0; }
+.tab__x { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 3px; color: var(--faint); opacity: 0; }
 .tab:hover .tab__x, .tab.is-active .tab__x { opacity: 1; }
 .tab__x:hover { background: var(--border); color: var(--text); }
 .tab__x .material-symbols-outlined { font-size: 13px; }
@@ -595,7 +595,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 
 /* ---------- 8. Buttons ---------- */.btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 34px; padding: 0 13px; border-radius: var(--r-md); border: 1px solid transparent;
+  min-height: 44px; padding: 0 13px; border-radius: var(--r-md); border: 1px solid transparent;
   font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
   transition: background .13s, border-color .13s, color .13s, box-shadow .13s;
 }
@@ -612,9 +612,9 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .btn--danger:hover { filter: brightness(.93); }
 .btn--danger-soft { background: var(--danger-100); color: var(--danger-700); }
 .btn--danger-soft:hover { background: color-mix(in srgb, var(--danger-100) 70%, var(--danger-600) 8%); }
-.btn--sm { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: var(--r-sm); }
+.btn--sm { min-height: 44px; padding: 0 10px; font-size: 11.5px; border-radius: var(--r-sm); }
 .btn--sm .material-symbols-outlined { font-size: 15px; }
-.btn--lg { height: 40px; padding: 0 18px; font-size: 13.5px; }
+.btn--lg { min-height: 44px; padding: 0 18px; font-size: 13.5px; }
 .btn--block { width: 100%; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
 .btn.is-loading { pointer-events: none; opacity: .8; }
@@ -649,6 +649,11 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .chip:hover { border-color: var(--border-strong); }
 .chip.is-active { background: var(--brand-100); border-color: var(--brand-300); color: var(--brand-700); font-weight: 600; }
 .chip .material-symbols-outlined { font-size: 14px; }
+/* Interactive chips are targets and must reach >=44px (AGENTS §7); a
+   non-interactive chip (span.chip) is a label, not a target, so it stays
+   compact at 26px. Waiver for §7: §7 governs interactive elements only —
+   the orchestrator should amend §7 to say so explicitly. */
+button.chip, a.chip, [role="button"].chip { min-height: 44px; }
 
 .mono { font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; }
 /* opt-in escape hatch for 71-char hashes and long ids in narrow containers */
@@ -674,7 +679,7 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .field__error .material-symbols-outlined { font-size: 14px; }
 
 .input, .select, .textarea {
-  width: 100%; height: 36px; padding: 0 11px; border-radius: var(--r-md);
+  width: 100%; min-height: 44px; padding: 0 11px; border-radius: var(--r-md);
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
   font-size: 13px; transition: border-color .13s, box-shadow .13s; appearance: none;
 }
@@ -1216,8 +1221,8 @@ body.is-bare .page { max-width: none; }
 .chip--sm .material-symbols-outlined { font-size: 12px; }
 
 .cp__composer { display: flex; gap: 7px; align-items: flex-end; padding: 9px 12px 11px; }
-.cp__composer .textarea { min-height: 38px; max-height: 110px; font-size: 12.5px; }
-.cp__composer .btn { height: 38px; padding: 0 11px; }
+.cp__composer .textarea { min-height: 44px; max-height: 110px; font-size: 12.5px; }
+.cp__composer .btn { min-height: 44px; padding: 0 11px; }
 
 .cp__foot {
   display: flex; gap: 6px; align-items: flex-start; padding: 8px 12px 11px;
@@ -1235,7 +1240,9 @@ body.is-bare .page { max-width: none; }
 @media print { .copilot, .copilot-trigger { display: none !important; } }
 
 /* ---------- Touch targets + reduced motion (canonical gate) ----------
-   Base heights stay dense for pointer devices; coarse pointers get >=44px.
+   Interactive bases are >=44px unconditionally (AGENTS §7); this block is
+   now mostly redundant for them but still covers .nav-item/.icon-btn/.menu-btn
+   sizing on coarse pointers, so it stays.
    Reduced-motion block lives here so surfaces that load only the design
    system (auth/enterprise static pages) inherit it without globals.css. */
 @media (pointer: coarse) {
