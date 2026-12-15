@@ -30,9 +30,6 @@
     store: { path: 'packages/store', role: 'Persistensi + repository + audit log' },
     'policy-engine': { path: 'packages/policy-engine', role: 'Aturan deterministik + reason code' },
     plan: { path: 'packages/plan', role: 'Penyusunan rencana + hash parameter' },
-    'mandate-engine': { path: 'packages/mandate-engine', role: 'Validasi siklus mandat' },
-    executor: { path: 'packages/executor', role: 'Eksekusi terkontrol + idempotensi' },
-    replay: { path: 'packages/replay', role: 'Rekonstruksi jejak eksekusi' },
     'mcp-server': { path: 'apps/mcp-server', role: 'Gateway JSON-RPC 127.0.0.1:8765' },
     workbuddy: { path: 'workbuddy', role: 'Orkestrasi, 4 agen, knowledge' },
     'telegram-adapter': { path: 'apps/telegram-adapter', role: 'Channel adapter (post-MVP)' }
