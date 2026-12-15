@@ -11,8 +11,7 @@
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "@dextra/contracts": "workspace:*",
-    "@dextra/store": "workspace:*"
+    "@dextra/contracts": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

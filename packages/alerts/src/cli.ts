@@ -8,6 +8,11 @@
  *   TELEGRAM_BOT_TOKEN       — kalau kosong, transport palsu dipakai dan
  *                              setiap pengiriman ditandai `provider: 'fake'`
  *   TELEGRAM_ALERT_CHAT_ID   — tujuan. Wajib kalau token di-set.
+ *   DEXTRA_API_URL           — base backend (default http://127.0.0.1:8000);
+ *                              scan membaca /api/v1 dari sini.
+ *   DEXTRA_OPS_TOKEN         — bearer backend, diutamakan (audit butuh
+ *                              view_audit). Alternatif: DEXTRA_AGENT_TOKEN.
+ *                              Tanpa keduanya scan gagal tertutup (typed error).
  *
  * Keluaran sengaja berupa ringkasan angka, bukan pesan yang dikirim: pesan bisa
  * memuat id, dan id tidak perlu muncul di log terminal yang mungkin tersimpan.

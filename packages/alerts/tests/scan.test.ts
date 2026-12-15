@@ -1,29 +1,13 @@
-import { afterEach, beforeEach, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import {
   ActionResultSchema,
   type ActionResult,
   type AuditEvent,
 } from '../../contracts/src/index.ts';
-import { listAlertDeliveries, listAudit } from '../../store/src/index.ts';
 import { FakeTransport } from '../src/transport.ts';
 import { scanAndDispatch } from '../src/scan.ts';
-
-let dataDir = '';
-
-beforeEach(async () => {
-  dataDir = await mkdtemp(join(tmpdir(), 'dextra-scan-'));
-  process.env.DEXTRA_DATA_DIR = dataDir;
-});
-
-afterEach(async () => {
-  delete process.env.DEXTRA_DATA_DIR;
-  await rm(dataDir, { recursive: true, force: true });
-});
 
 const NOW = new Date('2026-11-03T12:00:00.000Z');
 
@@ -40,7 +24,7 @@ function failedExecution(id: string): ActionResult {
   });
 }
 
-const empty = { executions: [], mandates: [], approvals: [], audit: [] } as const;
+const empty = { executions: [], mandates: [], approvals: [], audit: [], plans: [] } as const;
 
 describe('pemindaian dan pengiriman', () => {
   test('tanpa masalah: nol terdeteksi, tidak ada yang dikirim', async () => {
@@ -82,7 +66,8 @@ describe('pemindaian dan pengiriman', () => {
     assert.ok(transport.sent[0]!.text.includes('execution_failed'));
   });
 
-  test('pemindaian kedua atas data yang sama tidak mengirim ulang', async () => {
+  test('pemindaian kedua atas data yang sama: terkirim lagi (gap alert_deliveries)', async () => {
+    /* DEBT: tanpa persistensi delivery, suppression lintas-scan tidak ada. */
     const load = async () => ({ ...empty, executions: [failedExecution('exec_1')] });
     const audit = async () => {};
 
@@ -91,8 +76,8 @@ describe('pemindaian dan pengiriman', () => {
 
     assert.equal(first.accepted, 1);
     assert.equal(second.detected, 1, 'fakta yang sama masih terdeteksi');
-    assert.equal(second.suppressed, 1, 'tetapi tidak dikirim ulang');
-    assert.equal(second.accepted, 0);
+    assert.equal(second.accepted, 1, 'belum ada alert_deliveries: terkirim lagi');
+    assert.equal(second.suppressed, 0);
   });
 
   test('satu alert yang gagal tidak menghentikan alert berikutnya', async () => {
@@ -142,20 +127,33 @@ describe('pemindaian dan pengiriman', () => {
     assert.equal(fake.provider, 'fake', 'transport palsu tidak boleh tampak seperti telegram');
   });
 
-  test('pemindaian produksi membaca store sungguhan dan menulis ke audit', async () => {
-    /* Tanpa `load` dan tanpa `audit` yang disuntik: jalur produksi penuh. */
-    const result = await scanAndDispatch({
-      transport: new FakeTransport(),
-      chatId: '1',
-      now: NOW,
-      sleep: async () => {},
-    });
-
-    assert.equal(result.detected, 0, 'store kosong: tidak ada yang perlu diberitahukan');
-
-    const deliveries = await listAlertDeliveries();
-    assert.equal(deliveries.deliveries.length, 0);
-    const audit = await listAudit();
-    assert.equal(audit.length, 0, 'tidak ada alert, tidak ada event audit alert');
+  test('pemindaian produksi membaca backend via fetch stub dan mengirim', async () => {
+    /* Tanpa `load`: jalur HTTP produksi, fetch diganti stub per path. */
+    const prevToken = process.env.DEXTRA_OPS_TOKEN;
+    process.env.DEXTRA_OPS_TOKEN = 'test-token';
+    const seenPaths: string[] = [];
+    const fetchImpl = (async (input: unknown) => {
+      const url = String(input);
+      seenPaths.push(new URL(url).pathname);
+      const body = url.includes('/executions')
+        ? { items: [{
+            id: 'exec_1', mandate_id: 'mandate_1', action_id: 'action_send_email',
+            status: 'failed', finished_at: new Date(NOW.getTime() - 5 * 60 * 1000).toISOString(),
+            started_at: null, result: null,
+          }] }
+        : { items: [] };
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      const transport = new FakeTransport();
+      const result = await scanAndDispatch({ transport, chatId: '1', now: NOW, fetchImpl, sleep: async () => {} });
+      assert.equal(result.detected, 1, 'kegagalan backend terpetakan menjadi alert');
+      assert.equal(result.accepted, 1);
+      assert.equal(transport.sent.length, 1);
+      assert.ok(seenPaths.some((p) => p.endsWith('/alerts/plans')), 'plans dibaca dari /alerts/plans');
+    } finally {
+      if (prevToken === undefined) delete process.env.DEXTRA_OPS_TOKEN;
+      else process.env.DEXTRA_OPS_TOKEN = prevToken;
+    }
   });
 });

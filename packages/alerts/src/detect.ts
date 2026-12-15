@@ -1,10 +1,4 @@
-import {
-  type ActionResult,
-  type Alert,
-  type Approval,
-  type AuditEvent,
-  type Mandate,
-} from '../../contracts/src/index.ts';
+import type { Alert } from '../../contracts/src/index.ts';
 import { createAlert } from './policy.ts';
 
 /**
@@ -21,11 +15,50 @@ import { createAlert } from './policy.ts';
  * window I was given".
  */
 
+/*
+ * Minimal facts, not full contract records. Detection needs only the fields
+ * below; the backend list endpoints do not return the rest (mandate nonce /
+ * signature / plan_hash, approval token, execution evidence) and inventing
+ * them here would fabricate governance facts. Full contract records remain
+ * assignable to these fact types.
+ */
+export interface ExecutionFact {
+  execution_id: string;
+  mandate_id: string;
+  action_id: string;
+  result: string;
+  executed_at: string;
+  reason_code?: string | null;
+}
+
+export interface MandateFact {
+  mandate_id: string;
+  plan_id: string;
+  status: string;
+  expires_at: string;
+}
+
+export interface ApprovalFact {
+  approval_id: string;
+  plan_id: string;
+  status: string;
+  issued_at: string;
+}
+
+export interface AuditFact {
+  type: string;
+  at: string;
+  plan_id?: string;
+  mandate_id?: string;
+  action_id?: string;
+  detail: Record<string, string>;
+}
+
 export interface DetectInput {
-  executions: readonly ActionResult[];
-  mandates: readonly Mandate[];
-  approvals: readonly Approval[];
-  audit: readonly AuditEvent[];
+  executions: readonly ExecutionFact[];
+  mandates: readonly MandateFact[];
+  approvals: readonly ApprovalFact[];
+  audit: readonly AuditFact[];
   now: Date;
   /** Window for failure-related alerts. Default 1 hour. */
   failureWindowMs?: number;
@@ -103,7 +136,7 @@ export function detectAlerts(input: DetectInput): Alert[] {
   }
 
   /* 2. Kegagalan berulang untuk action yang sama. */
-  const failuresByAction = new Map<string, ActionResult[]>();
+  const failuresByAction = new Map<string, ExecutionFact[]>();
   for (const execution of recentFailures) {
     const list = failuresByAction.get(execution.action_id) ?? [];
     list.push(execution);

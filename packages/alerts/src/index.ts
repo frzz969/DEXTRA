@@ -29,5 +29,6 @@ export {
 } from './detect.ts';
 export type { DetectInput } from './detect.ts';
 
-export { scanAndDispatch } from './scan.ts';
+export { AlertsBackendError, loadScanInputFromBackend, mapApproval, mapAudit, mapExecution, mapMandate, mapPlan, scanAndDispatch } from './scan.ts';
 export type { ScanInput, ScanOptions, ScanResult } from './scan.ts';
+export type { ApprovalFact, AuditFact, ExecutionFact, MandateFact } from './detect.ts';
