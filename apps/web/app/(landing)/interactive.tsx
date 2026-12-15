@@ -4,6 +4,7 @@
  * tahap pertama dan scroll-reveal tidak menyembunyikan apa pun (kelas
  * .lp-reveal hanya ditambahkan setelah mount, lihat landing.css). */
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Reveal({
@@ -42,7 +43,7 @@ export function Reveal({
     <div
       ref={ref}
       className={`lp-reveal ${shown ? "lp-reveal--in" : ""} ${className}`}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
     >
       {children}
     </div>
@@ -60,7 +61,7 @@ export type WorkflowStep = {
 };
 
 /* Enam tahap sebagai tombol nyata (bukan tab ARIA: tidak ada auto-advance,
- * panel tunggal diganti isi). aria-pressed menandai tahap aktif; panel
+ * panel tunggal diganti isi). aria-current menandai tahap aktif; panel
  * diumumkan lewat aria-live polite lewat region yang sama. Keyboard:
  * tombol native, Tab + Enter/Space. */
 export function Workflow({ steps, labels }: { steps: WorkflowStep[]; labels: { exampleIn: string; exampleOut: string; step: string } }) {
@@ -77,7 +78,6 @@ export function Workflow({ steps, labels }: { steps: WorkflowStep[]; labels: { e
             key={s.key}
             type="button"
             className={`lp-wf__btn ${i === active ? "lp-wf__btn--on" : ""}`}
-            aria-pressed={i === active}
             aria-current={i === active ? "step" : undefined}
             onClick={() => setActive(i)}
           >
@@ -112,6 +112,70 @@ export function Workflow({ steps, labels }: { steps: WorkflowStep[]; labels: { e
             </div>
           </div>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+export type ShowcasePanel = {
+  key: string;
+  title: string;
+  body: string;
+  advantage: string;
+  href: string;
+  cta: string;
+  image: { src: string; width: number; height: number; alt: string; caption: string } | null;
+  noImageNote?: string;
+};
+
+/* Pola sama dengan Workflow: tombol native + aria-pressed/current, satu panel
+   aktif lewat aria-live. Keyboard: Tab ke tombol, Enter/Space memilih. */
+export function ShowcaseTabs({ panels, labels }: { panels: ShowcasePanel[]; labels: { group: string; advantage: string } }) {
+  const [active, setActive] = useState(0);
+  const current = panels[active];
+
+  if (!current) return null;
+
+  return (
+    <div className="lp-show">
+      <div className="lp-show__rail" role="group" aria-label={labels.group}>
+        {panels.map((p, i) => (
+          <button
+            key={p.key}
+            type="button"
+            className={`lp-show__btn ${i === active ? "lp-show__btn--on" : ""}`}
+            aria-current={i === active ? "step" : undefined}
+            onClick={() => setActive(i)}
+          >
+            <span>{p.title}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="lp-show__panel" aria-live="polite">
+        {current.image ? (
+          <figure className="lp-shot lp-shot--panel">
+            <img
+              src={current.image.src}
+              width={current.image.width}
+              height={current.image.height}
+              loading="lazy"
+              alt={current.image.alt}
+            />
+            <figcaption>{current.image.caption}</figcaption>
+          </figure>
+        ) : current.noImageNote ? (
+          <p className="lp-show__noimg">{current.noImageNote}</p>
+        ) : null}
+        <h3>{current.title}</h3>
+        <p className="lp-show__body">{current.body}</p>
+        <p className="lp-show__adv">
+          <strong>{labels.advantage}: </strong>
+          {current.advantage}
+        </p>
+        <Link className="lp-btn lp-btn--secondary" href={current.href}>
+          <span>{current.cta}</span>
+        </Link>
       </div>
     </div>
   );
