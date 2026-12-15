@@ -34,7 +34,7 @@ Foundation decision: **DEXTRA repository is the base**; the former DEXTRA-OFFICE
 | Execution gateway | `backend/dextra/modules/execution` | Currently dispatches to **outbox files** (`.eml`/`.ics`/`.task.json`): a simulation boundary, never present it as real external execution. |
 | Workflow | `backend/dextra/workflow/engine.py` (persistent, approval gates) | TS workflow packages are not a second engine. |
 | Office Agent module | `backend/dextra/modules/office_agent` + `packages/office-agent` (TS planner) | TS planner (intake→decompose→clarify→policy) is library-only today; web intake is a manual form. Wiring it is planned work, not done work. |
-| MCP server | `apps/mcp-server` (TS) | Real, scope-filtered, principal-bound: but historically writes to a JSON store (`packages/store`). **Known conflict:** two sources of truth (SQLAlchemy vs JSON files) for plan/mandate/audit. MCP handlers must move behind the FastAPI gateway; do not extend the JSON store as a second persistence. |
+| MCP server | `apps/mcp-server` (TS) | Real, scope-filtered, principal-bound: handlers run behind the FastAPI gateway, so plan/mandate/audit have one source of truth (SQLAlchemy/PostgreSQL). The former JSON store is retired; do not resurrect it as a second persistence. |
 | Worker | `apps/worker/main.py` | Mandate expiry + stuck-run failure only. It is not a queue. |
 | Audit | `backend/dextra/repositories/audit.py` hash chain + `packages/audit-export` (P4) | Append-only by repository design; export compatibility (P4) is mandatory. |
 | AI providers | `apps/web/lib/ai.ts` (OpenAI-compatible, server-side key) | Chat path must not bypass governance/audit for side-effecting actions. |

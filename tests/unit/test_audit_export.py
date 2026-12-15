@@ -1,7 +1,7 @@
 """Audit-export mapper: DB rows -> TS-canonical P4 events (format 1.0.0).
 
 Replacement for the retired TS parity test that compared `packages/audit-export`
-against the legacy `packages/store` chain. The P4 format now has exactly two
+against the legacy TS store chain (now retired). The P4 format now has exactly two
 implementations to keep honest: the TS canonical module (verifier) and this
 Python exporter. These tests pin the Python side: canonical payload shape,
 sensitive-key redaction, DB entry-hash consistency, and manifest fields.

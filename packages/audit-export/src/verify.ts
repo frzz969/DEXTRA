@@ -61,11 +61,9 @@ interface ArtifactScan {
  * what makes the result independent: it is derived from the artifact and the
  * manifest, and from nothing else.
  *
- * The chain loop is a deliberate second implementation of the rule in
- * `packages/store/src/repository.ts`. Sharing it would make the verifier agree
- * with the writer by construction, which is not verification. Three
- * implementations (store, exporter, verifier) are kept in agreement by
- * `tests/chain-parity.test.ts`.
+ * The chain loop was formerly a second implementation of the rule in the
+ * retired TS store; the format is now frozen. Sharing it would make the
+ * verifier agree with the writer by construction, which is not verification.
  */
 async function scanArtifact(path: string): Promise<ArtifactScan> {
   const hash = createHash('sha256');

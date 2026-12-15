@@ -84,8 +84,8 @@
   };
 
   var currentVerifiedStore = {
-    label: 'JSON file store (data/*.json)',
-    detail: 'packages/store — penyimpanan berkas JSON yang dipakai MCP server lokal saat ini.',
+    label: 'SQLAlchemy via FastAPI (database)',
+    detail: 'Persistensi kanonis di database lewat FastAPI/SQLAlchemy; store JSON TS sudah dipensiunkan.',
     switched: false
   };
 

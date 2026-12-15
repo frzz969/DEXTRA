@@ -27,7 +27,6 @@
   /* Packages and apps that exist in this repo, with the job each one does. */
   var MODULES = {
     contracts: { path: 'packages/contracts', role: 'Skema Plan, Mandate, ActionResult' },
-    store: { path: 'packages/store', role: 'Persistensi + repository + audit log' },
     'policy-engine': { path: 'packages/policy-engine', role: 'Aturan deterministik + reason code' },
     plan: { path: 'packages/plan', role: 'Penyusunan rencana + hash parameter' },
     'mcp-server': { path: 'apps/mcp-server', role: 'Gateway JSON-RPC 127.0.0.1:8765' },
@@ -37,7 +36,7 @@
 
   var ROUTES = [
     { route: '/overview', label: 'Overview', domain: 'Operasional', state: 'live',
-      tools: ['list_plans', 'get_audit_log'], modules: ['store', 'plan', 'policy-engine'],
+      tools: ['list_plans', 'get_audit_log'], modules: ['plan', 'policy-engine'],
       note: 'KPI diturunkan dari plan + audit nyata. Tidak ada endpoint agregat.',
       intents: [
         { id: 'ov.summary', label: 'Ringkas kondisi hari ini', kind: 'answer', compute: 'summary' },
@@ -47,7 +46,7 @@
       ] },
 
     { route: '/assistant', label: 'AI Assistant', domain: 'Operasional', state: 'partial',
-      tools: ['find_precedent', 'create_plan', 'validate_plan'], modules: ['plan', 'policy-engine', 'store', 'contracts'],
+      tools: ['find_precedent', 'create_plan', 'validate_plan'], modules: ['plan', 'policy-engine', 'contracts'],
       note: 'Penerima dicari lewat find_precedent; penyusunan rencana masih aturan lokal, bukan model.',
       intents: [
         { id: 'as.awaiting', label: 'Tunjukkan yang menunggu tinjauan', kind: 'answer', compute: 'awaiting' },
@@ -56,7 +55,7 @@
       ] },
 
     { route: '/requests', label: 'My Requests', domain: 'Operasional', state: 'live',
-      tools: ['list_plans'], modules: ['store', 'plan'],
+      tools: ['list_plans'], modules: ['plan'],
       note: 'Daftar dari list_plans. Kepemilikan tercatat bila server mengikat principal ke token (requester_id diisi server, bukan klien); layar menyaring dengan field itu. Tanpa ikatan, layar menampilkan seluruh permintaan workspace dan menyatakannya.',
       intents: [
         { id: 'rq.recent', label: 'Permintaan terbaru di workspace', kind: 'answer', compute: 'recentPlans' },
@@ -64,7 +63,7 @@
       ] },
 
     { route: '/my-work', label: 'My Work', domain: 'Operasional', state: 'live',
-      tools: ['list_plans', 'get_audit_log'], modules: ['store', 'plan'],
+      tools: ['list_plans', 'get_audit_log'], modules: ['plan'],
       note: 'Antrean diturunkan dari status plan dan assignee_id bila server mencatatnya. Tanpa principal atau tanpa assignee, isinya item terbuka seluruh workspace dan halaman menyatakannya.',
       intents: [
         { id: 'mw.queue', label: 'Apa yang menunggu saya?', kind: 'answer', compute: 'awaiting' },
@@ -72,7 +71,7 @@
       ] },
 
     { route: '/work-packages', label: 'Work Packages', domain: 'Manajemen kerja', state: 'live',
-      tools: ['list_plans', 'get_plan'], modules: ['plan', 'store'],
+      tools: ['list_plans', 'get_plan'], modules: ['plan'],
       note: 'Daftar dari list_plans, detail dari get_plan.',
       intents: [
         { id: 'wp.list', label: 'Daftar work package terbaru', kind: 'answer', compute: 'recentPlans' },
@@ -90,7 +89,7 @@
       ] },
 
     { route: '/board', label: 'Task Board', domain: 'Manajemen kerja', state: 'live',
-      tools: ['list_plans'], modules: ['plan', 'store'],
+      tools: ['list_plans'], modules: ['plan'],
       note: 'Kartu dan kolom diturunkan dari plan yang dikirim server; atribusi memakai assignee_id/requester_id yang dicatat server. Memindahkan kartu tidak mengubah status tata kelola dan tidak disimpan — kolom adalah status, bukan pilihan bebas.',
       intents: [
         { id: 'bd.columns', label: 'Apa isi tiap kolom?', kind: 'answer', compute: 'board' },
@@ -98,7 +97,7 @@
       ] },
 
     { route: '/execution', label: 'Execution History', domain: 'Manajemen kerja', state: 'live',
-      tools: ['list_executions'], modules: ['executor', 'store', 'replay'],
+      tools: ['list_executions'], modules: ['executor', 'replay'],
       note: 'Dibaca dari list_executions. Work package diturunkan dari mandat, bukan disimpan di hasil.',
       intents: [
         { id: 'ex.recent', label: 'Eksekusi terakhir', kind: 'answer', compute: 'executions' },
@@ -106,7 +105,7 @@
       ] },
 
     { route: '/security', label: 'Security Center', domain: 'Tata kelola', state: 'live',
-      tools: ['get_audit_log', 'list_mandates', 'list_executions'], modules: ['store', 'policy-engine'],
+      tools: ['get_audit_log', 'list_mandates', 'list_executions'], modules: ['policy-engine'],
       note: 'Dihitung dari event audit, status mandat, dan hasil eksekusi. Kedaluwarsa memakai jam sekarang, bukan kolom status. Bukan pemantauan real-time: data dibaca saat halaman dimuat dan setelah mutasi.',
       intents: [
         { id: 'sec.denied', label: 'Apa yang ditolak sistem?', kind: 'answer', compute: 'auditProof' },
@@ -114,7 +113,7 @@
       ] },
 
     { route: '/analytics', label: 'Analytics', domain: 'Intelligence', state: 'live',
-      tools: ['list_executions'], modules: ['executor', 'store'],
+      tools: ['list_executions'], modules: ['executor'],
       note: 'Ringkasan dihitung server dari rekaman eksekusi (summary pada list_executions), bukan di browser dan bukan dari potongan halaman. Latensi terukur; token dan biaya bernilai null selama adapter masih tiruan.',
       intents: [
         { id: 'an.success', label: 'Berapa tingkat keberhasilan?', kind: 'answer', compute: 'executionStats' },
@@ -122,7 +121,7 @@
       ] },
 
     { route: '/explorer', label: 'Data Explorer', domain: 'Intelligence', state: 'live',
-      tools: ['list_plans', 'list_mandates', 'list_executions', 'get_audit_log'], modules: ['store'],
+      tools: ['list_plans', 'list_mandates', 'list_executions', 'get_audit_log'], modules: [],
       note: 'Pencarian dan paginasi dijalankan server (q, offset, limit). Tidak ada satu pencarian gabungan: empat entitas, empat tool, empat total. Approval dan Worker tidak dapat dicari karena tidak ada tool baca berpaginasi untuk keduanya — dan menyaring snapshot dashboard lalu menyebutnya pencarian akan menyesatkan.',
       intents: [
         { id: 'ex.find', label: 'Cari plan atau mandat tertentu', kind: 'answer', compute: 'explorerHint' },
@@ -130,7 +129,7 @@
       ] },
 
     { route: '/workforce', label: 'Workforce', domain: 'Workforce', state: 'live',
-      tools: ['list_specialists'], modules: ['workbuddy', 'store'],
+      tools: ['list_specialists'], modules: ['workbuddy'],
       note: 'Roster dibaca dari workbuddy/agents/*.md lewat list_specialists. Hanya field yang benar-benar ada di berkas yang ditampilkan: nama, peran, batas, tool. Beban kerja tidak ditampilkan karena plan tidak menyimpan spesialis.',
       intents: [
         { id: 'wf.list', label: 'Siapa saja spesialisnya?', kind: 'answer', compute: 'specialists' },
@@ -139,7 +138,7 @@
       ] },
 
     { route: '/approvals', label: 'Approval Inbox', domain: 'Tata kelola', state: 'live',
-      tools: ['list_plans', 'get_plan', 'submit_approval'], modules: ['store', 'policy-engine', 'mandate-engine'],
+      tools: ['list_plans', 'get_plan', 'submit_approval'], modules: ['policy-engine', 'mandate-engine'],
       note: 'Antrean dari list_plans berstatus READY/NEEDS_REVIEW; keputusan memakai submit_approval.',
       intents: [
         { id: 'ap.pending', label: 'Apa yang menunggu keputusan?', kind: 'answer', compute: 'awaiting' },
@@ -165,7 +164,7 @@
       ] },
 
     { route: '/mandates', label: 'Mandates', domain: 'Tata kelola', state: 'live',
-      tools: ['list_mandates', 'get_mandate', 'execute_action', 'revoke_mandate'], modules: ['mandate-engine', 'executor', 'store'],
+      tools: ['list_mandates', 'get_mandate', 'execute_action', 'revoke_mandate'], modules: ['mandate-engine', 'executor'],
       note: 'Daftar dari list_mandates; eksekusi dan pencabutan dipicu dari drawer mandat.',
       intents: [
         { id: 'mn.active', label: 'Mandat aktif', kind: 'answer', compute: 'mandates' },
@@ -175,7 +174,7 @@
       ] },
 
     { route: '/audit', label: 'Audit Trail', domain: 'Tata kelola', state: 'live',
-      tools: ['get_audit_log'], modules: ['store', 'replay'],
+      tools: ['get_audit_log'], modules: ['replay'],
       note: 'Append-only di sisi server; dashboard hanya membaca.',
       intents: [
         { id: 'au.recent', label: 'Peristiwa terakhir', kind: 'tool', tool: 'get_audit_log', args: { limit: 10 } },
@@ -256,7 +255,7 @@
       ] },
 
     { route: '/settings', label: 'Settings', domain: 'Administrasi', state: 'partial',
-      tools: ['get_org_rules'], modules: ['store', 'policy-engine'],
+      tools: ['get_org_rules'], modules: ['policy-engine'],
       note: 'Profil organisasi dari aturan server; penyimpanan preferensi masih lokal.',
       intents: [
         { id: 'st.org', label: 'Profil organisasi', kind: 'tool', tool: 'get_org_rules', args: {} },

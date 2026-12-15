@@ -29,7 +29,7 @@ from .audit import _payload as _db_payload
 
 EXPORT_FORMAT_VERSION = "1.0.0"
 
-#: Same tokens as `SENSITIVE_DETAIL_TOKENS` in packages/store/src/repository.ts
+#: Same tokens as `SENSITIVE_DETAIL_TOKENS` in the retired TS store repository
 #: (`assertNoSensitiveDetail`): a detail key whose lowercase form contains one
 #: of these must never be exported.
 SENSITIVE_DETAIL_TOKENS = ("nik", "phone", "email", "address", "body")

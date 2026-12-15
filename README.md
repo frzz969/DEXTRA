@@ -180,7 +180,6 @@ dextra/
 │                           # governance, mcp, modules (16 domain), main.py
 ├── packages/
 │   ├── contracts/          # Skema Plan, Mandate, ActionResult + kontrak otorisasi
-│   ├── store/              # Persistensi JSON, repository, audit log (v1)
 │   ├── policy-engine/      # Aturan deterministik + reason code (v1)
 │   ├── plan/               # Penyusunan rencana + hash parameter
 │   ├── mandate-engine/     # Validasi siklus mandat (v1)

@@ -36,7 +36,7 @@ function fail(message) {
   failures += 1;
 }
 
-/* Semantik sama dengan section() di packages/store/src/specialists.ts. */
+/* Semantik formerly sama dengan section() di modul specialists TS store yang sudah dipensiunkan. */
 function toolsSection(lines) {
   const start = lines.findIndex(
     (l) => /^##\s+/.test(l) && l.slice(3).trim().toLowerCase().startsWith('tools')

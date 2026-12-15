@@ -153,7 +153,7 @@ The store starts empty - plans are only created through the assistant:
 
 ```bash
 pnpm run demo:flow    # create -> approve -> execute, plus one waiting and one policy finding
-pnpm run demo:reset   # empty the store again
+pnpm run demo:reset   # reseed the backend database (drops tables first)
 ```
 
 Useful query parameters:
