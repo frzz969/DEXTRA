@@ -21,6 +21,13 @@
  * features satu baris lebar lalu daftar, integrasi tabel status,
  * dashboard split teks+screenshot. Tidak ada grid kartu seragam.
  *
+ * MOTION
+ * Sengaja terbatas: entrance hero sekali jalan (lp-rise) plus micro-
+ * interaction tekan/hover. Scroll reveal tidak dipakai: tanpa
+ * IntersectionObserver atau scroll-driven animation, konten di bawah
+ * lipatan tidak pernah bergantung pada JS atau dukungan browser untuk
+ * bisa terlihat. Semua animasi berhenti total di prefers-reduced-motion.
+ *
  * CATATAN JUJUR
  * Angka karangan dari referensi desain awal (SLA, jumlah rules, load %) tidak
  * dipakai. Outbox tetap dilabeli simulasi, dashboard tetap dilabeli belum
@@ -114,6 +121,7 @@
    tetap satu baris tanpa memotong teks. */
 .lp-nav { display: flex; align-items: center; gap: var(--s-5); flex-wrap: nowrap; }
 .lp-nav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -124,6 +132,24 @@
   transition: color 0.15s ease;
 }
 .lp-nav a:hover { color: var(--brand-700); }
+
+/* Garis bawah nav: scaleX compositor-only, muncul saat hover/fokus supaya
+   keadaan interaktif terbaca tanpa warna saja. :focus-visible di bawah
+   tidak dilemahkan; outline tetap aturan utama fokus keyboard. */
+.lp-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 2px;
+  background: var(--brand-600);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.lp-nav a:hover::after,
+.lp-nav a:focus-visible::after { transform: scaleX(1); }
 
 .lp-header__actions { display: flex; align-items: center; gap: var(--s-3); }
 
@@ -154,8 +180,14 @@
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  /* Transform hanya untuk umpan tekan (:active di bawah), compositor-only. */
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
+
+/* Umpan tekan: tombol terasa ditekan, bukan dekorasi. Tanpa perpindahan
+   saat hover supaya hit area dan posisi tombol tidak berubah. */
+.lp-btn:active { transform: translateY(1px); }
 
 /* Teks tombol memakai --surface: di tema terang putih di atas --brand-600
    berkontras 6.72:1; di tema gelap --surface gelap di atas lavender terang
@@ -193,22 +225,41 @@
 
 .lp-hero__head { max-width: 52rem; }
 
+/* Fluid display: batas bawah token --text-28, batas atas token yang sama
+   dikali dua (56px, sama dengan batas lama) supaya tidak ada skala px baru
+   di luar token. Proporsi diperbesar lewat laju vw dan leading rapat. */
 .lp-hero__title {
-  font-size: clamp(var(--text-28), 4.5vw, 56px);
+  font-size: clamp(var(--text-28), 5vw, calc(var(--text-28) * 2));
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1.08;
+  text-wrap: balance;
   margin-bottom: var(--s-6);
 }
 
 .lp-hero__accent { color: var(--brand-600); }
 
 .lp-hero__lead {
-  font-size: var(--text-18);
-  line-height: 1.65;
+  font-size: var(--text-20);
+  line-height: 1.6;
   color: var(--text-2);
-  max-width: 44rem;
+  max-width: 65ch;
 }
 .lp-hero__lead strong { color: var(--text); font-weight: 600; }
+
+/* Entrance hero sekali jalan saat load: fade + naik 8px, lalu diam.
+   Tujuan: urutan baca judul ke bukti, bukan dekorasi berulang.
+   Easing dan jarak mengikuti nilai DS existing: cubic-bezier(.2,.9,.3,1)
+   (.modal/.drawer) dan translateY(8px) (.toast). Durasi 320ms di dalam
+   rentang stagger subtil ui-ux-pro-max (250-350ms). From-state hanya
+   hidup lewat @keyframes ini: tanpa dukungan animasi, elemen tetap
+   terlihat penuh dari gaya dasarnya. Stagger 60ms, maks 4 elemen. */
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.lp-hero__title { animation: lp-rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.lp-hero__lead { animation: lp-rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1) 60ms both; }
+.lp-hero__cta { animation: lp-rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1) 120ms both; }
+.lp-trust { animation: lp-rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1) 180ms both; }
 
 .lp-hero__cta {
   margin-top: var(--s-8);
@@ -279,15 +330,20 @@
 .lp-split__head h2 {
   font-size: clamp(var(--text-24), 3vw, 36px);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.12;
+  text-wrap: balance;
   margin-bottom: var(--s-4);
 }
 
+/* Lead seksi satu anak tangga di atas isi baris di bawahnya (--text-16
+   tetap untuk paragraf pendukung), supaya hierarki terbaca tanpa warna
+   baru. Ukuran baris teks dibatasi 65ch. */
 .lp-sec-head p,
 .lp-split__head p {
-  font-size: var(--text-16);
-  line-height: 1.65;
+  font-size: var(--text-18);
+  line-height: 1.6;
   color: var(--muted);
+  max-width: 65ch;
 }
 
 /* ==================== GOVERNANCE: SPLIT STICKY ==================== */
@@ -317,12 +373,13 @@
   font-family: var(--font-mono);
   font-size: var(--text-14);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--brand-700);
   padding-top: 2px;
 }
 
 .lp-row h3 { font-size: var(--text-18); font-weight: 700; margin-bottom: var(--s-2); }
-.lp-row p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); }
+.lp-row p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
 
 .lp-row__bullets {
   margin-top: var(--s-3);
@@ -415,6 +472,12 @@
 }
 .lp-tablewrap tbody tr:hover th[scope="row"] { background: var(--surface-2); }
 
+/* Angka di isi tabel sejajar vertikal antar baris; transisi latar baris
+   hover halus dan compositor/paint-only (background-color), 150ms. */
+.lp-tablewrap tbody { font-variant-numeric: tabular-nums; }
+.lp-tablewrap td,
+.lp-tablewrap th[scope="row"] { transition: background-color 0.15s ease; }
+
 .lp-caps { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
 .lp-caps code {
   font-family: var(--font-mono);
@@ -458,7 +521,7 @@
   flex-wrap: wrap;
 }
 .lp-policy h3 { font-size: var(--text-16); font-weight: 700; margin-bottom: var(--s-2); }
-.lp-policy p { font-size: var(--text-14); line-height: 1.65; color: var(--text-2); max-width: 48rem; }
+.lp-policy p { font-size: var(--text-14); line-height: 1.65; color: var(--text-2); max-width: 65ch; }
 .lp-policy p strong { color: var(--text); }
 
 .lp-policy__tag {
@@ -504,11 +567,12 @@
   font-family: var(--font-mono);
   font-size: var(--text-16);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--faint);
 }
 
 .lp-step h3 { font-size: var(--text-16); font-weight: 700; }
-.lp-step p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); }
+.lp-step p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
 
 /* Langkah persetujuan adalah satu-satunya langkah kunci: ditandai teks
    dan nomor brand, bukan warna pelangi per langkah. */
@@ -572,7 +636,7 @@
   border-top: 1px solid var(--border);
 }
 .lp-featlist h3 { font-size: var(--text-16); font-weight: 700; margin-bottom: var(--s-2); }
-.lp-featlist p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); }
+.lp-featlist p { font-size: var(--text-14); line-height: 1.65; color: var(--muted); max-width: 65ch; }
 
 /* ==================== DASHBOARD PERUSAHAAN ==================== */
 
@@ -594,6 +658,7 @@
   font-size: var(--text-14);
   line-height: 1.65;
   color: var(--muted);
+  max-width: 65ch;
 }
 .lp-dash__points strong { color: var(--text); font-size: var(--text-15); }
 .lp-dash__note {
@@ -630,10 +695,13 @@
   color: var(--surface);
 }
 .lp-final__inner { max-width: 52rem; }
+/* Batas atas dari token (--text-28 x 1.5 = 42px), sedikit di atas 40px
+   lama: penutup sejenjang dengan hero, tetap di bawahnya. */
 .lp-final h2 {
-  font-size: clamp(var(--text-24), 3.5vw, 40px);
+  font-size: clamp(var(--text-24), 3.5vw, calc(var(--text-28) * 1.5));
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.12;
+  text-wrap: balance;
   color: var(--surface);
   margin-bottom: var(--s-4);
 }
@@ -786,15 +854,24 @@
   .lp-callout { padding: var(--s-5) 0; }
 }
 
-/* Hormati preferensi pengguna yang mematikan animasi. */
+/* Hormati preferensi pengguna yang mematikan animasi. Diperluas untuk
+   motion baru: animation dimatikan total (bukan hanya durasi diperkecil)
+   dan delay entrance hero dinolkan, supaya from-state lp-rise tidak
+   pernah menahan konten tak terlihat walau sesaat. Konten langsung
+   tampil pada keadaan finalnya. */
 @media (prefers-reduced-motion: reduce) {
   .lp *,
   .lp *::before,
   .lp *::after {
+    animation: none !important;
     animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
   }
+  .lp-btn:active { transform: none; }
+  .lp-nav a::after { transition: none; }
 }
 
 /* Fokus keyboard selalu terlihat. Kontrol adalah elemen native. */
