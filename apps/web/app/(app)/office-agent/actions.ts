@@ -8,6 +8,11 @@ export type CreatePlanResult =
 
 const ACTION_TYPES = ["send_email", "create_calendar_event", "create_task", "create_meeting_note"];
 
+/* Zona waktu Indonesia yang boleh dikirim pemakai. Nilai yang disimpan
+ * adalah nama IANA, bukan singkatan WIB/WITA/WIT, supaya terbaca tanpa
+ * tabel singkatan tambahan di tempat lain. */
+const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"];
+
 export async function createOfficePlanAction(input: {
   request_id: string;
   plan_id: string;
@@ -18,6 +23,10 @@ export async function createOfficePlanAction(input: {
   target: string;
   subject: string;
   start: string;
+  /* Opsional di server: formulir Office Agent mewajibkannya sebelum kirim,
+   * tetapi pemanggil lain (RequestIntakeForm di /requests) belum mengirim
+   * zona waktu. Bila dikirim, nilainya wajib salah satu TIMEZONES. */
+  timezone?: string;
   /* Opsional: /requests mengirim rencana tanpa memilih worker. */
   worker_slug?: string;
   worker_name?: string;
@@ -35,6 +44,10 @@ export async function createOfficePlanAction(input: {
   if (!ACTION_TYPES.includes(action_type)) return { ok: false, error: "Tipe tindakan tidak dikenal." };
   if (intake_text.length < 20) return { ok: false, error: "Teks permintaan minimal 20 karakter." };
   if (intake_text.length > 8000) return { ok: false, error: "Teks permintaan maksimal 8000 karakter." };
+  const timezone = (input.timezone ?? "").trim();
+  if (timezone && !TIMEZONES.includes(timezone)) {
+    return { ok: false, error: "Zona waktu tidak dikenal. Pilih WIB, WITA, atau WIT." };
+  }
 
   let params: Record<string, unknown>;
   if (action_type === "send_email") {
@@ -53,6 +66,13 @@ export async function createOfficePlanAction(input: {
     if (!input.subject.trim()) return { ok: false, error: "Judul notulen wajib diisi." };
     params = { title: input.subject.trim(), content: intake_text };
   }
+
+  /* `params` tindakan adalah dict bebas di backend (OfficePlanPayload) dan
+   * halaman detail sudah membaca params.timezone untuk baris jadwal,
+   * jadi zona waktu yang dipilih dikirim di sini untuk semua tipe tindakan.
+   * Tanpa pilihan (pemanggil lama) kunci ini tidak ditambahkan sama sekali,
+   * bukan diisi zona waktu bawaan. */
+  if (timezone) params.timezone = timezone;
 
   const source: Record<string, unknown> = {
     kind: "web_intake",

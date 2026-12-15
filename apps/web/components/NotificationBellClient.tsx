@@ -35,14 +35,19 @@ const SECTION_LABEL: Record<FeedSectionKey, string> = {
 
 const SECTION_ORDER: FeedSectionKey[] = ["plans", "executions", "mandates"];
 
-/** Format waktu tetap (bukan locale mesin) supaya keluaran stabil. */
+/**
+ * Waktu diformat dalam zona waktu peramban pengguna dan TANPA label zona.
+ * Lonceng ini tidak mengambil pengaturan tenant, jadi menulis "WIB" akan
+ * mengklaim zona yang belum tentu dipakai tenant.
+ * TODO: pakai zona waktu dari pengaturan tenant bila lonceng kelak
+ * mengambil GET /settings; sampai itu ada, jangan tampilkan label zona.
+ */
 const TIME_FORMAT = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit",
   month: "short",
   year: "numeric",
   hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Jakarta"
+  minute: "2-digit"
 });
 
 function formatTime(iso: string): string | null {
@@ -161,7 +166,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
                       <span className="nb-item__title">{item.title}</span>
                       <span className="nb-item__detail">{item.detail}</span>
                       {/* Waktu hanya dirender bila record memang punya waktu. */}
-                      {time ? <span className="nb-item__time">{time} WIB</span> : null}
+                      {time ? <span className="nb-item__time">{time}</span> : null}
                     </span>
                   </Link>
                 );
@@ -212,7 +217,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
             keputusan, eksekusi yang gagal, dan mandat yang berakhir dalam 7
             hari.
             {composedLabel ? (
-              <span className="nb-foot__meta">Disusun {composedLabel} WIB.</span>
+              <span className="nb-foot__meta">Disusun {composedLabel}.</span>
             ) : null}
           </div>
         </div>

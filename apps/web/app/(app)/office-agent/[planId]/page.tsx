@@ -11,6 +11,7 @@ import {
   type MandateItem
 } from "@/lib/api";
 import ApproveActionButton from "./ApproveActionButton";
+import ExecuteActionButton from "./ExecuteActionButton";
 import {
   actionScope,
   buildTimeline,
@@ -302,6 +303,26 @@ export default async function OfficePlanDetailPage({
               <div className="stack" style={{ gap: "var(--s-3)" }}>
                 {actions.map((action, index) => {
                   const scope = actionScope(action.params);
+                  /* Mandat untuk tombol eksekusi diambil dari mandat yang
+                   * benar-benar dikembalikan API untuk rencana ini
+                   * (getMandatesForPlan menyaring berdasarkan plan_id).
+                   * Tidak ada mandate_id tebakan: bila mandat belum terbit,
+                   * tidak terbaca, atau tidak dapat dipakai lagi, tombol
+                   * tampil disabled dengan alasan di bawahnya. */
+                  const mandateForAction = mandatesResult.ok
+                    ? (mandates.find((mandate) => mandate.action_id === action.action_id) ??
+                      null)
+                    : null;
+                  const executeDisabledReason = !mandatesResult.ok
+                    ? "Mandat tidak terbaca dari API, jadi eksekusi tidak bisa dimulai dari sini."
+                    : mandateForAction === null
+                      ? "Belum ada mandat untuk tindakan ini. Setujui tindakan dulu sampai mandat terbit, baru eksekusi bisa dijalankan."
+                      : !mandateForAction.usable
+                        ? `Mandat ${mandateForAction.id} tidak dapat dipakai lagi (status ${mandateForAction.status}).`
+                        : executionsResult.ok &&
+                            usesOfMandate(mandateForAction.id, executions) > 0
+                          ? "Mandat ini sudah dipakai untuk eksekusi sebelumnya."
+                          : null;
                   return (
                     <div
                       key={action.action_id}
@@ -329,7 +350,7 @@ export default async function OfficePlanDetailPage({
                         </dd>
                         <dt>Kanal</dt>
                         <dd>{scope.channel ?? "tidak disebutkan"}</dd>
-                        <dt>Jadwal</dt>
+                        <dt>Jadwal / zona waktu</dt>
                         <dd>{scope.schedule ?? "tidak disebutkan"}</dd>
                         <dt>Subjek</dt>
                         <dd>{scope.subject ?? "tidak disebutkan"}</dd>
@@ -363,6 +384,14 @@ export default async function OfficePlanDetailPage({
                         planId={plan.plan_id}
                         actionId={action.action_id}
                         actionType={action.action_type}
+                      />
+                      <div className="divider" />
+                      <ExecuteActionButton
+                        mandateId={mandateForAction?.id ?? null}
+                        actionId={action.action_id}
+                        actionType={action.action_type}
+                        params={action.params ?? {}}
+                        disabledReason={executeDisabledReason}
                       />
                     </div>
                   );
@@ -495,7 +524,13 @@ export default async function OfficePlanDetailPage({
           <Panel
             title="Jejak audit"
             desc="Append-only, terlama dulu."
-            badge={auditResult.ok ? `${timeline.length} event` : "tidak terbaca"}
+            badge={
+              auditResult.ok
+                ? auditResult.data.complete
+                  ? `${timeline.length} event`
+                  : `${timeline.length} event terbaca dari ${auditResult.data.scanned} terbaru`
+                : "tidak terbaca"
+            }
           >
             {!auditResult.ok ? (
               <RegionFailure
@@ -541,7 +576,10 @@ export default async function OfficePlanDetailPage({
             )}
             {auditResult.ok && !auditResult.data.complete ? (
               <p className="field__hint" style={{ marginTop: "var(--s-2)" }}>
-                Hanya {auditResult.data.scanned} event terbaru tenant ini yang diperiksa.
+                Hanya {auditResult.data.scanned} event terbaru tenant ini yang diperiksa;
+                event yang lebih lama tidak ikut disaring, jadi daftar ini belum tentu
+                lengkap. Penyaringan dilakukan di klien karena API tidak punya filter
+                per rencana.
               </p>
             ) : null}
           </Panel>
@@ -571,6 +609,12 @@ export default async function OfficePlanDetailPage({
                 <MandateCard key={mandate.id} mandate={mandate} executions={executions} />
               ))
             )}
+            {mandatesResult.ok && !mandatesResult.data.complete ? (
+              <p className="field__hint" style={{ marginTop: "var(--s-2)" }}>
+                Hanya {mandatesResult.data.scanned} mandat terbaru tenant ini yang
+                diperiksa; mandat yang lebih lama tidak ikut disaring.
+              </p>
+            ) : null}
           </Panel>
 
           {/* 6. Metadata */}

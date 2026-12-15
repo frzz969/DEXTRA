@@ -14,6 +14,15 @@ const ACTION_TYPES = [
   { value: "create_meeting_note", label: "Buat notulen" },
 ];
 
+/* Nilai yang dikirim adalah nama IANA. Server (office-agent/actions.ts)
+ * memvalidasi terhadap daftar yang sama dan menyimpannya sebagai
+ * params.timezone pada tindakan, jadi pilihan ini tidak hanya hiasan. */
+const TIMEZONES = [
+  { value: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
+  { value: "Asia/Makassar", label: "WITA (Asia/Makassar)" },
+  { value: "Asia/Jayapura", label: "WIT (Asia/Jayapura)" },
+];
+
 function uid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -33,6 +42,7 @@ export default function PlanIntakeForm({ worker }: { worker?: Worker }) {
   const [target, setTarget] = useState("");
   const [subject, setSubject] = useState("");
   const [start, setStart] = useState("");
+  const [timezone, setTimezone] = useState("");
   const [touched, setTouched] = useState(false);
   const [fromAssistant, setFromAssistant] = useState(false);
 
@@ -55,10 +65,13 @@ export default function PlanIntakeForm({ worker }: { worker?: Worker }) {
       ? "Teks permintaan minimal 20 karakter."
       : null;
 
+  const timezoneError = touched && !timezone ? "Zona waktu wajib dipilih." : null;
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setTouched(true);
     setResult(null);
+    if (!timezone) return;
     startTransition(async () => {
       const out = await createOfficePlanAction({
         request_id: requestId,
@@ -70,6 +83,7 @@ export default function PlanIntakeForm({ worker }: { worker?: Worker }) {
         target,
         subject,
         start,
+        timezone,
         worker_slug: worker?.slug,
         worker_name: worker?.name,
         worker_type: worker?.type,
@@ -160,6 +174,24 @@ export default function PlanIntakeForm({ worker }: { worker?: Worker }) {
                 <select className="select" id="oa-action-type" style={ctrl} value={actionType} onChange={(e) => setActionType(e.target.value)}>
                   {ACTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label} ({t.value})</option>)}
                 </select>
+              </div>
+              <div className="field">
+                <label className="field__label" htmlFor="oa-timezone">Zona waktu <span className="req" aria-hidden="true">*</span></label>
+                <select
+                  className="select" id="oa-timezone" name="timezone" style={ctrl}
+                  value={timezone} onChange={(e) => setTimezone(e.target.value)}
+                  required aria-invalid={timezoneError ? "true" : undefined}
+                  aria-describedby="oa-timezone-hint oa-timezone-err"
+                >
+                  <option value="" disabled>Pilih zona waktu</option>
+                  {TIMEZONES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+                <p className="field__hint" id="oa-timezone-hint">Dipakai untuk membaca jadwal tindakan ini. Pilih sesuai lokasi penerima.</p>
+                {timezoneError && (
+                  <p className="field__error" id="oa-timezone-err" role="alert">
+                    <span className="material-symbols-outlined" aria-hidden="true">error</span>{timezoneError}
+                  </p>
+                )}
               </div>
               {actionType === "send_email" && (
                 <div className="field">
