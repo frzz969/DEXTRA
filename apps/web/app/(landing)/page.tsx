@@ -5,9 +5,9 @@ import { WORKERS } from "@/lib/workers";
 import "./landing.css";
 
 export const metadata = {
-  title: "DEXTRA — Governed Enterprise AI Workforce & Operations Platform",
+  title: "DEXTRA: governed AI workforce with human approval and audit",
   description:
-    "Specialized AI workers. Human-defined authority. Accountable execution. DEXTRA mengelola AI worker, work package, mandat, persetujuan manusia, dan jejak audit dalam satu platform."
+    "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution currently writes outbox files (.eml, .ics, .task.json), a labeled simulation boundary, not real external sends."
 };
 
 /* Ikon diambil dari referensi desain (gaya heroicons outline) supaya bentuknya
@@ -128,7 +128,7 @@ const icon = {
 };
 
 /* Tiga pilar. Isi disalin dari narasi tata kelola produk, bukan dari referensi
-   desain — teksnya sama, hanya angka karangan yang dibuang. */
+   desain. Teksnya sama, hanya angka karangan yang dibuang. */
 const PILLARS = [
   {
     tone: "indigo" as const,
@@ -143,16 +143,16 @@ const PILLARS = [
     focus: true,
     glyph: icon.shieldCheck,
     title: "Human-Defined Authority",
-    body: "Batas wewenang yang tidak bisa dilanggar. Membaca boleh otonom; mengubah status, memodifikasi data, atau mengirim keluar wajib otorisasi manusia.",
-    bullets: ["Persetujuan manusia sebelum eksekusi", "Mandat bertanda tangan untuk tiap tindakan"]
+    body: "Batas wewenang dinyatakan sebagai mandat: tindakan, sumber daya, dan masa berlaku tertulis. Membaca boleh otomatis; tulis dan kirim keluar harus lewat mandat dari persetujuan manusia.",
+    bullets: ["Persetujuan manusia untuk tindakan berisiko", "Mandat dengan batas tindakan dan masa berlaku"]
   },
   {
     tone: "fuchsia" as const,
     focus: false,
     glyph: icon.clipboardList,
     title: "Accountable Execution",
-    body: "Setiap rencana menghasilkan jejak audit permanen: siapa menyusun, apa yang diperiksa, dan siapa yang menyetujui.",
-    bullets: ["Jejak audit untuk setiap tindakan", "Perbandingan rencana sebelum dijalankan"]
+    body: "Setiap rencana tercatat di audit hash-chain: siapa menyusun, apa yang diperiksa kebijakan, dan siapa yang menyetujui.",
+    bullets: ["Hash rencana yang disetujui ikut tercatat", "Penolakan kebijakan juga tercatat"]
   }
 ];
 
@@ -160,32 +160,32 @@ const STEPS = [
   { n: 1, key: "Request", body: "Anda mengajukan tugas operasional lewat AI Assistant atau formulir Office Agent." },
   { n: 2, key: "Understand", body: "Workforce Dispatcher memahami maksud permintaan dan memilih spesialis yang sesuai." },
   { n: 3, key: "Plan", body: "Executive Assistant menyusun rincian rencana dan tindakan yang akan dijalankan." },
-  { n: 4, key: "Validate", body: "Adversarial Reviewer menandai risiko, dan validator kebijakan memeriksa batas mandat." },
-  { n: 5, key: "Approve", body: "Anda memeriksa rencana dan tindakannya, lalu memutuskan setuju atau tolak. Langkah ini tidak bisa dilewati." },
-  { n: 6, key: "Execute", body: "Mandat terbit dari persetujuan Anda, dan eksekusi tercatat di jejak audit." }
+  { n: 4, key: "Validate", body: "Adversarial Reviewer menandai risiko. Policy engine memeriksa kapabilitas, kebijakan, dan masa mandat di server." },
+  { n: 5, key: "Approve", body: "Untuk tindakan berisiko atau yang tidak dapat dibalik, Anda memeriksa rencana yang tersimpan lalu menyetujui atau menolak. Persetujuan terikat pada hash rencana itu." },
+  { n: 6, key: "Execute", body: "Mandat terbit dari persetujuan Anda. Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit." }
 ];
 
 /* Enam instrumen kendali. Tiap kartu hanya memuat ikon, nama fitur, dan satu
-   penjelasan fungsi — tidak ada sublabel atau panel detail yang mengulang isi
+   penjelasan fungsi. Tidak ada sublabel atau panel detail yang mengulang isi
    kalimat di atasnya. */
 const FEATURES = [
   {
     tone: "purple" as const,
     glyph: icon.checkCircle,
-    title: "Interlock Approval Center",
-    body: "Antrean persetujuan berjenjang: rencana dan tindakannya ditampilkan berdampingan sebelum Anda menandatangani."
+    title: "Approval Inbox",
+    body: "Rencana yang menunggu keputusan, dengan hash rencana dan parameter tindakan. Anda menyetujui untuk menerbitkan mandat, atau menolak."
   },
   {
     tone: "indigo" as const,
     glyph: icon.code,
-    title: "Configuration Delta Inspector",
-    body: "Perbandingan konfigurasi antara dasar yang berlaku dan usulan perubahan, sebelum perubahan itu diterapkan."
+    title: "Policy and capability checks",
+    body: "Policy engine di backend memeriksa kapabilitas token, aturan kebijakan, dan masa mandat sebelum eksekusi. Hasilnya deterministik, bukan tebakan model."
   },
   {
     tone: "emerald" as const,
     glyph: icon.kanban,
-    title: "Execution Task Board",
-    body: "Papan tugas dengan tahap yang jelas, sehingga posisi setiap pekerjaan terlihat tanpa perlu bertanya."
+    title: "Task Board",
+    body: "Work package dan tugas di satu papan. Perpindahan status memanggil endpoint tasks, dan backend menolak transisi yang tidak diizinkan."
   },
   {
     tone: "amber" as const,
@@ -197,13 +197,13 @@ const FEATURES = [
     tone: "fuchsia" as const,
     glyph: icon.chat,
     title: "AI Assistant Console",
-    body: "Percakapan dengan empat spesialis sesuai perannya, dan setiap jawaban berhenti di persetujuan Anda."
+    body: "Percakapan dengan empat peran worker (satu model AI, instruksi berbeda). Tindakan berside-effect tetap harus lewat persetujuan dan mandat."
   },
   {
     tone: "blue" as const,
     glyph: icon.document,
-    title: "Cryptographic Audit Center",
-    body: "Catatan eksekusi permanen dengan hash per rencana, sehingga isi yang disetujui tidak bisa diubah diam-diam."
+    title: "Audit Ledger",
+    body: "Catatan audit hash-chain. Hash rencana yang disetujui ikut tersimpan, jadi perubahan isi setelah persetujuan terlihat."
   }
 ];
 
@@ -213,7 +213,7 @@ const INTEGRATIONS = [
     glyph: icon.monitor,
     title: "Web Dashboard",
     live: true,
-    body: "Aplikasi Next.js 16 dan React 19 dengan mode terang dan gelap, navigasi berjenjang, serta manajemen paket kerja."
+    body: "Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk."
   },
   {
     tone: "indigo" as const,
@@ -227,7 +227,7 @@ const INTEGRATIONS = [
     glyph: icon.puzzle,
     title: "MCP Server",
     live: true,
-    body: "Gateway Model Context Protocol untuk menghubungkan alat dan sumber data dengan batas izin yang jelas."
+    body: "MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai."
   },
   {
     tone: "fuchsia" as const,
@@ -305,7 +305,7 @@ export default async function LandingPage() {
       {/* ======================= A. HEADER ======================= */}
       <header className="lp-header">
         <div className="lp-header__inner">
-          <Link className="lp-brand" href="/" aria-label={t("DEXTRA — beranda")}>
+          <Link className="lp-brand" href="/" aria-label={t("DEXTRA, beranda")}>
             <span className="lp-brand__mark">
               <span>{icon.layers}</span>
             </span>
@@ -337,132 +337,53 @@ export default async function LandingPage() {
 
       {/* ======================= B. HERO ======================= */}
       <section className="lp-hero" id="hero">
-        <span className="lp-hero__glow-a" aria-hidden="true" />
-        <span className="lp-hero__glow-b" aria-hidden="true" />
-
         <div className="lp-wrap lp-hero__inner">
-          <div className="lp-pill-wrap">
-            <div className="lp-pill">
-              <span className="lp-dot" aria-hidden="true" />
-              <span className="lp-pill__label">{t("Prinsip Inti:")}</span>
-              <span>&ldquo;{t("Baca boleh otomatis, tulis harus lewat mandat.")}&rdquo;</span>
-              {icon.chevron}
-            </div>
-          </div>
-
           <div className="lp-hero__head">
             <h1 className="lp-hero__title">
-              {t("Transform the Way Your Organization")} <br />
-              <span className="lp-gradient-text">{t("Works with Governed AI.")}</span>
+              {t("AI workers draft the plan. ")}
+              <span className="lp-gradient-text">{t("Humans approve the action.")}</span>
             </h1>
             <p className="lp-hero__lead">
               {t("Temui")} <strong>DEXTRA</strong>,{" "}
               {t(
-                "platform AI workforce terotorisasi yang mengoordinasikan empat spesialis independen, merapikan operasional kantor, dan menjaga setiap aksi kritis tetap di bawah mandat otoritas manusia."
+                "mengirim permintaan ke empat peran worker, memeriksa rencana lewat policy engine, lalu meminta keputusan Anda. Baca boleh otomatis. Tulis harus lewat mandat, dan eksekusi saat ini berhenti di outbox sebagai batas simulasi yang diberi label."
               )}
             </p>
 
             <div className="lp-hero__cta">
               <Link className="lp-btn lp-btn--dark" href="/login">
-                <span>{t("Explore DEXTRA")}</span>
+                <span>{t("Masuk ke DEXTRA")}</span>
                 <span className="lp-btn__arrow">{icon.arrowLong}</span>
               </Link>
               <a className="lp-btn lp-btn--ghost" href="#workflow">
                 <span style={{ color: "var(--lp-purple-600)", display: "inline-flex" }}>{icon.playCircle}</span>
-                <span>{t("Pelajari Alur Mandat")}</span>
+                <span>{t("Lihat alur mandat")}</span>
               </a>
             </div>
 
             <div className="lp-trust">
-              <div className="lp-trust__item">{icon.checkCircleSolid}<span>{t("4 Spesialis AI")}</span></div>
+              <div className="lp-trust__item">{icon.checkCircleSolid}<span>{t("Empat peran worker, satu model AI")}</span></div>
               <div className="lp-trust__item">{icon.checkCircleSolid}<span>{t("Validator kebijakan deterministik (non-LLM)")}</span></div>
-              <div className="lp-trust__item">{icon.checkCircleSolid}<span>{t("Jejak audit permanen")}</span></div>
+              <div className="lp-trust__item">{icon.checkCircleSolid}<span>{t("Audit hash-chain")}</span></div>
             </div>
           </div>
 
-          {/* Mockup antarmuka. Digambar dengan elemen, bukan tangkapan layar,
-              supaya tidak bergantung pada berkas gambar dari luar. */}
-          <div className="lp-mock">
-            <span className="lp-mock__glow" aria-hidden="true" />
-            <div className="lp-mock__frame">
-              <div className="lp-mock__bar">
-                <div style={{ display: "flex", alignItems: "center" }}>
-                  <span className="lp-mock__dots" aria-hidden="true">
-                    <span /><span /><span />
-                  </span>
-                  <span className="lp-mock__url">
-                    {icon.lock}
-                    <span>dextra / overview</span>
-                  </span>
-                </div>
-                <div className="lp-mock__meta">
-                  <span className="lp-mock__chip">
-                    <span aria-hidden="true" />
-                    {t("Validator: deterministik")}
-                  </span>
-                  <span>{t("Mode demo")}</span>
-                </div>
-              </div>
-
-              <div className="lp-mock__body">
-                <div className="lp-mock__side" aria-hidden="true">
-                  <span className="lp-mock__nav lp-mock__nav--on">{t("Overview")}</span>
-                  <span className="lp-mock__nav">{t("Rencana")}</span>
-                  <span className="lp-mock__nav">{t("Mandat")}</span>
-                  <span className="lp-mock__nav">{t("Audit")}</span>
-                  <span className="lp-mock__nav">{t("Spesialis")}</span>
-                </div>
-                <div className="lp-mock__main">
-                  <div className="lp-mock__head">
-                    <div>
-                      <h3>{t("Overview")}</h3>
-                      <small>{t("Ringkasan operasional hari ini")}</small>
-                    </div>
-                    <span className="lp-mock__status">{t("Sesi aktif")}</span>
-                  </div>
-
-                  <div className="lp-mock__kpis">
-                    <div className="lp-mock__kpi"><b>4</b><i>{t("Spesialis")}</i></div>
-                    <div className="lp-mock__kpi"><b>3</b><i>{t("Menunggu persetujuan")}</i></div>
-                    <div className="lp-mock__kpi"><b>12</b><i>{t("Tindakan bermandat")}</i></div>
-                  </div>
-
-                  <div className="lp-mock__rows">
-                    <div className="lp-mock__row">
-                      <span>{t("Rapat koordinasi · 13 Nov 10.00")}</span>
-                      <span className="lp-mock__state lp-mock__state--wait">{t("Menunggu Anda")}</span>
-                    </div>
-                    <div className="lp-mock__row">
-                      <span>{t("Notulen rapat operasional")}</span>
-                      <span className="lp-mock__state lp-mock__state--done">{t("Mandat terbit")}</span>
-                    </div>
-                    <div className="lp-mock__row">
-                      <span>{t("Follow-up Keuangan · 13 Nov 13.15")}</span>
-                      <span className="lp-mock__state lp-mock__state--wait">{t("Menunggu Anda")}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="lp-mock__badge lp-mock__badge--bl">
-              <span className="lp-mock__badge-icon">{icon.shieldCheck}</span>
-              <div>
-                <div className="lp-mock__badge-title">
-                  <span>{t("Rencana ditahan")}</span>
-                  <em>Interlock</em>
-                </div>
-                <p>{t("Eksekusi berhenti sampai Anda menandatangani. Tidak ada jalur pintas.")}</p>
-              </div>
-            </div>
-
-            <div className="lp-mock__badge lp-mock__badge--tr">
-              <span className="lp-mock__quorum">
-                <span aria-hidden="true" />
-                {t("Setiap tindakan berhenti di persetujuan manusia")}
-              </span>
-            </div>
-          </div>
+          {/* Tangkapan layar nyata dari aplikasi DEXTRA (Approval Inbox),
+              diambil saat uji end-to-end. ID rencana dan alamat contoh di
+              dalamnya adalah data uji, bukan data pengguna. */}
+          <figure className="lp-shot">
+            <img
+              src="/landing/approval-inbox.png"
+              width={1440}
+              height={900}
+              fetchPriority="high"
+              alt={t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya")}
+            />
+            <figcaption>
+              {t("Approval Inbox di DEXTRA, ditangkap saat uji end-to-end dengan rencana contoh. ID seperti pln_e2e dan alamat example.test adalah data uji. ")}
+              <Link href="/approvals">{t("Buka Approval Inbox")}</Link>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -471,7 +392,7 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <span className="lp-kicker">{t("Governance Architecture")}</span>
-            <h2>{t("AI Workforce. Human Authority. Complete Accountability.")}</h2>
+            <h2>{t("Reads can be automatic. Writes need a mandate.")}</h2>
             <p>
               {t(
                 "DEXTRA menutup risiko eksekusi liar dari model yang tidak deterministik. Setiap inisiatif operasional dibatasi tiga fondasi yang sama di semua halaman."
@@ -502,10 +423,10 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <span className="lp-kicker lp-kicker--solid">{t("The 4 AI Specialists")}</span>
-            <h2>{t("Meet the Specialized Workers Behind Your Operations.")}</h2>
+            <h2>{t("Four worker roles, one shared model")}</h2>
             <p>
               {t(
-                "DEXTRA dirancang dengan tepat empat spesialis. Tidak ada bot generik: setiap agen punya peran fungsional dan kapabilitas yang saling memeriksa."
+                "DEXTRA memakai empat peran worker dengan instruksi berbeda pada model AI yang sama. Perannya saling memeriksa: koordinator menunjuk pekerja, reviewer internal mencari cacat rencana."
               )}
             </p>
           </div>
@@ -544,13 +465,13 @@ export default async function LandingPage() {
               <span className="lp-policy__icon">{icon.fingerprint}</span>
               <div>
                 <div className="lp-policy__title">
-                  <span>{t("Arsitektur Kunci: Policy Validator BUKAN AI Worker")}</span>
+                  <span>{t("Policy engine bukan AI worker")}</span>
                   <em>{t("Deterministic Engine")}</em>
                 </div>
                 <p>
                   {t("Policy Validator adalah mesin aturan yang")} <strong>{t("tidak memakai LLM")}</strong>.{" "}
                   {t(
-                    "Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum instruksi mencapai sistem produksi — sehingga hasilnya bisa diulang dan tidak bergantung pada tebakan model."
+                    "Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai. Hasilnya dapat diulang dan tidak bergantung pada tebakan model."
                   )}
                 </p>
               </div>
@@ -565,7 +486,7 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <span className="lp-kicker">{t("Operational Flow")}</span>
-            <h2>{t("From Human Request to Governed Execution.")}</h2>
+            <h2>{t("Request to audit, step by step")}</h2>
             <p>
               {t(
                 "Setiap tahap terlihat. Tidak ada kotak hitam, dan tidak ada eksekusi tanpa verifikasi izin serta tinjauan manusia."
@@ -597,7 +518,7 @@ export default async function LandingPage() {
                 <p>&ldquo;{t("Read operations can be automated. Write operations require human-defined authority.")}&rdquo;</p>
               </div>
             </div>
-            <Link className="lp-callout__link" href="/overview">{t("Lihat Dashboard")} →</Link>
+            <Link className="lp-callout__link" href="/overview">{t("Buka operations overview")}</Link>
           </div>
         </div>
       </section>
@@ -607,10 +528,10 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <span className="lp-kicker lp-kicker--solid">{t("Enterprise Control Center")}</span>
-            <h2>{t("Everything Under Your Control.")}</h2>
+            <h2>{t("The control screens in DEXTRA")}</h2>
             <p>
               {t(
-                "Enam instrumen kendali utama untuk kepatuhan, mitigasi risiko, dan audit — semuanya ada di dalam aplikasi yang sama."
+                "Instrumen kendali berikut ada di aplikasi yang sama, di balik satu sesi masuk."
               )}
             </p>
           </div>
@@ -631,11 +552,11 @@ export default async function LandingPage() {
       <section className="lp-section lp-section--white" id="integrations">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("Ecosystem Connectivity")}</span>
-            <h2>{t("One Workforce. Multiple Ways to Collaborate.")}</h2>
+            <span className="lp-kicker">{t("Connected surfaces")}</span>
+            <h2>{t("Where the work enters and where it is checked")}</h2>
             <p>
               {t(
-                "DEXTRA menjadi pusat orkestrasi antara operator manusia, dashboard operasional, AI worker, dan antarmuka eksternal."
+                "Dashboard, konsol asisten, dan MCP server masuk ke backend yang sama. Dua saluran di bawah masih roadmap dan diberi label roadmap."
               )}
             </p>
           </div>
@@ -663,11 +584,11 @@ export default async function LandingPage() {
       <section className="lp-section lp-section--tint">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker lp-kicker--solid">{t("Measurable Value")}</span>
-            <h2>{t("Make Your Operations More Organized, Visible, and Accountable.")}</h2>
+            <span className="lp-kicker lp-kicker--solid">{t("What changes day to day")}</span>
+            <h2>{t("Status and decisions you can point to")}</h2>
             <p>
               {t(
-                "Tanpa klaim angka yang tidak bisa dibuktikan. Yang berubah adalah cara kerja: koordinasi tercatat, posisi pekerjaan terlihat, dan keputusan punya jejak."
+                "Tanpa klaim angka. Bagian ini hanya menyebut perubahan cara kerja yang bisa Anda periksa di aplikasi: status terlihat, keputusan tercatat, tindakan berisiko berhenti di persetujuan."
               )}
             </p>
           </div>
@@ -689,7 +610,7 @@ export default async function LandingPage() {
                 <p>{t("Buka Office Agent, pilih satu worker, dan ikuti rencananya sampai persetujuan.")}</p>
               </div>
               <Link className="lp-value__link" href="/office-agent">
-                {t("Buka Office Agent")} <span aria-hidden="true">→</span>
+                {t("Buka Office Agent")}
               </Link>
             </div>
           </div>
@@ -698,35 +619,29 @@ export default async function LandingPage() {
 
       {/* ==================== I. CTA AKHIR ==================== */}
       <section className="lp-final">
-        <span className="lp-final__bg" aria-hidden="true" />
-        <span className="lp-final__glow" aria-hidden="true" />
         <div className="lp-final__inner">
-          <span className="lp-final__pill">
-            <span aria-hidden="true" />
-            {t("Ready to Transform Operations")}
-          </span>
           <h2>
-            {t("Ready to Build a More Governed")} <br />
-            <em>{t("AI Workforce?")}</em>
+            {t("Put the next action through approval first. ")}
+            <em>{t("Then check the audit trail.")}</em>
           </h2>
           <p>
             {t(
-              "Temukan bagaimana DEXTRA menyatukan pekerja AI spesialis dan wewenang manusia dalam satu ruang kerja operasional."
+              "Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda. Eksekusi saat ini menulis berkas outbox, bukan pengiriman eksternal nyata."
             )}
           </p>
           <div className="lp-final__cta">
             <Link className="lp-btn lp-btn--white" href="/login">
-              <span>{t("Explore DEXTRA Dashboard")}</span>
+              <span>{t("Masuk dan buka overview")}</span>
               {icon.arrowRight}
             </Link>
-            <Link className="lp-btn lp-btn--outline" href="/login">{t("Masuk ke Akun")}</Link>
+            <Link className="lp-btn lp-btn--outline" href="/office-agent">{t("Buka Office Agent")}</Link>
           </div>
           <div className="lp-final__trust">
-            <span>{t("Tanpa data contoh yang dikarang")}</span>
+            <span>{t("Eksekusi saat ini: outbox, diberi label simulasi")}</span>
             <em aria-hidden="true">•</em>
-            <span>{t("Setiap tindakan lewat mandat")}</span>
+            <span>{t("Tulis lewat mandat setelah persetujuan")}</span>
             <em aria-hidden="true">•</em>
-            <span>{t("Jejak audit permanen")}</span>
+            <span>{t("Audit hash-chain")}</span>
           </div>
         </div>
       </section>
