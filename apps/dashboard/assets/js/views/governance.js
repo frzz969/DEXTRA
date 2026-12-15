@@ -11,13 +11,13 @@
     var blocking = (p.findings || []).filter(function (f) { return f.severity === 'blocking'; });
     var warn = (p.findings || []).filter(function (f) { return f.severity === 'warning'; });
     var blocked = p.status === 'BLOCKED';
-    return '<article class="card u-p-0" style="overflow:hidden' + (blocked ? ';border-left:3px solid var(--danger-600)' : '') + '">' +
+    return '<article class="card card--clip u-p-0' + (blocked ? ' card--blocked' : '') + '">' +
       '<div class="u-px-4 u-py-3">' +
         '<div class="row u-gap-2 u-mb-2">' +
           '<span class="mono tiny faint">' + esc(p.plan_id) + '</span>' + D.planStatusBadge(p) + D.riskBadge(p.risk) +
           '<span class="spacer"></span><span class="tiny faint">' + U.rel(p.created_at) + '</span>' +
         '</div>' +
-        '<div class="small strong fs-135 u-mb-2" style="line-height:1.4">' + esc(p.intent) + '</div>' +
+        '<div class="small strong fs-135 u-mb-2 lh-14">' + esc(p.intent) + '</div>' +
         '<div class="row row--wrap u-gap-3 fs-115 text-muted">' +
           '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">person</span>' + esc(p.requester || '—') + '</span>' +
           '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">smart_toy</span>' + esc((store.specialist(p.specialist) || {}).name || '—') + '</span>' +
@@ -29,7 +29,7 @@
           : warn.length ? '<div class="banner banner--warning u-mt-3 u-py-2 u-px-3"><span class="material-symbols-outlined">warning</span>' +
           '<div><b>' + esc(warn[0].code) + '</b> — ' + esc(warn[0].message) + '</div></div>' : '') +
       '</div>' +
-      '<div class="card__foot" style="background:var(--surface-2)">' +
+      '<div class="card__foot card__foot--surface">' +
         '<span class="tiny muted">' + (p.mandate_id ? 'Mandat ' + esc(p.mandate_id) : 'Belum ada mandat') + '</span>' +
         '<div class="spacer"></div>' +
         (opts.cta === false ? '' :
@@ -76,8 +76,8 @@
         flush: true,
         body: rows.length ? rows.map(function (e) {
           var d = DECISION[e.type];
-          return '<a class="row u-gap-2 u-px-4 u-py-2" href="#/review/' + encodeURIComponent(e.plan_id) + '" style="border-bottom:1px solid var(--border)">' +
-            '<span class="material-symbols-outlined fs-16" style="color:var(--' + d.tone + '-600)">' + d.icon + '</span>' +
+          return '<a class="row row-link u-gap-2" href="#/review/' + encodeURIComponent(e.plan_id) + '">' +
+            '<span class="material-symbols-outlined fs-16 text-' + d.tone + '">' + d.icon + '</span>' +
             '<div class="fill minw-0">' +
               '<div class="row u-gap-2"><span class="mono tiny faint">' + esc(e.plan_id) + '</span>' +
               '<span class="badge badge--' + d.tone + '">' + d.label + '</span></div>' +
@@ -104,7 +104,7 @@
             '<button data-t="decided">Diputuskan <span class="faint">' + decided.length + '</span></button>' +
           '</div><div class="spacer"></div>' +
           '<span class="tiny muted" id="tab-desc"></span>' +
-        '</div><div class="card__body u-gap-3" id="list" style="display:flex;flex-direction:column"></div></div>' +
+        '</div><div class="card__body stack u-gap-3" id="list"></div></div>' +
         '<div class="stack rail">' +
           ui.card({ title: 'Ringkasan antrean', body:
             '<div class="stack u-gap-3">' +
@@ -120,7 +120,7 @@
           ui.card({ title: 'Sebelum menyetujui', body:
             '<div class="stack u-gap-2">' +
               ['Periksa penerima — alamat selalu ter-mask.', 'Baca isi persis yang akan dikirim.', 'Cek jadwal dan zona waktu.', 'Pastikan lingkup sesuai mandat yang akan terbit.'].map(function (t, i) {
-                return '<div class="row items-start u-gap-2"><span class="badge badge--outline justify-center" style="min-width:20px">' + (i + 1) + '</span><span class="small muted">' + esc(t) + '</span></div>';
+                return '<div class="row items-start u-gap-2"><span class="badge badge--outline justify-center minw-20">' + (i + 1) + '</span><span class="small muted">' + esc(t) + '</span></div>';
               }).join('') +
             '</div>'
           }) +
@@ -298,8 +298,7 @@
           ui.card({ title: 'Kebijakan yang dievaluasi', body:
             '<div class="stack u-gap-2">' + store.policies.filter(function (x) { return x.active; }).slice(0, 5).map(function (x) {
               var violated = (p.findings || []).some(function (f) { return f.code && f.code.indexOf(x.id.split('-')[0]) > -1; });
-              return '<div class="row u-gap-2"><span class="material-symbols-outlined fs-14" style="color:' +
-                (violated ? 'var(--danger-600)' : 'var(--success-600)') + '">' + (violated ? 'error' : 'check_circle') + '</span>' +
+              return '<div class="row u-gap-2"><span class="material-symbols-outlined fs-14 ' + (violated ? 'text-danger' : 'text-success') + '">' + (violated ? 'error' : 'check_circle') + '</span>' +
                 '<span class="tiny ' + (violated ? 'strong' : 'muted') + '">' + esc(x.id) + ' · ' + esc(x.name) + '</span></div>';
             }).join('') + '</div>'
           }) +
@@ -353,7 +352,7 @@
           : '<p class="small muted u-mb-3 lh-15">Dengan menyetujui, Anda menerbitkan mandat untuk tindakan persis di samping. Mandat terikat pada sidik rencana dan tidak dapat dipakai untuk versi lain.</p>') +
         ctxBlock + ctxConsequence +
         '<div class="field u-mb-3"><label class="field__label" for="note">Catatan (opsional)</label>' +
-          '<textarea class="textarea" id="note" placeholder="Alasan keputusan, konteks tambahan…" style="min-height:72px"></textarea>' +
+          '<textarea class="textarea textarea--sm" id="note" placeholder="Alasan keputusan, konteks tambahan…"></textarea>' +
           '<div class="field__hint">Catatan tersimpan di audit trail bersama keputusan.</div></div>' +
         '<div class="stack u-gap-2">' +
           (o.canApprove
@@ -562,7 +561,7 @@
         flush: true,
         body: rows.length ? rows.map(function (m) {
           var used = m.uses >= m.max_uses;
-          return '<a class="row u-gap-2 u-px-4 u-py-2" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" style="border-bottom:1px solid var(--border)">' +
+          return '<a class="row row-link u-gap-2" href="#/work-packages/' + encodeURIComponent(m.plan_id) + '">' +
             '<div class="fill minw-0">' +
               '<div class="mono tiny">' + esc(m.mandate_id) + '</div>' +
               '<div class="tiny muted truncate">' + esc(m.plan_id) + ' · ' + esc(m.scope) + '</div>' +
@@ -581,7 +580,7 @@
     host.appendChild(ui.table({
       columns: [
         { key: 'mandate_id', label: 'Mandat', width: '104px', render: function (m) { return '<span class="mono">' + esc(m.mandate_id) + '</span>'; } },
-        { key: 'plan_id', label: 'Work package', width: '104px', render: function (m) { return '<a href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" class="text-brand" style="font-weight:600">' + esc(m.plan_id) + '</a>'; } },
+        { key: 'plan_id', label: 'Work package', width: '104px', render: function (m) { return '<a href="#/work-packages/' + encodeURIComponent(m.plan_id) + '" class="text-brand strong">' + esc(m.plan_id) + '</a>'; } },
         { key: 'scope', label: 'Lingkup', render: function (m) { return '<span class="small">' + esc(m.scope) + '</span>'; } },
         { key: 'issued_at', label: 'Terbit', width: '148px', raw: function (m) { return m.issued_at; }, render: function (m) {
           return '<div class="tiny nowrap">' + esc(U.fmtDate(m.issued_at)) + '</div>' +
@@ -687,7 +686,7 @@
             : (canRun
               ? '<button class="btn btn--secondary btn--sm" data-exec="' + esc(a.action_id) + '">Jalankan</button>'
               : '<span class="badge badge--outline">' + (mandate.status === 'active' ? 'Tanpa izin' : 'Tidak aktif') + '</span>');
-          return '<div class="row justify-between u-gap-3 u-py-2" style="border-bottom:1px solid var(--border)">' +
+          return '<div class="row row--border-b justify-between u-gap-3 u-py-2">' +
             '<div class="minw-0"><div class="small strong mono">' + esc(a.action_id) + ' · ' + esc(a.action_type) + '</div>' +
               '<div class="tiny muted">ke ' + esc(a.target.display_name) + ' · ' + esc(a.target.masked_address) + '</div></div>' +
             '<div class="shrink-0">' + right + '</div></div>';
@@ -898,9 +897,9 @@
           '<div class="card__body card__body--flush">' +
             store.policies.map(function (p, i) {
               var tone = p.severity === 'blocking' ? 'danger' : 'warning';
-              return '<div class="policy-row cursor-pointer u-px-4 u-py-3" data-policy="' + esc(p.id) + '" style="border-bottom:1px solid var(--border)">' +
+              return '<div class="policy-row cursor-pointer u-px-4 u-py-3" data-policy="' + esc(p.id) + '">' +
                 '<div class="row u-gap-3 items-start">' +
-                  '<span style="width:30px;height:30px;border-radius:8px;background:var(--' + tone + '-100);color:var(--' + tone + '-600);display:grid;place-items:center;flex:0 0 auto">' +
+                  '<span class="policy-ic policy-ic--' + tone + '">' +
                     '<span class="material-symbols-outlined fs-16">' + (p.severity === 'blocking' ? 'block' : 'warning') + '</span></span>' +
                   '<div class="fill minw-0">' +
                     '<div class="row u-gap-2 u-mb-1"><span class="mono tiny faint">' + esc(p.id) + '</span>' +
@@ -919,11 +918,11 @@
         '<div class="stack">' +
           ui.card({ title: 'Distribusi keparahan', body:
             '<div class="stack u-gap-3">' +
-              '<div class="bar-row"><span class="bar-row__label">Blocking</span><span class="bar-row__track"><i class="bar-row__fill" style="width:' +
-                Math.round(store.policies.filter(function (p) { return p.severity === 'blocking'; }).length / store.policies.length * 100) + '%;background:var(--danger-600)"></i></span>' +
+              '<div class="bar-row"><span class="bar-row__label">Blocking</span><span class="bar-row__track"><i class="bar-row__fill bar-row__fill--danger" style="width:' +
+                Math.round(store.policies.filter(function (p) { return p.severity === 'blocking'; }).length / store.policies.length * 100) + '%"></i></span>' +
                 '<span class="bar-row__val">' + store.policies.filter(function (p) { return p.severity === 'blocking'; }).length + '</span></div>' +
-              '<div class="bar-row"><span class="bar-row__label">Warning</span><span class="bar-row__track"><i class="bar-row__fill" style="width:' +
-                Math.round(store.policies.filter(function (p) { return p.severity === 'warning'; }).length / store.policies.length * 100) + '%;background:var(--warning-600)"></i></span>' +
+              '<div class="bar-row"><span class="bar-row__label">Warning</span><span class="bar-row__track"><i class="bar-row__fill bar-row__fill--warning" style="width:' +
+                Math.round(store.policies.filter(function (p) { return p.severity === 'warning'; }).length / store.policies.length * 100) + '%"></i></span>' +
                 '<span class="bar-row__val">' + store.policies.filter(function (p) { return p.severity === 'warning'; }).length + '</span></div>' +
             '</div>'
           }) +
@@ -965,7 +964,7 @@
             '<div class="divider"></div>' +
             '<h3 class="u-mb-2">Blokir terkait</h3>' +
             (blocks.length ? blocks.slice(0, 4).map(function (e) {
-              return '<div class="row u-py-2" style="border-bottom:1px solid var(--border)"><div class="fill minw-0">' +
+              return '<div class="row row--border-b u-py-2"><div class="fill minw-0">' +
                 '<div class="tiny mono faint">' + esc(e.plan_id || '—') + '</div><div class="tiny muted">' + esc(U.detailText(e.detail) || e.reason_code || '—') + '</div></div>' +
                 '<span class="tiny faint">' + U.rel(e.at) + '</span></div>';
             }).join('') : '<p class="tiny muted">Belum ada blokir tercatat untuk aturan ini.</p>')

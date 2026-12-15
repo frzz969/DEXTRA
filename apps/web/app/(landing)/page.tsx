@@ -341,7 +341,7 @@ export default async function LandingPage() {
           <div className="lp-hero__head">
             <h1 className="lp-hero__title">
               {t("AI workers draft the plan. ")}
-              <span className="lp-gradient-text">{t("Humans approve the action.")}</span>
+              <span className="lp-accent-text">{t("Humans approve the action.")}</span>
             </h1>
             <p className="lp-hero__lead">
               {t("Temui")} <strong>DEXTRA</strong>,{" "}

@@ -36,28 +36,71 @@ const SECTION_LABEL: Record<FeedSectionKey, string> = {
 const SECTION_ORDER: FeedSectionKey[] = ["plans", "executions", "mandates"];
 
 /**
- * Waktu diformat dalam zona waktu peramban pengguna dan TANPA label zona.
- * Lonceng ini tidak mengambil pengaturan tenant, jadi menulis "WIB" akan
- * mengklaim zona yang belum tentu dipakai tenant.
- * TODO: pakai zona waktu dari pengaturan tenant bila lonceng kelak
- * mengambil GET /settings; sampai itu ada, jangan tampilkan label zona.
+ * Waktu diformat memakai zona waktu tenant dari GET /api/v1/settings bila
+ * tersedia (`settings.org.timezones[0]`, lalu field `timezone`); label zona
+ * hanya ditambahkan bila zona itu benar-benar berasal dari settings.
+ * Tanpa sumber zona (atau settings gagal dimuat), waktu memakai zona
+ * peramban tanpa label — jangan mengarang label seperti "WIB".
  */
-const TIME_FORMAT = new Intl.DateTimeFormat("id-ID", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit"
-});
+type DisplayTimezone = { name: string; label: string | null };
 
-function formatTime(iso: string): string | null {
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+function deriveTimezone(payload: unknown): DisplayTimezone | null {
+  const root = asRecord(payload);
+  const settings = asRecord(root?.settings) ?? root;
+  const org = asRecord(settings?.org) ?? asRecord(root?.org);
+  const orgZones = org?.timezones;
+  const fromOrg = Array.isArray(orgZones) ? orgZones.find((z): z is string => typeof z === "string" && z.length > 0) : undefined;
+  const name =
+    fromOrg ??
+    (typeof settings?.timezone === "string" && settings.timezone.length > 0 ? settings.timezone : undefined) ??
+    (typeof root?.timezone === "string" && root.timezone.length > 0 ? root.timezone : undefined);
+  if (!name) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("id-ID", { timeZone: name, timeZoneName: "short" }).formatToParts(Date.now());
+    const label = parts.find((part) => part.type === "timeZoneName")?.value ?? null;
+    return { name, label: label && label !== name ? label : null };
+  } catch {
+    return null;
+  }
+}
+
+function formatTime(iso: string, timezone: DisplayTimezone | null): string | null {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return null;
-  return TIME_FORMAT.format(time);
+  const formatter = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(timezone ? { timeZone: timezone.name } : {})
+  });
+  const formatted = formatter.format(time);
+  return timezone?.label ? `${formatted} ${timezone.label}` : formatted;
 }
 
 export default function NotificationBellClient({ feed }: { feed: NotificationFeed }) {
   const [open, setOpen] = useState(false);
+  const [timezone, setTimezone] = useState<DisplayTimezone | null>(null);
+
+  /* Dimuat sekali per mount; kegagalan apa pun diam-diam berarti tanpa label
+   * zona, agar lonceng tidak pernah rusak karena settings. */
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/settings", { credentials: "include" })
+      .then(async (response) => (response.ok ? deriveTimezone(await response.json()) : null))
+      .then((derived) => {
+        if (!cancelled && derived) setTimezone(derived);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -98,7 +141,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
   const failed = SECTION_ORDER.filter((key) => !sections[key].ok);
   const allReadable = failed.length === 0;
 
-  const composedLabel = formatTime(composedAt);
+  const composedLabel = formatTime(composedAt, timezone);
 
   return (
     <div className="nb" ref={wrapperRef}>
@@ -147,7 +190,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
           {feed.items.length > 0 ? (
             <div className="nb-list">
               {feed.items.map((item) => {
-                const time = item.at ? formatTime(item.at) : null;
+                const time = item.at ? formatTime(item.at, timezone) : null;
                 return (
                   <Link
                     key={item.key}

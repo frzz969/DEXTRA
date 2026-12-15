@@ -16,7 +16,7 @@
         '<div class="auth__card">' +
           '<section class="auth__brand">' +
             '<div class="auth__brandtop"><div class="brand-mark brand-mark--lg">D</div>' +
-              '<div class="brand-text"><b style="color:#fff">DEXTRA</b><span style="color:rgba(255,255,255,.62)">Governed AI Workforce</span></div></div>' +
+              '<div class="brand-text"><b class="auth-brand-name">DEXTRA</b><span class="auth-brand-sub">Governed AI Workforce</span></div></div>' +
             '<div class="auth__pitch">' +
               '<p class="auth__pitch-text">Simplify management with our dashboard</p>' +
               '<p>Specialized AI workers, human-defined authority, accountable execution — setiap tindakan tulis melewati mandat dan tercatat.</p>' +
@@ -62,17 +62,17 @@
                 '<label class="field__label" for="human-password">Password</label>' +
                 '<div class="input-wrap"><span class="material-symbols-outlined">lock</span>' +
                   '<input class="input input--icon" id="human-password" type="password" placeholder="••••••••" autocomplete="current-password">' +
-                  '<button type="button" class="icon-btn" id="toggle-pass" aria-label="Tampilkan password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)"><span class="material-symbols-outlined fs-18">visibility_off</span></button></div></div>' +
+                  '<button type="button" class="icon-btn icon-btn--in-field" id="toggle-pass" aria-label="Tampilkan password"><span class="material-symbols-outlined fs-18">visibility_off</span></button></div></div>' +
               '<div class="auth__forgot"><a href="#/login" id="forgot">Lupa password?</a></div>' +
               '<div id="human-error" aria-live="polite"></div>' +
-              '<button class="btn btn--primary btn--lg btn--block" id="signin" style="height:46px;border-radius:10px">Masuk</button>' +
+              '<button class="btn btn--primary btn--lg btn--block btn--signin" id="signin">Masuk</button>' +
               '<div class="auth__divider"><span>atau masuk dengan</span></div>' +
               '<div class="auth__social">' +
-                '<button class="btn btn--secondary" id="google" disabled title="Belum dikonfigurasi di backend (503)"><span class="material-symbols-outlined fs-18" style="color:#ea4335">login</span>Google</button>' +
+                '<button class="btn btn--secondary" id="google" disabled title="Belum dikonfigurasi di backend (503)"><span class="material-symbols-outlined fs-18 ic-google">login</span>Google</button>' +
                 '<button class="btn btn--secondary" id="demo"><span class="material-symbols-outlined fs-18">science</span>Demo</button>' +
               '</div>' +
-              '<details class="auth__ops u-mt-4 u-py-2 u-px-3" id="ops-panel" style="border:1px solid var(--border);border-radius:10px">' +
-                '<summary class="cursor-pointer fs-125 text-muted" style="font-weight:600">Token ops (gateway v1 · MCP 127.0.0.1:8765)</summary>' +
+              '<details class="auth__ops auth__ops-box u-mt-4 u-py-2 u-px-3" id="ops-panel">' +
+                '<summary class="cursor-pointer fs-125 text-muted strong">Token ops (gateway v1 · MCP 127.0.0.1:8765)</summary>' +
                 '<p class="tiny faint u-mt-2 u-mb-3 lh-15">Data v1 (work package, mandat, eksekusi, audit) dibaca lewat gateway MCP dan butuh bearer token ops. Token disimpan hanya di sessionStorage tab ini.</p>' +
                 '<div class="field u-mb-2"><label class="field__label" for="ops-token">Token ops</label>' +
                   '<input class="input" id="ops-token" type="password" placeholder="ops-…" autocomplete="off"></div>' +
@@ -83,7 +83,7 @@
               '</details>' +
               '<p class="tiny faint u-mt-3 text-center lh-15">Mode demo memakai dataset contoh di peramban. Bila backend tak tercapai, halaman ini tetap jujur berlabel DEMO — tidak pernah disamarkan jadi LIVE.</p>' +
               '<div class="row u-mt-3 justify-center u-gap-3">' +
-                '<a class="tiny muted" href="#/overview" style="text-decoration:underline">Lewati untuk sekarang</a>' +
+                '<a class="tiny muted link-underline" href="#/overview">Lewati untuk sekarang</a>' +
                 '<span class="tiny faint">·</span>' +
                 '<a class="tiny muted" href="../../docs/PRD.md">Dokumentasi produk</a>' +
               '</div>' +
@@ -275,7 +275,7 @@
     root.innerHTML =
       '<div class="auth auth--single"><div class="auth__form justify-center">' +
         '<div class="auth__forminner text-center">' +
-          '<div class="empty__icon u-mx-auto u-mb-3 text-danger" style="width:52px;height:52px;background:var(--danger-100)">' +
+          '<div class="empty__icon empty__icon--lg empty__icon--danger u-mx-auto u-mb-3 text-danger">' +
             '<span class="material-symbols-outlined fs-26">lock</span></div>' +
           '<h1 class="fs-22">Akses ditolak</h1>' +
           '<p class="small muted u-mt-2 u-mb-5">' + esc(D.session.roleLabel()) + ' tidak memiliki izin untuk halaman ini. ' +
@@ -303,14 +303,14 @@
     root.innerHTML =
       '<div class="auth auth--single"><div class="auth__form justify-center">' +
         '<div class="auth__forminner text-center">' +
-          '<div class="empty__icon u-mx-auto u-mb-3 text-warning" style="width:52px;height:52px;background:var(--warning-100)">' +
+          '<div class="empty__icon empty__icon--lg empty__icon--warning u-mx-auto u-mb-3 text-warning">' +
             '<span class="material-symbols-outlined fs-26">construction</span></div>' +
           '<h1 class="fs-22">Belum tersedia</h1>' +
           '<p class="small muted u-mt-2 u-mb-3">' + esc(label) + ' membutuhkan kemampuan ' +
             '<span class="mono">' + esc(cap) + '</span>, dan server belum menyediakan otorisasi untuk kemampuan itu.</p>' +
           '<p class="small muted u-mb-5">Ini <b>bukan</b> penolakan akses: tidak ada keputusan yang dibuat, ' +
             'karena tidak ada yang bisa memutuskan. Tidak ada token, peran, maupun perubahan persona yang membuka halaman ini.</p>' +
-          '<div class="banner banner--warning u-mb-4" style="text-align:left">' +
+          '<div class="banner banner--warning u-mb-4 text-left">' +
             '<span class="material-symbols-outlined">rule</span><div>Blocker: server belum memiliki identitas per pengguna, ' +
             'role, maupun tool administrasi. Selama itu belum ada, halaman ini tetap terkunci apa pun yang dipilih di klien.</div></div>' +
           '<div class="row justify-center u-gap-2">' +
@@ -325,7 +325,7 @@
     root.innerHTML =
       '<div class="auth auth--single"><div class="auth__form justify-center">' +
         '<div class="auth__forminner text-center">' +
-          '<div class="empty__icon u-mx-auto u-mb-3" style="width:52px;height:52px">' +
+          '<div class="empty__icon empty__icon--lg u-mx-auto u-mb-3">' +
             '<span class="material-symbols-outlined fs-26">explore_off</span></div>' +
           '<h1 class="fs-22">Halaman tidak ditemukan</h1>' +
           '<p class="small muted u-mt-2 u-mb-5">Alamat <span class="mono">' + esc(location.hash || '—') + '</span> tidak cocok dengan layar mana pun di dashboard ini.</p>' +

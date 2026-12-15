@@ -750,15 +750,6 @@ a.statstrip__item:hover { background: var(--surface-2); }
 .table .col-actions { text-align: right; width: 1%; white-space: nowrap; }
 .table tbody tr.is-clickable { cursor: pointer; }
 
-.pagination { display: flex; align-items: center; gap: 4px; }
-.pagination button {
-  min-width: 28px; height: 28px; padding: 0 8px; border-radius: var(--r-sm);
-  font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid transparent;
-}
-.pagination button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
-.pagination button.is-active { background: var(--brand-100); color: var(--brand-700); font-weight: 700; }
-.pagination button:disabled { opacity: .4; cursor: not-allowed; }
-.pagination .material-symbols-outlined { font-size: 16px; }
 
 /* ---------- 12. Empty / loading / error ---------- */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--s-10) var(--s-5); gap: 8px; }

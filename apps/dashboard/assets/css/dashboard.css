@@ -949,8 +949,39 @@ body.is-bare .content { padding: 0; }
 body.is-bare .page { max-width: none; }
 
 /* ---------- 22. View-specific ---------- */
+.plan-row { display: block; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .plan-row:hover { background: var(--surface-2); }
+.policy-row { border-bottom: 1px solid var(--border); }
 .policy-row:hover { background: var(--surface-2); }
+/* Replacement classes for former inline styles in auth/governance/overview views. */
+.auth-brand-name { color: #fff; }
+.auth-brand-sub { color: rgba(255,255,255,.62); }
+.icon-btn--in-field { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+.btn--signin { height: 46px; border-radius: 10px; }
+.ic-google { color: #ea4335; }
+.auth__ops-box { border: 1px solid var(--border); border-radius: 10px; }
+.link-underline { text-decoration: underline; }
+.empty__icon--lg { width: 52px; height: 52px; }
+.empty__icon--danger { background: var(--danger-100); }
+.empty__icon--warning { background: var(--warning-100); }
+.card--clip { overflow: hidden; }
+.card--blocked { border-left: 3px solid var(--danger-600); }
+.card__foot--surface { background: var(--surface-2); }
+.card__foot--no-border { border-top: 0; }
+.lh-14 { line-height: 1.4; }
+.row--border-b { border-bottom: 1px solid var(--border); }
+.minw-20 { min-width: 20px; }
+.textarea--sm { min-height: 72px; }
+.policy-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto; }
+.policy-ic--danger { background: var(--danger-100); color: var(--danger-600); }
+.policy-ic--warning { background: var(--warning-100); color: var(--warning-600); }
+.bar-row__fill--danger { background: var(--danger-600); }
+.bar-row__fill--warning { background: var(--warning-600); }
+.legend-dot--brand { background: var(--brand-500); }
+.legend-dot--success { background: var(--success-600); }
+.legend-dot--danger { background: var(--danger-600); }
+.tl-dot--sm { width: 18px; height: 18px; }
+.spec-avatar--sm { width: 30px; height: 30px; border-radius: 8px; }
 .policy-row:last-child { border-bottom: 0 !important; }
 
 /* assistant thread */

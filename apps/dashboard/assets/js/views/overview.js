@@ -102,7 +102,7 @@
       body = ui.empty({
         icon: 'link_off', title: 'Persetujuan tidak dapat dibaca',
         body: 'Sesi API aktif, tetapi gateway MCP belum menerima token ops, jadi daftar persetujuan dari server tidak terbaca. Langkah berikut: pasang token ops di halaman masuk, lalu muat ulang.'
-      }) + '<div class="card__foot" style="border-top:0"><a class="btn btn--primary btn--block" href="#/login"><span class="material-symbols-outlined">login</span>Ke halaman masuk</a></div>';
+      }) + '<div class="card__foot card__foot--no-border"><a class="btn btn--primary btn--block" href="#/login"><span class="material-symbols-outlined">login</span>Ke halaman masuk</a></div>';
       return ui.card({
         title: 'Human Attention Required', desc: 'Keputusan manusia yang menunggu dari store',
         actions: '<span class="badge badge--outline">Tidak terbaca</span>',
@@ -121,7 +121,7 @@
       body = ui.empty({
         icon: 'done_all', title: 'Tidak ada yang menunggu keputusan',
         body: 'Tidak ada work package berstatus READY atau NEEDS_REVIEW yang belum disetujui, dan tidak ada yang diblokir. Langkah berikut: buat permintaan baru bila ada pekerjaan baru.'
-      }) + '<div class="card__foot" style="border-top:0"><a class="btn btn--secondary btn--block" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a></div>';
+      }) + '<div class="card__foot card__foot--no-border"><a class="btn btn--secondary btn--block" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a></div>';
     } else {
       body = items.map(function (it) {
         var p = it.p;
@@ -129,7 +129,7 @@
         var sub = it.kind === 'blocked'
           ? esc(f ? f.message : 'Diblokir kebijakan.')
           : esc(p.intent || '-') + ' · ' + esc(U.rel(p.created_at));
-        return '<a class="plan-row" href="#/approvals" style="display:block;padding:12px 16px;border-bottom:1px solid var(--border)" aria-label="Tinjau persetujuan ' + esc(p.plan_id) + ' di Approval Inbox">' +
+        return '<a class="plan-row" href="#/approvals" aria-label="Tinjau persetujuan ' + esc(p.plan_id) + ' di Approval Inbox">' +
           '<div class="row items-start u-gap-3">' +
             '<div class="fill minw-0">' +
               '<div class="row u-gap-2 u-mb-1"><span class="mono faint fs-105">' + esc(p.plan_id) + '</span>' +
@@ -158,8 +158,8 @@
     var audit = Array.isArray(store.audit) ? store.audit.slice() : [];
     audit.sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); });
     var rows = audit.slice(0, 8).map(function (e) {
-      return '<div class="row items-start u-gap-2 u-py-2" style="border-bottom:1px solid var(--border)">' +
-        '<span class="tl-dot shrink-0" style="width:18px;height:18px"><span class="material-symbols-outlined fs-11">' +
+      return '<div class="row row--border-b items-start u-gap-2 u-py-2">' +
+        '<span class="tl-dot tl-dot--sm shrink-0"><span class="material-symbols-outlined fs-11">' +
         (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
         '<div class="fill minw-0"><div class="tiny strong">' + esc(U.eventLabel(e.type)) + '</div>' +
         '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + esc(e.plan_id || '-') + (e.reason_code ? ' · ' + esc(e.reason_code) : '') + '</div></div>' +
@@ -192,9 +192,9 @@
       desc: 'Tujuh hari terakhir, dihitung dari audit log',
       actions: '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">receipt_long</span>Sumber: audit trail</span>',
       body: '<div class="chart-legend u-mb-3">' +
-          '<span><i style="background:var(--brand-500)"></i>Dieksekusi</span>' +
-          '<span><i style="background:var(--success-600)"></i>Disetujui</span>' +
-          '<span><i style="background:var(--danger-600)"></i>Diblokir</span>' +
+          '<span><i class="legend-dot--brand"></i>Dieksekusi</span>' +
+          '<span><i class="legend-dot--success"></i>Disetujui</span>' +
+          '<span><i class="legend-dot--danger"></i>Diblokir</span>' +
           '<span class="spacer"></span>' +
           '<span class="tiny faint">Klik titik untuk detail nilai</span>' +
         '</div>' +
@@ -268,7 +268,7 @@
   }
 
   function healthRow(icon, toneClass, title, sub, valueHtml) {
-    return '<div class="row items-start u-gap-3 u-py-2" style="border-bottom:1px solid var(--border)">' +
+    return '<div class="row row--border-b items-start u-gap-3 u-py-2">' +
       '<span class="material-symbols-outlined fs-18 ' + toneClass + ' u-mt-1">' + icon + '</span>' +
       '<div class="fill minw-0"><div class="small strong">' + esc(title) + '</div>' +
       '<div class="tiny muted lh-145">' + sub + '</div></div>' +
@@ -305,7 +305,7 @@
       : (store.mode === 'live' ? 'Token sesi tidak terikat ke orang tertentu.' : 'Tidak tersedia di mode demo.');
 
     var body =
-      '<div class="stack--sm" style="display:flex;flex-direction:column">' +
+      '<div class="stack stack--sm">' +
       healthRow('science', 'text-brand', 'Mode data', esc(modeText()), '<span class="badge badge--outline">' + esc(store.transport) + '</span>') +
       healthRow('person', 'text-brand', 'Sesi', esc(session.roleLabel()), '<span class="strong">' + esc(session.displayName()) + '</span>') +
       healthRow('badge', 'text-brand', 'Principal', principalSub, session.hasPrincipal() ? '<span class="badge badge--success">Terikat</span>' : '<span class="badge badge--outline">Tidak terikat</span>') +
@@ -332,8 +332,8 @@
     var roster = live ? (store.specialists || []) : [];
 
     var rows = roster.map(function (s) {
-      return '<a href="#/workforce" class="row u-py-2" style="border-bottom:1px solid var(--border)">' +
-        '<span class="spec-avatar" style="width:30px;height:30px;border-radius:8px"><span class="material-symbols-outlined fs-16">smart_toy</span></span>' +
+      return '<a href="#/workforce" class="row row--border-b u-py-2">' +
+        '<span class="spec-avatar spec-avatar--sm"><span class="material-symbols-outlined fs-16">smart_toy</span></span>' +
         '<div class="fill minw-0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
         '<div class="tiny muted truncate">' + esc(s.role || s.id) + '</div></div></a>';
     }).join('');
