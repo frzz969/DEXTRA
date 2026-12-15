@@ -110,3 +110,9 @@
 
 .flow__actor { font-size: 13px; font-weight: 600; line-height: 1.5; }
 .flow__action { font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+/* Aksesibilitas: indikator fokus keyboard selalu terlihat (WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--brand-500, #7357e8);
+  outline-offset: 2px;
+}

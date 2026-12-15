@@ -504,7 +504,7 @@ export default async function LandingPage() {
                   <span className={`lp-step__kicker lp-step__kicker--${step.n}`}>
                     {t("Langkah")} {step.n}{key ? ` (${t("Kunci")})` : ""}
                   </span>
-                  <h4>{t(step.key)}</h4>
+                  <h3>{t(step.key)}</h3>
                   <p>{t(step.body)}</p>
                 </div>
               );
@@ -515,7 +515,7 @@ export default async function LandingPage() {
             <div className="lp-callout__left">
               <span className="lp-callout__mark" aria-hidden="true">§</span>
               <div>
-                <h4>{t("Fondasi Utama Filosofi Keamanan DEXTRA")}</h4>
+                <h3>{t("Fondasi Utama Filosofi Keamanan DEXTRA")}</h3>
                 <p>&ldquo;{t("Read operations can be automated. Write operations require human-defined authority.")}&rdquo;</p>
               </div>
             </div>
@@ -568,7 +568,7 @@ export default async function LandingPage() {
                 <span className={`lp-integration__icon lp-integration__icon--${item.tone}`}>{item.glyph}</span>
                 <div>
                   <div className="lp-integration__title">
-                    <h4>{item.title}</h4>
+                    <h3>{item.title}</h3>
                     <span className={`lp-tag ${item.live ? "lp-tag--live" : "lp-tag--soon"}`}>
                       {item.live ? t("Tersedia") : t("Roadmap")}
                     </span>
@@ -730,7 +730,7 @@ export default async function LandingPage() {
 
             {FOOTER_COLS.map((column) => (
               <div key={column.title}>
-                <h4>{t(column.title)}</h4>
+                <h3>{t(column.title)}</h3>
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.href}>

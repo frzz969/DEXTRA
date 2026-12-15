@@ -810,7 +810,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   </span>
                 </div>
               ) : (
-                <div className="banner banner--warning" style={{ marginBottom: 14 }} role="status">
+                <div className="banner banner--warning" style={{ marginBottom: 14 }} role="alert">
                   <span className="material-symbols-outlined" aria-hidden="true">
                     cloud_off
                   </span>

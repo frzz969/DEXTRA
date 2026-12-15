@@ -157,9 +157,9 @@ export default async function AgentsPage({
                   <div className="spec-card__top">
                     <AgentAvatar slug={agent.slug} name={agent.display_name} />
                     <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-                      <h3 className="truncate" title={agent.display_name}>
+                      <h2 className="truncate" style={{ fontSize: 13.5, lineHeight: 1.4 }} title={agent.display_name}>
                         {agent.display_name}
-                      </h3>
+                      </h2>
                       <div className="role truncate">{agent.agent_type}</div>
                     </div>
                     <Badge value={agent.status} tone={agentStatusTone(agent.status)} />

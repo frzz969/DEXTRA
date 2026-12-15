@@ -277,7 +277,7 @@ export default async function OverviewPage() {
             <span>Data diambil pada {fmtDateTime(overview.data.generated_at)} · scope <code className="mono">{overview.data.scope}</code></span>
           </div>
           {overview.data.unavailable.length > 0 && (
-            <div className="banner banner--warning" style={{ marginBottom: "var(--s-4)" }}>
+            <div className="banner banner--warning" role="alert" style={{ marginBottom: "var(--s-4)" }}>
               <span className="material-symbols-outlined" aria-hidden="true">warning</span>
               <span>Belum dapat dihitung: {overview.data.unavailable.join(", ")}. Metrik ini tidak ditampilkan sebagai angka karena datanya belum ada.</span>
             </div>

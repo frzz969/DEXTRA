@@ -97,7 +97,7 @@
 .lp h1,
 .lp h2,
 .lp h3,
-.lp h4 {
+.lp h3 {
   font-family: 'Plus Jakarta Sans', var(--font-sans, 'Inter', system-ui, sans-serif);
   margin: 0;
   letter-spacing: -0.02em;
@@ -685,7 +685,7 @@
 .lp-step__kicker--5 { color: var(--lp-purple-800); }
 .lp-step__kicker--6 { color: var(--lp-emerald-600); }
 
-.lp-step h4 { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
+.lp-step h3 { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
 .lp-step p { font-size: 12px; line-height: 1.65; color: var(--lp-slate-600); }
 .lp-step--key p { color: var(--lp-slate-700); }
 
@@ -716,7 +716,7 @@
   box-shadow: none;
   flex: 0 0 auto;
 }
-.lp-callout h4 { font-size: 18px; font-weight: 700; }
+.lp-callout h3 { font-size: 18px; font-weight: 700; }
 .lp-callout p { font-size: 14px; color: var(--lp-slate-600); margin-top: 2px; }
 
 .lp-callout__link {
@@ -810,8 +810,8 @@
   flex-wrap: wrap;
   margin-bottom: 4px;
 }
-.lp-integration__title h4 { font-size: 16px; font-weight: 700; }
-.lp-integration--soon .lp-integration__title h4 { color: var(--lp-slate-700); }
+.lp-integration__title h3 { font-size: 16px; font-weight: 700; }
+.lp-integration--soon .lp-integration__title h3 { color: var(--lp-slate-700); }
 
 .lp-tag {
   font-size: 10px;
@@ -1064,7 +1064,7 @@
 }
 .lp-footer__principle { font-size: 12px; color: var(--lp-slate-300); }
 
-.lp-footer h4 {
+.lp-footer h3 {
   font-family: var(--font-sans, 'Inter', sans-serif);
   font-size: 12px;
   font-weight: 700;

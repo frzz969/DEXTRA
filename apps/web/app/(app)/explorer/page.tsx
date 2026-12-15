@@ -101,7 +101,7 @@ export default async function ExplorerPage({
           <div className="empty__icon">
             <span className="material-symbols-outlined" aria-hidden="true">manage_search</span>
           </div>
-          <h3>Tulis kata kunci</h3>
+          <h2 style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>Tulis kata kunci</h2>
           <p>Endpoint /search butuh q minimal 1 huruf. Ketik lalu tekan Cari.</p>
         </div>
       ) : result && !result.ok ? (
@@ -116,7 +116,7 @@ export default async function ExplorerPage({
           <div className="empty__icon">
             <span className="material-symbols-outlined" aria-hidden="true">search_off</span>
           </div>
-          <h3>Tidak ada hasil</h3>
+          <h2 style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>Tidak ada hasil</h2>
           <p>Tidak ada entitas cocok dengan <code className="mono">{q}</code>.</p>
         </div>
       ) : (

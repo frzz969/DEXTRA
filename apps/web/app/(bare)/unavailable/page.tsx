@@ -74,6 +74,7 @@ export default async function UnavailablePage({
 
             <div
               className="banner banner--warning"
+              role="alert"
               style={{ textAlign: "left", marginBottom: 14 }}
             >
               <span className="material-symbols-outlined" aria-hidden="true">

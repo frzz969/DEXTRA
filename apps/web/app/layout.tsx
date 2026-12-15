@@ -6,7 +6,10 @@ import { getMessages } from "@/lib/i18n/messages";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DEXTRA — Governed AI Workforce",
+  title: {
+    default: "DEXTRA — Governed AI Workforce",
+    template: "%s — DEXTRA",
+  },
   description: "Specialized AI workers. Human-defined authority. Accountable execution."
 };
 
