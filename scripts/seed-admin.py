@@ -3,19 +3,26 @@
 Idempotent: if admin exists, only (re)set its password hash.
 Backed by backend's own hashing/model code — not fabricated data.
 """
+import os
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
-sys.path.insert(0, r"D:\dextra\backend")
+EMAIL = os.environ.get("DEXTRA_SEED_ADMIN_EMAIL", "admin@dextra.local")
+PASSWORD = os.environ.get("DEXTRA_SEED_ADMIN_PASSWORD", "")
+if not PASSWORD:
+    raise SystemExit(
+        "DEXTRA_SEED_ADMIN_PASSWORD wajib diisi (env var). "
+        "Tidak ada password default di repo."
+    )
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from dextra.database.session import get_session_factory
 from dextra.database.base import new_id
 from dextra.models.identity import User
 from dextra.models.tenant import Membership
 from dextra.core.passwords import hash_password
 from dextra.repositories.tenants import ensure_system_role, add_membership, get_tenant_by_slug
-
-EMAIL = "admin@dextra.local"
-PASSWORD = "DextraAdmin123!"
 
 db = get_session_factory()()
 try:
