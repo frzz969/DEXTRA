@@ -1,16 +1,12 @@
 import { join } from 'node:path';
 
-import { getOrgRules, getPlan, getMandate, saveMandate, getApproval, saveApproval, appendAudit, findPrecedents, listSpecialists, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths, createApprovalChallenge, consumeApprovalChallenge } from '../../../packages/store/src/index.ts';
+import { getOrgRules, findPrecedents, listSpecialists, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths } from '../../../packages/store/src/index.ts';
 import { apiGet, apiPost, fetchAllItems } from './api-client.ts';
 import { AuditExportError, exportAuditLog } from '../../../packages/audit-export/src/index.ts';
 import { canonicalSerialize, computePlanHash } from '../../../packages/contracts/src/hash.ts';
 import { checkInjection } from '../../../packages/policy-engine/src/rules.ts';
 import { calendarDate, parseIsoInstant, toIanaTimezone, zonedParts } from '../../../packages/office-agent/src/dates.ts';
-import { issueMandate } from '../../../packages/mandate-engine/src/issue.ts';
-import { revokeMandate } from '../../../packages/mandate-engine/src/revoke.ts';
-import { executeAction } from '../../../packages/executor/src/execute.ts';
 import { OrgSchema } from '../../../packages/contracts/src/index.ts';
-import type { Plan, Approval, Mandate } from '../../../packages/contracts/src/index.ts';
 import { handleOfficeAgentTool } from '../../../packages/office-agent/src/integration.ts';
 import { parseIntent } from '../../../packages/office-agent/src/intent.ts';
 import { resolveChatRequest } from '../../../packages/office-agent/src/state.ts';
@@ -108,73 +104,6 @@ function readPageArgs(args: any, defaultLimit: number): PageArgs {
   const offset = Math.max(rawOffset, 0);
   const rawQ = typeof args?.q === 'string' ? args.q.trim().toLowerCase() : '';
   return { limit, offset, q: rawQ === '' ? null : rawQ };
-}
-
-/**
- * Resource scope: a scope grants a *kind* of action, never a *record*.
- *
- * Before this, `execute_action` and `revoke_mandate` looked the mandate up by id
- * and acted on it. Any holder of the `ops` token could therefore execute or
- * revoke every mandate in the workspace — including mandates belonging to a
- * different principal. Authorization answered "may this token execute?" and
- * never "may it execute *this*?".
- *
- * The rule, deliberately narrow:
- *   - no principal bound to the token  -> refused (nothing is anonymous)
- *   - mandate has an owner             -> execute: owner only
- *                                         revoke : owner or issuer
- *   - mandate predates the field       -> issuer only
- *
- * Revocation is wider than execution on purpose: withdrawing authority is the
- * grantor's right, using it is not.
- */
-async function mandateAccess(
-  mandate: Mandate,
-  scope: Scope,
-  mode: 'execute' | 'revoke',
-): Promise<{ ok: true; principalId: string } | { ok: false; error: { code: string; message: string } }> {
-  const principal = await resolvePrincipal(scope);
-  if (!principal) {
-    return {
-      ok: false,
-      error: {
-        code: 'MANDATE_NOT_OWNED',
-        message: 'No principal is bound to this token. A mandate cannot be used anonymously.',
-      },
-    };
-  }
-
-  const owner = mandate.owner_principal_id;
-  const isOwner = owner !== undefined && owner === principal.principal_id;
-  const isIssuer = mandate.issued_by === principal.principal_id;
-  const allowed = owner === undefined ? isIssuer : mode === 'revoke' ? isOwner || isIssuer : isOwner;
-
-  if (!allowed) {
-    return {
-      ok: false,
-      error: {
-        code: 'MANDATE_NOT_OWNED',
-        message:
-          `Mandate ${mandate.mandate_id} belongs to ${owner ?? 'its issuer'}, ` +
-          `not to ${principal.principal_id}. Scope "${scope}" does not grant access to another principal's record.`,
-      },
-    };
-  }
-  return { ok: true, principalId: principal.principal_id };
-}
-
-/**
- * Id event audit yang unik di dalam satu proses.
- *
- * `evt_${Date.now()}` saja bertabrakan bila dua event ditulis pada milidetik
- * yang sama — dan pembuatan plan beruntun memang melakukannya. `event_id`
- * adalah cara menemukan satu event; dua event berid sama membuat "temukan event
- * ini" tidak punya jawaban tunggal.
- */
-let eventSequence = 0;
-function nextEventId(): string {
-  eventSequence += 1;
-  return `evt_${Date.now()}_${eventSequence}`;
 }
 
 /**
@@ -848,131 +777,108 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
     }
     case 'request_approval_challenge': {
       /*
-       * D-04: approval tokens used to be minted by the dashboard
-       * (`apt_<timestamp>`), which meant the server could not tell an issued
-       * token from any other string. The server now issues a one-time
-       * challenge bound to (plan, plan_hash, approver), prints the six-digit
-       * code to the server terminal, and stores only its hash.
+       * MCP unification step 6: challenge minting is gateway-owned. FastAPI
+       * binds the code to (tenant, plan, server-recomputed plan_hash,
+       * approver principal) and stores only its hash; `code` leaves the
+       * server once in this response. `approval_token` is returned here
+       * (not terminal-only as in the legacy store path) because the MCP
+       * caller is the one who must present it to submit_approval. Never log it.
        */
-      const plan = await getPlan(args.plan_id);
-      if (!plan) return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan not found.' } };
-      if (plan.plan_hash !== args.plan_hash) {
-        return { ok: false, error: { code: 'PLAN_HASH_MISMATCH', message: 'Plan hash mismatch.' } };
+      const planId = typeof args?.plan_id === 'string' ? args.plan_id : '';
+      if (planId === '') return invalidArgument('plan_id is required.');
+      const planRes = await apiGet(scope as Scope, token, `/office-agent/plans/${encodeURIComponent(planId)}`);
+      if (!planRes.ok) {
+        if (planRes.status === 404) return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan not found.' } };
+        return apiToolError(planRes);
       }
-      const principal = await resolvePrincipal(scope as Scope);
-      if (!principal) {
-        return {
-          ok: false,
-          error: { code: 'UNAUTHORIZED', message: 'No principal is bound to this token; an approval must be attributable.' },
-        };
+      const plan = mapPlan(planRes.data);
+      const res = await apiPost(scope as Scope, token, '/approvals/challenges', { plan_id: planId });
+      if (!res.ok) return apiToolError(res);
+      const challengeId = str(res.data?.challenge_id);
+      const code = str(res.data?.code);
+      if (challengeId === undefined || code === undefined) {
+        return { ok: false, error: { code: 'BACKEND_ERROR', message: 'DEXTRA API gateway returned an incomplete approval challenge.' } };
       }
-      const created = await createApprovalChallenge({
-        planId: plan.plan_id,
-        planHash: plan.plan_hash,
-        approverPrincipalId: principal.principal_id,
-      });
-      // Terminal-only disclosure: the dashboard must ask the human for this code.
-      console.log(
-        `[dextra] approval challenge ${created.challenge_id} for plan ${plan.plan_id}: ` +
-          `${created.code} (expires ${created.expires_at})`,
-      );
       const data: any = {
-        challenge_id: created.challenge_id,
-        expires_at: created.expires_at,
-        plan_id: plan.plan_id,
-        plan_hash: plan.plan_hash,
+        challenge_id: challengeId,
+        expires_at: res.data?.expires_at,
+        plan_id: planId,
+        approval_token: `${challengeId}.${code}`,
       };
-      // In non-production mode the code is also returned to enable automated
-      // tests and local development without scraping the server terminal.
-      // Production keeps the code terminal-only (human confirmation).
-      if (process.env.DEXTRA_ENV !== 'production') {
-        data.approval_token = created.approval_token;
-      }
+      if (str(plan.plan_hash) !== undefined) data.plan_hash = plan.plan_hash;
       return { ok: true, data };
     }
     case 'submit_approval': {
-      const plan = await getPlan(args.plan_id);
-      if (!plan) return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan not found.' } };
-      if (plan.plan_hash !== args.plan_hash) {
+      /*
+       * MCP unification step 6: the gateway owns approval + mandate issuance.
+       * Stored plan actions are fetched via the backend read path and posted
+       * per action to POST /approvals with the stored action_type+params
+       * (backend re-verifies both against the stored plan and recomputes
+       * plan_hash server-side; the client plan_hash is ignored there).
+       * `approval_token` is single-use: sent only on the FIRST action call.
+       * Any per-action failure stops the loop and names the failed action;
+       * partial progress is never reported as success.
+       */
+      const planId = typeof args?.plan_id === 'string' ? args.plan_id : '';
+      if (planId === '') return invalidArgument('plan_id is required.');
+      const decisionMap: Record<string, string> = { approve: 'approved', reject: 'rejected', revise: 'revision' };
+      const backendDecision = typeof args?.decision === 'string' ? decisionMap[args.decision] : undefined;
+      if (backendDecision === undefined) {
+        return invalidArgument('decision must be one of: approve, reject, revise.');
+      }
+      const planRes = await apiGet(scope as Scope, token, `/office-agent/plans/${encodeURIComponent(planId)}`);
+      if (!planRes.ok) {
+        if (planRes.status === 404) return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan not found.' } };
+        return apiToolError(planRes);
+      }
+      const plan = mapPlan(planRes.data);
+      const clientHash = typeof args?.plan_hash === 'string' ? args.plan_hash.replace(/^sha256:/, '') : '';
+      const storedHash = typeof plan.plan_hash === 'string' ? plan.plan_hash.replace(/^sha256:/, '') : '';
+      if (clientHash !== '' && storedHash !== '' && clientHash !== storedHash) {
         return { ok: false, error: { code: 'PLAN_HASH_MISMATCH', message: 'Plan hash mismatch.' } };
       }
-      const decision = args.decision;
-      const principal = await resolvePrincipal(scope as Scope);
-      /*
-       * An approval is a human decision. Until now the fallback was
-       * `args.approver_id`, which meant the audit trail recorded whatever the
-       * client claimed. If the token binds no principal there is nobody to hold
-       * responsible, so the approval is refused rather than attributed to a
-       * string.
-       */
-      if (!principal) {
-        return {
-          ok: false,
-          error: { code: 'UNAUTHORIZED', message: 'No principal is bound to this token; an approval must be attributable.' },
-        };
+      const actions: any[] = Array.isArray(plan.actions) ? plan.actions : [];
+      if (actions.length === 0) {
+        return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan has no actions to submit for approval.' } };
       }
-      const approverId = principal.principal_id;
-      const consumed = await consumeApprovalChallenge({
-        token: String(args.approval_token ?? ''),
-        planId: plan.plan_id,
-        planHash: plan.plan_hash,
-        approverPrincipalId: approverId,
-      });
-      if (!consumed.ok) {
-        return { ok: false, error: { code: consumed.code, message: consumed.message } };
-      }
-      const approval: Approval = {
-        approval_id: `appr_${Date.now()}` as any,
-        plan_id: plan.plan_id,
-        plan_hash: plan.plan_hash,
-        decision,
-        approver_id: approverId,
-        approval_token: args.approval_token,
-        issued_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-        status: decision === 'approve' ? 'granted' : decision === 'reject' ? 'rejected' : 'revision_requested',
-      };
-      await saveApproval(approval);
-
-      if (decision === 'approve') {
-        /* The mandate belongs to the plan's requester: it is authority to act on
-           *their* request. `approver_id` is the server-resolved principal, not
-           the client's claim — the previous version signed the client value into
-           `issued_by` while recording the server value on the approval, so the
-           two disagreed. */
-        const mandate = issueMandate({
-          plan,
-          approval,
-          approver_id: approverId,
-          owner_principal_id: plan.requester_id,
-          now: new Date().toISOString(),
+      const approvalToken = typeof args?.approval_token === 'string' ? args.approval_token : '';
+      const reason = typeof args?.reason === 'string' ? args.reason : '';
+      const ttlMinutes = typeof args?.ttl_minutes === 'number' && Number.isFinite(args.ttl_minutes) ? args.ttl_minutes : 30;
+      const approvalIds: string[] = [];
+      const mandateIds: string[] = [];
+      for (let i = 0; i < actions.length; i++) {
+        const action = actions[i];
+        const actionId = typeof action?.action_id === 'string' ? action.action_id : `index_${i}`;
+        const res = await apiPost(scope as Scope, token, '/approvals', {
+          plan_id: planId,
+          action_id: typeof action?.action_id === 'string' ? action.action_id : '',
+          action_type: typeof action?.action_type === 'string' ? action.action_type : '',
+          params: isRecord(action?.params) ? action.params : {},
+          plan_hash: storedHash,
+          decision: backendDecision,
+          reason,
+          ttl_minutes: ttlMinutes,
+          ...(i === 0 && approvalToken !== '' ? { approval_token: approvalToken } : {}),
         });
-        await saveMandate(mandate);
-        await appendAudit({
-          event_id: nextEventId(),
-          at: new Date().toISOString(),
-          type: 'approval_granted',
-          actor: 'dashboard',
-          plan_id: plan.plan_id,
-          mandate_id: mandate.mandate_id,
-          plan_hash: plan.plan_hash,
-          detail: { approver: approverId },
-        } as any);
-        return { ok: true, data: { approval_id: approval.approval_id, status: 'granted', mandate_id: mandate.mandate_id } };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: {
+              code: res.code,
+              message: `Approval failed for action ${actionId}: ${res.message}`,
+            },
+          };
+        }
+        if (str(res.data?.id) !== undefined) approvalIds.push(res.data.id);
+        if (str(res.data?.mandate_id) !== undefined) mandateIds.push(res.data.mandate_id);
       }
-      if (decision === 'reject') {
-        await appendAudit({
-          event_id: nextEventId(),
-          at: new Date().toISOString(),
-          type: 'approval_rejected',
-          actor: 'dashboard',
-          plan_id: plan.plan_id,
-          plan_hash: plan.plan_hash,
-          detail: { approver: approverId },
-        } as any);
-        return { ok: true, data: { approval_id: approval.approval_id, status: 'rejected' } };
-      }
-      return { ok: true, data: { approval_id: approval.approval_id, status: 'revision_requested' } };
+      const status = backendDecision === 'approved' ? 'granted' : backendDecision === 'rejected' ? 'rejected' : 'revision_requested';
+      const data: any = { status };
+      if (approvalIds.length > 0) data.approval_ids = approvalIds;
+      if (mandateIds.length > 0) data.mandate_ids = mandateIds;
+      if (approvalIds.length === 1) data.approval_id = approvalIds[0];
+      if (mandateIds.length === 1) data.mandate_id = mandateIds[0];
+      return { ok: true, data };
     }
     case 'get_mandate': {
       const res = await apiGet(scope as Scope, token, `/mandates/${encodeURIComponent(String(args.mandate_id ?? ''))}`);
@@ -1021,79 +927,73 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
       };
     }
     case 'issue_mandate': {
-      const plan = await getPlan(args.plan_id);
-      const approval = await getApproval(args.approval_id);
-      if (!plan || !approval) return { ok: false, error: { code: 'INVALID_PLAN', message: 'Plan or approval not found.' } };
-      const mandate = issueMandate({ plan, approval, approver_id: approval.approver_id, now: new Date().toISOString() });
-      await saveMandate(mandate);
-      /* Minting authority is a governance event. submit_approval records one on
-       * the approve path; this second issuance path must be equally traceable,
-       * otherwise a mandate could exist with no audit record of who asked for it. */
-      await appendAudit({
-        event_id: `evt_${Date.now()}`,
-        at: new Date().toISOString(),
-        type: 'mandate_issued',
-        actor: 'dashboard',
-        plan_id: plan.plan_id,
-        mandate_id: mandate.mandate_id,
-        plan_hash: plan.plan_hash,
-        detail: { via: 'issue_mandate', approval_id: approval.approval_id, scope },
-      } as any);
-      return { ok: true, data: { mandate } };
+      // Retired (MCP unification step 6): mandates are issued by the gateway
+      // as a side effect of an approved decision. This tool stays listed
+      // until the contracts cleanup removes it; it must never mint locally.
+      return {
+        ok: false,
+        error: {
+          code: 'TOOL_RETIRED',
+          message: 'issue_mandate is retired: mandates are issued by approval in the gateway (POST /approvals). Use submit_approval instead.',
+        },
+      };
     }
     case 'execute_action': {
-      const mandate = await getMandate(args.mandate_id);
-      if (!mandate) return { ok: false, error: { code: 'MANDATE_NOT_FOUND', message: 'Mandate not found.' } };
-
-      const access = await mandateAccess(mandate, scope as Scope, 'execute');
-      if (!access.ok) {
-        /* A refused attempt is a fact about the system, so it is recorded. An
-           access denial that leaves no trace is indistinguishable from an
-           attempt that never happened. */
-        await appendAudit({
-          event_id: `evt_${Date.now()}`,
-          at: new Date().toISOString(),
-          type: 'mandate_rejected',
-          actor: 'executor',
-          plan_id: mandate.plan_id,
-          mandate_id: mandate.mandate_id,
-          detail: { reason: 'not_owner', principal: (await resolvePrincipal(scope as Scope))?.principal_id ?? 'unbound' },
-        } as any);
-        return access;
+      /*
+       * MCP unification step 6: execution goes through the gateway, which
+       * derives action_type/params from the stored plan (omitted here) and
+       * enforces mandate ownership for an explicit principal. Ownership and
+       * capability denials surface as the gateway's 403 (FORBIDDEN). The
+       * gateway dispatch boundary is outbox files: evidence reports the
+       * backend provider/adapter as-is, never a claim of a real send.
+       */
+      const mandateId = typeof args?.mandate_id === 'string' ? args.mandate_id : '';
+      const actionId = typeof args?.action_id === 'string' ? args.action_id : '';
+      const executionKey = typeof args?.execution_key === 'string' ? args.execution_key : '';
+      if (mandateId === '' || actionId === '' || executionKey === '') {
+        return invalidArgument('mandate_id, action_id and execution_key are required.');
       }
-
-      const result = await executeAction({ mandate_id: args.mandate_id, action_id: args.action_id, execution_key: args.execution_key, now: new Date().toISOString() });
+      const res = await apiPost(scope as Scope, token, '/executions', {
+        mandate_id: mandateId,
+        action_id: actionId,
+        correlation_id: executionKey,
+      });
+      if (!res.ok) return apiToolError(res);
+      const result = mapExecution({
+        id: res.data?.id,
+        mandate_id: mandateId,
+        action_id: actionId,
+        status: res.data?.status,
+        adapter: res.data?.adapter,
+        duration_ms: res.data?.duration_ms,
+        started_at: res.data?.started_at,
+        result: res.data?.result,
+      });
       return { ok: true, data: { result } };
     }
     case 'revoke_mandate': {
-      const mandate = await getMandate(args.mandate_id);
-      if (!mandate) return { ok: false, error: { code: 'MANDATE_NOT_FOUND', message: 'Mandate not found.' } };
-
-      const access = await mandateAccess(mandate, scope as Scope, 'revoke');
-      if (!access.ok) {
-        await appendAudit({
-          event_id: `evt_${Date.now()}`,
-          at: new Date().toISOString(),
-          type: 'mandate_rejected',
-          actor: 'dashboard',
-          plan_id: mandate.plan_id,
-          mandate_id: mandate.mandate_id,
-          detail: { reason: 'not_owner_or_issuer', principal: (await resolvePrincipal(scope as Scope))?.principal_id ?? 'unbound' },
-        } as any);
-        return access;
+      // This tool has no `reason` argument in its contract, so a fixed
+      // adapter string is sent as the revocation reason.
+      const mandateId = typeof args?.mandate_id === 'string' ? args.mandate_id : '';
+      if (mandateId === '') return invalidArgument('mandate_id is required.');
+      const res = await apiPost(scope as Scope, token, `/mandates/${encodeURIComponent(mandateId)}/revoke`, {
+        reason: 'Revoked via MCP execute path',
+      });
+      if (!res.ok) {
+        // 403 = gateway owner/issuer enforcement refused this caller
+        // (distinct from a generic backend failure).
+        if (res.status === 403) {
+          return {
+            ok: false,
+            error: {
+              code: 'MANDATE_NOT_OWNED',
+              message: `Gateway refused revocation for mandate ${mandateId} (HTTP 403): caller is neither mandate owner nor issuer.`,
+            },
+          };
+        }
+        return apiToolError(res);
       }
-
-      const revoked = revokeMandate(mandate, new Date().toISOString());
-      await saveMandate(revoked);
-      await appendAudit({
-        event_id: `evt_${Date.now()}`,
-        at: new Date().toISOString(),
-        type: 'mandate_revoked',
-        actor: 'dashboard',
-        mandate_id: mandate.mandate_id,
-        detail: { by: access.principalId },
-      } as any);
-      return { ok: true, data: { mandate: revoked } };
+      return { ok: true, data: { mandate: mapMandate(res.data) } };
     }
     case 'list_executions': {
       const bad = pageArgsError(args);
