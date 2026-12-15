@@ -89,7 +89,7 @@ export const WORKERS = [
     examples: [
       "Merapikan dokumen dan menyeragamkan format",
       "Mencatat permintaan operasional",
-      "Menyusun laporan dan memperbarui data sesuai izin"
+      "Menyusun laporan dan mengusulkan perubahan data untuk diputuskan manusia"
     ],
     capabilities: ["draft_document"],
     defaultActionType: "send_email",
@@ -148,6 +148,6 @@ export const WORKER_FLOW = [
 export const WORKER_PRINCIPLES = [
   { title: "Boleh membaca dan menganalisis", body: "Memahami informasi, dokumen, dan permintaan." },
   { title: "Boleh menyiapkan pekerjaan", body: "Membuat draf, rencana, dan rekomendasi." },
-  { title: "Tidak bebas bertindak keluar", body: "Mengirim email, membuat jadwal, atau mengubah data harus lewat otorisasi dan mandat." },
+  { title: "Tidak bebas bertindak keluar", body: "Tindakan keluar berjalan lewat mandat dari persetujuan manusia; hasil tindakan dicatat untuk ditinjau." },
   { title: "Dapat dipertanggungjawabkan", body: "Ada pemeriksaan kebijakan dan catatan audit untuk setiap tindakan." }
 ] as const;
