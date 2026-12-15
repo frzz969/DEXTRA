@@ -110,5 +110,21 @@ export const id = {
   "Work Packages": "Paket Kerja",
   "Audit Ledger": "Buku Audit",
   Integrations: "Integrasi",
-  "Sign in": "Masuk"
+  "Sign in": "Masuk",
+  /* ---------- Landing: sumber Inggris baru (584bb58, 0ae49ae) ---------- */
+  "AI workers draft the plan. ": "Worker AI menyusun rencana. ",
+  "Humans approve the action.": "Manusia menyetujui tindakannya.",
+  "Audit hash-chain": "Audit hash-chain",
+  "Reads can be automatic. Writes need a mandate.": "Baca boleh otomatis. Tulis harus lewat mandat.",
+  "Four worker roles, one shared model": "Empat peran worker, satu model AI yang sama.",
+  "Request to audit, step by step": "Dari permintaan sampai audit, langkah demi langkah.",
+  "The control screens in DEXTRA": "Layar kendali di DEXTRA.",
+  "Connected surfaces": "Saluran yang terhubung.",
+  "Where the work enters and where it is checked": "Tempat pekerjaan masuk dan tempatnya diperiksa.",
+  "Company dashboard": "Dashboard perusahaan.",
+  "What changes day to day": "Hal yang berubah dari hari ke hari.",
+  "Status and decisions you can point to": "Status dan keputusan yang bisa Anda tunjukkan.",
+  "Put the next action through approval first. ": "Ajukan tindakan berikutnya untuk persetujuan dulu. ",
+  "Then check the audit trail.": "Lalu periksa jejak auditnya.",
+  "Policy and capability checks": "Pemeriksaan policy dan kapabilitas.",
 } as const satisfies Record<string, string>;
