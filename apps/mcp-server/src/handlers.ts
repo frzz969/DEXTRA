@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-import { getOrgRules, getPlan, savePlan, insertPlan, getMandate, saveMandate, getExecution, getApproval, saveApproval, appendAudit, listAudit, findPrecedents, getContactIds, listPlans, listMandates, listExecutions, listSpecialists, getPrincipal, summarizeExecutions, listAuditWithIntegrity, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths, createApprovalChallenge, consumeApprovalChallenge } from '../../../packages/store/src/index.ts';
+import { getOrgRules, getPlan, savePlan, insertPlan, getMandate, saveMandate, getApproval, saveApproval, appendAudit, findPrecedents, getContactIds, listSpecialists, getPrincipal, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths, createApprovalChallenge, consumeApprovalChallenge } from '../../../packages/store/src/index.ts';
+import { apiGet, fetchAllItems } from './api-client.ts';
 import { AuditExportError, exportAuditLog } from '../../../packages/audit-export/src/index.ts';
 import { createPlan as buildPlan, validatePlan as runValidate } from '../../../packages/plan/src/index.ts';
 import { issueMandate } from '../../../packages/mandate-engine/src/issue.ts';
@@ -107,15 +108,6 @@ function readPageArgs(args: any, defaultLimit: number): PageArgs {
   return { limit, offset, q: rawQ === '' ? null : rawQ };
 }
 
-/** Pencocokan substring, case-insensitive, atas nilai yang benar-benar ada. */
-function matchesQuery(q: string, values: Array<string | undefined | null>): boolean {
-  for (const value of values) {
-    if (typeof value === 'string' && value.toLowerCase().includes(q)) return true;
-  }
-  return false;
-}
-
-
 /**
  * Resource scope: a scope grants a *kind* of action, never a *record*.
  *
@@ -183,7 +175,182 @@ function nextEventId(): string {
   return `evt_${Date.now()}_${eventSequence}`;
 }
 
-export async function handleTool(name: string, args: any, scope: string): Promise<any> {
+/**
+ * Read-path adapter (MCP unification step 3): backend rows are reshaped to
+ * the TS contract field names tool clients already read. Fields the backend
+ * does not expose are omitted, never fabricated — e.g. office plans carry
+ * no intent/org/requester in the serializer, and mandate serializer exposes
+ * neither plan_hash nor nonce/signature. Backend-only facts that the
+ * contract has a place for are preserved there (audit `detail`, execution
+ * `evidence.note`); backend status vocabularies are translated to the
+ * contract enums, which loses some distinctions (issued vs approved both
+ * read as `active`) — noted here rather than hidden.
+ */
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+function prefixedPlanHash(value: unknown): string | undefined {
+  const hash = str(value);
+  if (hash === undefined) return undefined;
+  return hash.startsWith('sha256:') ? hash : `sha256:${hash}`;
+}
+
+const PLAN_STATUS_TO_CONTRACT: Record<string, string> = {
+  received: 'DRAFT',
+  approved: 'READY',
+  partially_approved: 'NEEDS_REVIEW',
+  rejected: 'BLOCKED',
+};
+const CONTRACT_PLAN_STATUS_TO_BACKEND: Record<string, string> = {
+  DRAFT: 'received',
+  READY: 'approved',
+  NEEDS_REVIEW: 'partially_approved',
+  BLOCKED: 'rejected',
+};
+
+function mapPlan(row: any): any {
+  const rawStatus = str(row?.status) ?? '';
+  const mapped: any = {
+    plan_id: row?.plan_id,
+    request_id: row?.request_id,
+    created_at: row?.created_at,
+    status: PLAN_STATUS_TO_CONTRACT[rawStatus] ?? rawStatus,
+    // Backend serializer drops source/document, so no intent text exists.
+    intent: '',
+    actions: Array.isArray(row?.actions) ? row.actions : [],
+    findings: Array.isArray(row?.findings) ? row.findings : [],
+  };
+  const hash = prefixedPlanHash(row?.plan_hash);
+  if (hash !== undefined) mapped.plan_hash = hash;
+  return mapped;
+}
+
+const MANDATE_STATUS_TO_CONTRACT: Record<string, string> = {
+  issued: 'active',
+  approved: 'active',
+  executing: 'active',
+};
+
+function mapMandate(row: any): any {
+  const rawStatus = str(row?.status) ?? '';
+  const mapped: any = {
+    mandate_id: row?.id,
+    plan_id: row?.plan_id,
+    approval_id: row?.approval_id ?? '',
+    issued_at: row?.issued_at,
+    expires_at: row?.expires_at,
+    allowed_action_ids: str(row?.action_id) ? [row.action_id] : [],
+    allowed_action_types: str(row?.action_type) ? [row.action_type] : [],
+    status: MANDATE_STATUS_TO_CONTRACT[rawStatus] ?? rawStatus,
+    issued_by: str(row?.approver_id) ?? '',
+  };
+  const owner = str(row?.owner_principal_id);
+  if (owner !== undefined) mapped.owner_principal_id = owner;
+  return mapped;
+}
+
+const EXECUTION_STATUS_TO_CONTRACT: Record<string, string> = {
+  succeeded: 'sent',
+  failed: 'failed',
+  running: 'queued',
+  pending: 'queued',
+  blocked: 'blocked',
+};
+
+function parseResultJson(row: any): any {
+  const raw = row?.result;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === 'object' ? raw : {};
+}
+
+function mapExecution(row: any): any {
+  const rawStatus = str(row?.status) ?? '';
+  const result = parseResultJson(row);
+  const evidence: any = { provider: str(result.provider) ?? str(row?.adapter) ?? 'outbox' };
+  if (str(result.result_id)) evidence.result_id = result.result_id;
+  if (str(result.path)) evidence.outbox_path = result.path;
+  evidence.note = `backend_status:${rawStatus}`;
+  const mapped: any = {
+    execution_id: row?.id,
+    mandate_id: row?.mandate_id,
+    action_id: row?.action_id,
+    result: EXECUTION_STATUS_TO_CONTRACT[rawStatus] ?? 'queued',
+    reason_code: str(result.code) ?? null,
+    evidence,
+  };
+  if (str(row?.started_at)) mapped.executed_at = row.started_at;
+  if (typeof row?.duration_ms === 'number') {
+    mapped.usage = {
+      provider: evidence.provider,
+      model: null,
+      tokens_in: null,
+      tokens_out: null,
+      cost_usd: null,
+      latency_ms: row.duration_ms,
+    };
+  }
+  return mapped;
+}
+
+const AUDIT_ACTOR_TO_CONTRACT: Record<string, string> = {
+  agent: 'agent',
+  dashboard: 'dashboard',
+  executor: 'executor',
+  service: 'service',
+  user: 'dashboard',
+  ops: 'executor',
+  system: 'service',
+};
+
+function mapAuditEvent(row: any): any {
+  const rawType = str(row?.event_type) ?? '';
+  const rawActor = str(row?.actor) ?? '';
+  const detail: Record<string, string> = {};
+  const rawDetail = row?.detail && typeof row.detail === 'object' ? row.detail : {};
+  for (const [key, value] of Object.entries(rawDetail)) {
+    detail[key] = typeof value === 'string' ? value : JSON.stringify(value);
+  }
+  // Contract `detail` is string-valued; raw backend facets that have no
+  // contract field of their own are preserved here instead of dropped.
+  if (rawActor !== '' && AUDIT_ACTOR_TO_CONTRACT[rawActor] !== undefined && AUDIT_ACTOR_TO_CONTRACT[rawActor] !== rawActor) {
+    detail._actor_raw = rawActor;
+  }
+  if (str(row?.action)) detail._action = row.action as string;
+  if (str(row?.resource)) detail._resource = row.resource as string;
+  if (str(row?.decision)) detail._decision = row.decision as string;
+  if (str(row?.scope)) detail._scope = row.scope as string;
+  if (typeof row?.seq === 'number') detail._seq = String(row.seq);
+  if (str(row?.correlation_id)) detail._correlation_id = row.correlation_id as string;
+  const mapped: any = {
+    event_id: row?.id,
+    at: row?.at,
+    type: rawType,
+    actor: AUDIT_ACTOR_TO_CONTRACT[rawActor] ?? 'service',
+    detail,
+  };
+  if (str(row?.plan_id)) mapped.plan_id = row.plan_id;
+  if (str(row?.mandate_id)) mapped.mandate_id = row.mandate_id;
+  if (str(row?.execution_id)) mapped.action_id = row.execution_id;
+  if (str(rawDetail.plan_hash)) mapped.plan_hash = rawDetail.plan_hash;
+  if (str(rawDetail.code)) mapped.reason_code = rawDetail.code;
+  if (str(row?.entry_hash)) mapped.hash = row.entry_hash;
+  return mapped;
+}
+
+function apiToolError(res: { code: string; message: string }): ToolError {
+  return { ok: false, error: { code: res.code, message: res.message } };
+}
+
+export async function handleTool(name: string, args: any, scope: string, bearerToken?: string): Promise<any> {
+  const token = bearerToken ?? '';
   /*
    * Defense in depth. handleRpc already refuses a disallowed tool, but this
    * function is the only place that actually runs an operation, and until now
@@ -204,7 +371,14 @@ export async function handleTool(name: string, args: any, scope: string): Promis
 
   switch (name) {
     case 'get_caller_context': {
-      return { ok: true, data: await callerContext(scope as Scope) };
+      const ctx = await callerContext(scope as Scope, token);
+      if (!ctx) {
+        return {
+          ok: false,
+          error: { code: 'BACKEND_UNAVAILABLE', message: 'DEXTRA API gateway did not return caller context for this token.' },
+        };
+      }
+      return { ok: true, data: ctx };
     }
     case 'get_org_rules': {
       const org = await getOrgRules();
@@ -383,40 +557,42 @@ export async function handleTool(name: string, args: any, scope: string): Promis
       return { ok: true, data: { plan: validated } };
     }
     case 'get_plan': {
-      const plan = await getPlan(args.plan_id);
-      return { ok: true, data: { plan } };
+      const res = await apiGet(scope as Scope, token, `/office-agent/plans/${encodeURIComponent(String(args.plan_id ?? ''))}`);
+      if (!res.ok) {
+        // Preserve the legacy shape: an unknown id reads as { plan: null }.
+        if (res.status === 404) return { ok: true, data: { plan: null } };
+        return apiToolError(res);
+      }
+      return { ok: true, data: { plan: mapPlan(res.data) } };
     }
     case 'list_plans': {
       const bad = pageArgsError(args);
       if (bad) return bad;
-      const all = await listPlans();
       const status = typeof args?.status === 'string' ? args.status : null;
       const requesterId = typeof args?.requester_id === 'string' ? args.requester_id : null;
       const assigneeId = typeof args?.assignee_id === 'string' ? args.assignee_id : null;
       const page = readPageArgs(args, 100);
-      const filtered = (status ? all.filter((plan) => plan.status === status) : all)
-        .filter((plan) => !requesterId || plan.requester_id === requesterId)
-        .filter((plan) => !assigneeId || plan.assignee_id === assigneeId)
-        .filter((plan) =>
-          page.q === null
-            ? true
-            : matchesQuery(page.q, [
-                plan.plan_id,
-                plan.intent,
-                plan.request_id,
-                plan.status,
-                plan.requester_id,
-                plan.assignee_id,
-                plan.org_id,
-              ]),
-        )
-        .slice()
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      // Contract status -> backend status; an already-backend value passes through.
+      const backendStatus =
+        status === null ? null : (CONTRACT_PLAN_STATUS_TO_BACKEND[status] ?? status);
+      const fetched = await fetchAllItems(
+        scope as Scope,
+        token,
+        '/office-agent/plans',
+        { status: backendStatus, q: page.q },
+        100,
+      );
+      if (!fetched.ok) return apiToolError(fetched);
+      const mapped = fetched.result.items.map(mapPlan);
       /*
-       * Filter dulu, potong kemudian. Urutan sebaliknya adalah bug yang paling
-       * sering terjadi di halaman pencarian: hasilnya hanya benar bila kata
-       * kuncinya kebetulan ada di halaman pertama.
+       * The backend serializer exposes no requester/assignee, so those two
+       * legacy filters cannot match anything: they filter on absent fields
+       * and honestly return an empty set rather than unfiltered rows.
+       * Backend `q` already searched the stored JSON blobs server-side.
        */
+      const filtered = mapped
+        .filter((plan) => !requesterId || plan.requester_id === requesterId)
+        .filter((plan) => !assigneeId || plan.assignee_id === assigneeId);
       return {
         ok: true,
         data: {
@@ -424,6 +600,7 @@ export async function handleTool(name: string, args: any, scope: string): Promis
           total: filtered.length,
           offset: page.offset,
           limit: page.limit,
+          ...(fetched.result.truncated ? { truncated: true } : {}),
         },
       };
     }
@@ -556,29 +733,40 @@ export async function handleTool(name: string, args: any, scope: string): Promis
       return { ok: true, data: { approval_id: approval.approval_id, status: 'revision_requested' } };
     }
     case 'get_mandate': {
-      const mandate = await getMandate(args.mandate_id);
-      return { ok: true, data: { mandate } };
+      const res = await apiGet(scope as Scope, token, `/mandates/${encodeURIComponent(String(args.mandate_id ?? ''))}`);
+      if (!res.ok) {
+        if (res.status === 404) return { ok: true, data: { mandate: null } };
+        return apiToolError(res);
+      }
+      return { ok: true, data: { mandate: mapMandate(res.data) } };
     }
     case 'list_mandates': {
       const bad = pageArgsError(args);
       if (bad) return bad;
-      const all = await listMandates();
       const status = typeof args?.status === 'string' ? args.status : null;
       const page = readPageArgs(args, 100);
-      const filtered = (status ? all.filter((mandate) => mandate.status === status) : all)
-        .filter((mandate) =>
-          page.q === null
-            ? true
-            : matchesQuery(page.q, [
-                mandate.mandate_id,
-                mandate.plan_id,
-                mandate.status,
-                mandate.issued_by,
-                mandate.owner_principal_id,
-              ]),
-        )
-        .slice()
-        .sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at));
+      /*
+       * `active` has no single backend status (issued/approved/executing all
+       * map to it), so that filter is applied locally after fetching;
+       * backend-native statuses pass through to the query.
+       */
+      const backendStatus =
+        status === null || status === 'active' ? null : status;
+      const fetched = await fetchAllItems(
+        scope as Scope,
+        token,
+        '/mandates',
+        {
+          status: backendStatus,
+          q: page.q,
+          mandate_id: typeof args?.mandate_id === 'string' ? args.mandate_id : null,
+          action_id: typeof args?.action_id === 'string' ? args.action_id : null,
+        },
+        200,
+      );
+      if (!fetched.ok) return apiToolError(fetched);
+      const mapped = fetched.result.items.map(mapMandate);
+      const filtered = (status ? mapped.filter((mandate) => mandate.status === status) : mapped);
       return {
         ok: true,
         data: {
@@ -586,6 +774,7 @@ export async function handleTool(name: string, args: any, scope: string): Promis
           total: filtered.length,
           offset: page.offset,
           limit: page.limit,
+          ...(fetched.result.truncated ? { truncated: true } : {}),
         },
       };
     }
@@ -667,29 +856,24 @@ export async function handleTool(name: string, args: any, scope: string): Promis
     case 'list_executions': {
       const bad = pageArgsError(args);
       if (bad) return bad;
-      const all = await listExecutions();
       const mandateId = typeof args?.mandate_id === 'string' ? args.mandate_id : null;
+      const actionId = typeof args?.action_id === 'string' ? args.action_id : null;
       const page = readPageArgs(args, 100);
-      const filtered = (mandateId ? all.filter((row) => row.mandate_id === mandateId) : all)
-        .filter((row) =>
-          page.q === null
-            ? true
-            : matchesQuery(page.q, [
-                row.execution_id,
-                row.mandate_id,
-                row.action_id,
-                row.result,
-                row.reason_code,
-                row.execution_key,
-              ]),
-        )
-        .slice()
-        .sort((a, b) => Date.parse(b.executed_at) - Date.parse(a.executed_at));
+      const fetched = await fetchAllItems(
+        scope as Scope,
+        token,
+        '/executions',
+        { q: page.q, mandate_id: mandateId, action_id: actionId },
+        200,
+      );
+      if (!fetched.ok) return apiToolError(fetched);
+      const filtered = fetched.result.items.map(mapExecution);
       /*
        * `summary` is computed over the whole filtered set, before `limit`.
        * Computing it over the page would make the totals depend on how many rows
        * the caller asked for — the classic dashboard bug where "success rate"
-       * silently changes when you resize a table.
+       * silently changes when you resize a table. When the fetch cap was hit
+       * the set is flagged `truncated` instead of silently understated.
        */
       return {
         ok: true,
@@ -699,70 +883,85 @@ export async function handleTool(name: string, args: any, scope: string): Promis
           offset: page.offset,
           limit: page.limit,
           summary: summarizeExecutions(filtered),
+          ...(fetched.result.truncated ? { truncated: true } : {}),
         },
       };
     }
     case 'get_status': {
-      const ex = await getExecution(args.mandate_id, args.action_id);
-      return { ok: true, data: { execution: ex } };
+      // No by-id backend endpoint: the newest execution for (mandate, action)
+      // is the status row, mirroring the store's getExecution ordering.
+      const res = await apiGet(scope as Scope, token, '/executions', {
+        mandate_id: typeof args?.mandate_id === 'string' ? args.mandate_id : null,
+        action_id: typeof args?.action_id === 'string' ? args.action_id : null,
+        limit: 1,
+        offset: 0,
+      });
+      if (!res.ok) return apiToolError(res);
+      const items: any[] = Array.isArray(res.data?.items) ? res.data.items : [];
+      return { ok: true, data: { execution: items.length > 0 ? mapExecution(items[0]) : null } };
     }
     case 'get_audit_log': {
       const bad = pageArgsError(args);
       if (bad) return bad;
       const page = readPageArgs(args, 50);
       /*
-       * One read pass returns the page, the verdict, and the checkpoint
-       * comparison. The verdict covers the WHOLE log: a chain that verifies only
-       * the last 50 events says nothing about the 51st from the end.
+       * Backend returns newest-first with no total and no checkpoint: fetch
+       * the filtered set (capped, flagged when truncated), flip it back to
+       * the chronological order clients already expect, and get the whole-
+       * chain verdict from /audit-events/verify. The verdict covers the
+       * WHOLE chain server-side: a chain that verifies only the returned
+       * page says nothing about the events before it.
        */
-      const { events: all, integrity } = await listAuditWithIntegrity();
+      const fetched = await fetchAllItems(scope as Scope, token, '/audit-events', { q: page.q }, 500);
+      if (!fetched.ok) return apiToolError(fetched);
+      const all = fetched.result.items.map(mapAuditEvent).reverse();
+      const verify = await apiGet(scope as Scope, token, '/audit-events/verify');
+      const brokenSeq =
+        verify.ok && typeof verify.data?.broken_at_seq === 'number' ? verify.data.broken_at_seq : null;
+      const checked = verify.ok && typeof verify.data?.checked === 'number' ? verify.data.checked : 0;
+      const integrity = verify.ok
+        ? {
+            verified: verify.data?.ok ? checked : brokenSeq !== null ? Math.max(0, brokenSeq - 1) : 0,
+            unchained: 0,
+            broken_at: brokenSeq !== null ? String(brokenSeq) : null,
+            broken_index: brokenSeq !== null ? brokenSeq - 1 : null,
+            malformed_at: null,
+            checkpoint: null,
+            checkpoint_status: 'missing',
+            ok: verify.data?.ok === true,
+            backend_verify: verify.data,
+          }
+        : {
+            verified: 0,
+            unchained: 0,
+            broken_at: null,
+            broken_index: null,
+            malformed_at: null,
+            checkpoint: null,
+            checkpoint_status: 'missing',
+            ok: false,
+            backend_verify_available: false,
+          };
       /*
-       * Filter pertama, halaman kemudian — dan halaman dihitung dari ekor,
-       * karena log ini ditampilkan terbaru-dulu. `offset` berarti "lewati
-       * sekian event terakhir", sehingga halaman kedua adalah kejadian sebelum
-       * yang sedang dilihat.
+       * Halaman dihitung dari ekor, karena log ini ditampilkan chronological
+       * dengan offset berarti "lewati sekian event terakhir" — sama seperti
+       * store lama. `limit: -1` tetap ditolak oleh pageArgsError.
        */
-      const filtered =
-        page.q === null
-          ? all
-          : all.filter((event) =>
-              matchesQuery(page.q as string, [
-                event.event_id,
-                event.type,
-                event.actor,
-                event.plan_id,
-                event.mandate_id,
-                event.action_id,
-                event.reason_code,
-                /*
-                 * Kunci detail ikut dicari, bukan hanya nilainya: "cari semua
-                 * event yang punya field `reason`" adalah pertanyaan yang wajar,
-                 * dan kuncinya sudah dijamin bebas data sensitif oleh
-                 * `assertNoSensitiveDetail` saat ditulis.
-                 */
-                ...Object.entries(event.detail).flatMap(([key, value]) => [key, value]),
-              ]),
-            );
-
-      /*
-       * `limit: -1` dulu berarti "seluruh log". Jalur itu dihapus: satu
-       * permintaan yang memuat seluruh berkas adalah persis kegagalan yang
-       * batas halaman ada untuk mencegah, dan pemanggil lama tetap mendapat
-       * halaman terakhir yang lebih dari cukup.
-       */
-      const end = Math.max(0, filtered.length - page.offset);
+      const end = Math.max(0, all.length - page.offset);
       const start = Math.max(0, end - page.limit);
       return {
         ok: true,
         data: {
-          events: filtered.slice(start, end),
-          total: filtered.length,
+          events: all.slice(start, end),
+          total: all.length,
           /* Berapa banyak event yang benar-benar dibaca. `total` adalah hasil
-             filter; `scanned` adalah ukuran log. Dua angka, dua arti. */
-          scanned: all.length,
+             filter di server; bila fetch terpotong di cap, `truncated`
+             menandainya alih-alih diam-diam mengecilkan total. */
+          scanned: fetched.result.items.length,
           offset: page.offset,
           limit: page.limit,
           integrity,
+          ...(fetched.result.truncated ? { truncated: true } : {}),
         },
       };
     }

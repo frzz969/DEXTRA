@@ -113,13 +113,58 @@ export async function resolvePrincipal(scope: Scope): Promise<Principal | null> 
   }
 }
 
-export async function callerContext(scope: Scope): Promise<CallerContext> {
-  const principal = await resolvePrincipal(scope);
+/**
+ * Backend-backed caller context (MCP unification step 3): identity and
+ * effective capabilities come from the FastAPI gateway (`GET /auth/session`
+ * + `GET /permissions`) using the caller's forwarded bearer token, never
+ * from the legacy JSON store. Returns null when the gateway rejects the
+ * call — the handler surfaces that as an error instead of inventing a
+ * principal. Tool list and unbacked capabilities stay contract-derived
+ * locally because the backend has no MCP tool registry.
+ */
+export async function callerContext(scope: Scope, token?: string): Promise<CallerContext | null> {
+  const { apiGet } = await import('./api-client.ts');
+  const session = await apiGet(scope, token ?? '', '/auth/session');
+  if (!session.ok) return null;
+  const permissions = await apiGet(scope, token ?? '', '/permissions');
+  const rawPrincipal: any =
+    session.data?.principal ?? (permissions.ok ? (permissions as any).data?.principal : undefined);
+  const principal: Principal | null =
+    rawPrincipal && typeof rawPrincipal === 'object' && typeof rawPrincipal.principal_id === 'string'
+      ? {
+          principal_id: rawPrincipal.principal_id,
+          display_name:
+            typeof rawPrincipal.display_name === 'string' && rawPrincipal.display_name !== ''
+              ? rawPrincipal.display_name
+              : rawPrincipal.principal_id,
+          org_id:
+            typeof session.data?.tenant?.id === 'string'
+              ? session.data.tenant.id
+              : typeof rawPrincipal.tenant_id === 'string'
+                ? rawPrincipal.tenant_id
+                : '',
+          role:
+            typeof session.data?.role === 'string'
+              ? session.data.role
+              : typeof rawPrincipal.role === 'string'
+                ? rawPrincipal.role
+                : typeof rawPrincipal.kind === 'string'
+                  ? rawPrincipal.kind
+                  : '',
+        }
+      : null;
+  const capabilities: Capability[] = Array.isArray(session.data?.capabilities)
+    ? session.data.capabilities.filter((c: unknown) => typeof c === 'string')
+    : capabilitiesForScope(scope);
+  const unbacked: Capability[] =
+    permissions.ok && Array.isArray((permissions as any).data?.unbacked_capabilities)
+      ? (permissions as any).data.unbacked_capabilities.filter((c: unknown) => typeof c === 'string')
+      : [...UNBACKED_CAPABILITIES];
   return {
     scope,
     principal,
-    capabilities: capabilitiesForScope(scope),
-    unbacked_capabilities: [...UNBACKED_CAPABILITIES],
+    capabilities,
+    unbacked_capabilities: unbacked,
     tools: toolsForScope(scope),
   };
 }

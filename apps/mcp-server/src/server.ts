@@ -83,7 +83,7 @@ async function handleRpc(req: IncomingMessage, res: ServerResponse, body: any) {
       return replyError(-32003, `Forbidden: ${toolName} is not available to this caller`);
     }
     try {
-      const result = await handleTool(toolName, params?.arguments ?? {}, scope);
+      const result = await handleTool(toolName, params?.arguments ?? {}, scope, token);
       return reply({ content: [{ type: 'text', text: JSON.stringify(result) }], isError: false });
     } catch (err: any) {
       return reply({ content: [{ type: 'text', text: JSON.stringify({ ok: false, error: { code: 'EXECUTOR_FAILURE', message: err?.message ?? 'unknown' } }) }], isError: true });
