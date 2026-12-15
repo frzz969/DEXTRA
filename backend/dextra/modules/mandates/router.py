@@ -102,6 +102,20 @@ def revoke(
     if existing is None:
         raise HTTPException(status_code=404, detail="Mandate tidak ditemukan.")
     assert_tenant_access(caller, existing.tenant_id, resource="Mandate")
+    # Revoke hanya oleh pemilik mandate atau issuer (approver); baris lama
+    # tanpa pemilik (owner_principal_id NULL) cukup dicocokkan ke approver_id.
+    # Pemanggil tanpa principal_id tidak pernah cocok, termasuk ke NULL.
+    if caller.principal_id is None or caller.principal_id not in (
+        existing.owner_principal_id,
+        existing.approver_id,
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "MANDATE_REVOKE_FORBIDDEN",
+                "message": "Hanya pemilik atau issuer mandate yang dapat mencabutnya.",
+            },
+        )
     try:
         mandate = mandate_service.revoke(db, mandate_id, payload.reason)
     except MandateError as exc:
