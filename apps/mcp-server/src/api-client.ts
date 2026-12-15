@@ -72,6 +72,62 @@ export async function apiGet(
   }
 }
 
+export type ApiTextResult =
+  | { ok: true; data: string; status: number }
+  | { ok: false; status: number | null; code: string; message: string };
+
+/**
+ * GET raw text against the FastAPI gateway (audit JSONL export).
+ * Mirrors apiGet: the bearer token is forwarded as received and never logged,
+ * and the response body is returned to the caller only — never logged here.
+ */
+export async function apiGetText(
+  scope: Scope,
+  token: string,
+  path: string,
+  params: Record<string, string | number | null | undefined> = {},
+): Promise<ApiTextResult> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
+  }
+  const qs = query.toString();
+  const url = `${apiBase()}/api/v1${path}${qs === '' ? '' : `?${qs}`}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${bearerForScope(scope, token)}`,
+        Accept: 'application/x-ndjson, text/plain',
+      },
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    return { ok: false, status: null, code: 'BACKEND_UNAVAILABLE', message: 'DEXTRA API gateway is unreachable.' };
+  }
+  if (res.status === 401) {
+    return { ok: false, status: 401, code: 'UNAUTHORIZED', message: 'DEXTRA API gateway rejected the caller token.' };
+  }
+  if (res.status === 403) {
+    return { ok: false, status: 403, code: 'FORBIDDEN', message: 'DEXTRA API gateway denied this read for the caller scope.' };
+  }
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: res.status,
+      code: res.status === 404 ? 'NOT_FOUND' : 'BACKEND_ERROR',
+      message: `DEXTRA API gateway returned HTTP ${res.status}.`,
+    };
+  }
+  try {
+    const data = await res.text();
+    return { ok: true, data, status: res.status };
+  } catch {
+    return { ok: false, status: res.status, code: 'BACKEND_ERROR', message: 'DEXTRA API gateway returned an unreadable response.' };
+  }
+}
+
 /**
  * POST against the FastAPI gateway (write tools, MCP unification step 4).
  * Mirrors apiGet: the bearer token is forwarded as received and never logged,

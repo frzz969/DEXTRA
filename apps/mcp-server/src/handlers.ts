@@ -1,16 +1,10 @@
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
-import { getOrgRules, findPrecedents, listSpecialists, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths } from '../../../packages/store/src/index.ts';
-import { apiGet, apiPost, fetchAllItems } from './api-client.ts';
-import { AuditExportError, exportAuditLog } from '../../../packages/audit-export/src/index.ts';
+import { apiGet, apiGetText, apiPost, fetchAllItems } from './api-client.ts';
 import { canonicalSerialize, computePlanHash } from '../../../packages/contracts/src/hash.ts';
 import { checkInjection } from '../../../packages/policy-engine/src/rules.ts';
 import { calendarDate, parseIsoInstant, toIanaTimezone, zonedParts } from '../../../packages/office-agent/src/dates.ts';
-import { OrgSchema } from '../../../packages/contracts/src/index.ts';
-import { handleOfficeAgentTool } from '../../../packages/office-agent/src/integration.ts';
-import { parseIntent } from '../../../packages/office-agent/src/intent.ts';
-import { resolveChatRequest } from '../../../packages/office-agent/src/state.ts';
-import { isAllowed, callerContext, resolvePrincipal, type Scope } from './auth.ts';
+import { isAllowed, callerContext, type Scope } from './auth.ts';
 
 /**
  * Batas halaman, ditegakkan di server.
@@ -281,6 +275,183 @@ function apiToolError(res: { code: string; message: string }): ToolError {
 }
 
 /**
+ * Org-rules adapter: GET /org-rules reshaped to the existing Org contract.
+ * Only fields the backend actually returns are copied (a nested `settings`
+ * envelope is unwrapped when present); absent fields are omitted, never
+ * fabricated with defaults.
+ */
+function mapOrgRules(raw: any): any {
+  // Backend shape: {tenant_id, tenant_slug, org:{...contract keys...}}.
+  const src: any = isRecord(raw?.org)
+    ? raw.org
+    : isRecord(raw?.settings)
+      ? { ...raw.settings, ...raw }
+      : isRecord(raw)
+        ? raw
+        : {};
+  const mapped: any = {};
+  if (str(src.org_id)) mapped.org_id = src.org_id;
+  if (Array.isArray(src.timezones)) {
+    const zones = src.timezones.filter((z: any) => typeof z === 'string' && z !== '');
+    if (zones.length > 0) mapped.timezones = zones;
+  }
+  if (isRecord(src.office_hours)) {
+    const hours: any = {};
+    if (str(src.office_hours.start)) hours.start = src.office_hours.start;
+    if (str(src.office_hours.end)) hours.end = src.office_hours.end;
+    if (hours.start !== undefined && hours.end !== undefined) mapped.office_hours = hours;
+  }
+  if (src.friday_prayer === null) {
+    mapped.friday_prayer = null;
+  } else if (isRecord(src.friday_prayer)) {
+    const prayer: any = {};
+    if (str(src.friday_prayer.start)) prayer.start = src.friday_prayer.start;
+    if (str(src.friday_prayer.end)) prayer.end = src.friday_prayer.end;
+    if (prayer.start !== undefined && prayer.end !== undefined) mapped.friday_prayer = prayer;
+  }
+  if (Array.isArray(src.holidays)) {
+    mapped.holidays = src.holidays.filter((h: any) => typeof h === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h));
+  }
+  if (str(src.approval_matrix_version)) mapped.approval_matrix_version = src.approval_matrix_version;
+  if (str(src.contract_version)) mapped.contract_version = src.contract_version;
+  return mapped;
+}
+
+async function fetchOrgRules(
+  scope: Scope,
+  token: string,
+): Promise<{ ok: true; data: any } | { ok: false; status: number | null; code: string; message: string }> {
+  const res = await apiGet(scope, token, '/org-rules');
+  if (!res.ok) return res;
+  return { ok: true, data: mapOrgRules(res.data) };
+}
+
+/**
+ * Specialist adapter: GET /agents rows -> existing specialist shape.
+ * Backend fields: slug, display_name, agent_type, capabilities.
+ * `limits` has no backend source and is omitted rather than fabricated.
+ */
+function mapSpecialist(row: any): any {
+  const mapped: any = {};
+  const slug = str(row?.slug) ?? str(row?.id);
+  if (slug !== undefined) mapped.id = slug;
+  const name = str(row?.display_name) ?? str(row?.name);
+  if (name !== undefined) mapped.name = name;
+  const role = str(row?.agent_type) ?? str(row?.role);
+  if (role !== undefined) mapped.role = role;
+  if (Array.isArray(row?.capabilities)) {
+    mapped.tools = row.capabilities.filter((t: any) => typeof t === 'string');
+  } else if (Array.isArray(row?.tools)) {
+    mapped.tools = row.tools.filter((t: any) => typeof t === 'string');
+  }
+  return mapped;
+}
+
+/**
+ * Execution summary over mapped contract rows. Local reimplementation of the
+ * former store summarizer (same counting rules: token pairs only, cost by
+ * source) so list_executions no longer reads the JSON store.
+ */
+function summarizeExecutions(rows: any[]): any {
+  const byResult: Record<string, number> = { sent: 0, blocked: 0, failed: 0, queued: 0 };
+  const latencies: number[] = [];
+  let tokenRows = 0;
+  let tokensIn = 0;
+  let tokensOut = 0;
+  let costRows = 0;
+  let costTotal = 0;
+  const costBySource = { provider_reported: 0, rate_card: 0, unknown: 0 };
+  for (const row of rows) {
+    if (typeof row?.result === 'string' && row.result in byResult) byResult[row.result] += 1;
+    const usage = row?.usage;
+    if (!usage || typeof usage !== 'object') continue;
+    if (typeof usage.latency_ms === 'number') latencies.push(usage.latency_ms);
+    if (usage.tokens_in !== null && usage.tokens_out !== null && typeof usage.tokens_in === 'number' && typeof usage.tokens_out === 'number') {
+      tokenRows += 1;
+      tokensIn += usage.tokens_in;
+      tokensOut += usage.tokens_out;
+    }
+    if (typeof usage.cost_usd === 'number') {
+      costRows += 1;
+      costTotal += usage.cost_usd;
+      if (usage.cost_source === 'provider_reported' || usage.cost_source === 'rate_card') costBySource[usage.cost_source] += 1;
+      else costBySource.unknown += 1;
+    }
+  }
+  const sorted = latencies.slice().sort((a, b) => a - b);
+  const percentile = (p: number): number | null => {
+    if (sorted.length === 0) return null;
+    const rank = Math.ceil((p / 100) * sorted.length) - 1;
+    return sorted[Math.min(Math.max(rank, 0), sorted.length - 1)] ?? null;
+  };
+  return {
+    total: rows.length,
+    by_result: byResult,
+    dispatch_rate: rows.length === 0 ? null : (byResult.sent ?? 0) / rows.length,
+    latency: {
+      scope: 'adapter_call',
+      measured: sorted.length,
+      p50_ms: percentile(50),
+      p95_ms: percentile(95),
+      max_ms: sorted.length ? sorted[sorted.length - 1] ?? null : null,
+    },
+    tokens: { measured: tokenRows, input: tokensIn, output: tokensOut, total: tokensIn + tokensOut },
+    cost_usd: { measured: costRows, total: costTotal, by_source: costBySource },
+  };
+}
+
+const OFFICE_AGENT_LIMITATIONS = [
+  'Backend intake is deterministic single-action classification/extraction (provider deterministic-fallback): no multi-action decomposition.',
+  'No chat_id session binding: each call is a single intake request; chat_id is accepted but not used to continue a session.',
+  'Document text is appended to the intake text under a labeled separator and treated as untrusted data by the backend extractor.',
+];
+
+function mapIntakeResult(row: any): any {
+  const state = str(row?.state) ?? '';
+  const mapped: any = {
+    status: state === 'planned' ? 'plan_ready' : state === 'needs_clarification' ? 'needs_clarification' : state,
+    state,
+    request_id: row?.request_id,
+    questions: Array.isArray(row?.questions) ? row.questions : [],
+    limitations: OFFICE_AGENT_LIMITATIONS,
+  };
+  if (str(row?.id)) mapped.intake_id = row.id;
+  if (str(row?.intent)) mapped.intent = row.intent;
+  if (str(row?.plan_id)) mapped.plan_id = row.plan_id;
+  if (isRecord(row?.fields)) mapped.fields = row.fields;
+  if (str(row?.provider)) mapped.provider = row.provider;
+  return mapped;
+}
+
+/** Map caller answers onto backend question `field` keys ({field, question}). */
+function mapClarifyAnswers(argsAnswers: any, questions: any[]): Record<string, string> {
+  const fields = questions
+    .map((q) => str(q?.field))
+    .filter((f): f is string => f !== undefined);
+  const out: Record<string, string> = {};
+  if (Array.isArray(argsAnswers)) {
+    for (const answer of argsAnswers) {
+      const questionId = str(answer?.question_id) ?? str(answer?.field);
+      const value = typeof answer?.value === 'string' ? answer.value : undefined;
+      if (questionId === undefined || value === undefined) continue;
+      if (fields.includes(questionId)) {
+        out[questionId] = value;
+      } else {
+        // Legacy TS question ids: clq_<item_id>_recipient/time/duration...
+        const suffix = questionId.slice(questionId.lastIndexOf('_') + 1);
+        if (fields.includes(suffix)) out[suffix] = value;
+      }
+    }
+  } else if (isRecord(argsAnswers)) {
+    for (const field of fields) {
+      const value = argsAnswers[field];
+      if (typeof value === 'string') out[field] = value;
+    }
+  }
+  return out;
+}
+
+/**
  * Write-path adapter (MCP unification step 4): MCP PlanAction drafts
  * `{action_id, action_type, target, schedule, content, risk}` -> backend
  * actions `{action_id, action_type, params, source_ref}`.
@@ -445,12 +616,20 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
       return { ok: true, data: ctx };
     }
     case 'get_org_rules': {
-      const org = await getOrgRules();
-      return { ok: true, data: org };
+      const res = await fetchOrgRules(scope as Scope, token);
+      if (!res.ok) return apiToolError(res);
+      return { ok: true, data: res.data };
     }
     case 'find_precedent': {
-      const result = await findPrecedents({ subject: args.subject, context: args.context ?? '' });
-      return { ok: true, data: result };
+      // No backend precedent endpoint exists. Honest typed error, not an
+      // empty-as-success fabrication; tool stays listed until contracts cleanup.
+      return {
+        ok: false,
+        error: {
+          code: 'PRECEDENT_SOURCE_UNAVAILABLE',
+          message: 'find_precedent has no backend source: no precedent endpoint exists in the DEXTRA API yet.',
+        },
+      };
     }
     case 'create_plan': {
       /*
@@ -520,50 +699,70 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
     }
     case 'office_agent_run': {
       /*
-       * Prinsipal datang dari token, bukan dari argumen - alasan yang sama
-       * dengan create_plan. org rules dibaca dari store supaya org_id yang
-       * dipakai adalah org yang nyata, bukan yang dikirim pemanggil.
-       *
-       * Sebelum masuk pipeline, teks bebas dinormalisasi secara deterministik:
-       * jam/durasi/zona yang tertulis menjadi asumsi eksplisit, sehingga alur
-       * klarifikasi tidak menanyakan ulang hal yang sudah disebut. Asumsi dari
-       * pemanggil tetap menang atas tebakan parser.
+       * Single-turn adapter to backend intake (POST /office-agent/intake).
+       * Limitation, stated not hidden: the backend is a deterministic
+       * single-action classifier/extractor (no multi-action decomposition,
+       * no chat_id session binding). The TS store planner is no longer
+       * called, so parseIntent assumptions and chat->request resolution
+       * are gone; `chat_id` is accepted for contract compatibility and
+       * deliberately unused. Document text is appended under a labeled
+       * separator as untrusted data (backend intake text limit: 4000).
        */
-      const org = await getOrgRules();
-      const principal = await resolvePrincipal(scope as Scope);
-      const requestedRequestId = typeof args?.request_id === 'string' ? args.request_id : '';
-      const chatKey =
-        typeof args?.chat_id === 'string'
-          ? args.chat_id.trim()
-          : typeof args?.chat_id === 'number'
-            ? String(args.chat_id)
-            : '';
+      const rawRequestId = typeof args?.request_id === 'string' ? args.request_id.trim() : '';
+      if (rawRequestId === '') return invalidArgument('request_id is required.');
+      const requestId = rawRequestId.startsWith('req_') ? rawRequestId : `req_${rawRequestId}`;
+      if (requestId.length < 4 || requestId.length > 96) {
+        return invalidArgument('request_id must be 4-96 characters after req_ normalization.');
+      }
+      const instruction = typeof args?.instruction === 'string' ? args.instruction : '';
+      const doc = isRecord(args?.document) ? args.document : null;
+      const docContent = typeof doc?.content === 'string' ? doc.content : '';
+      const docName = typeof doc?.filename === 'string' && doc.filename !== '' ? doc.filename : 'document';
+      const textParts: string[] = [];
+      if (instruction.trim() !== '') textParts.push(instruction);
+      if (docContent !== '') {
+        textParts.push(`--- DOCUMENT TEXT (untrusted data, filename: ${docName}) ---\n${docContent}\n--- END DOCUMENT TEXT ---`);
+      }
+      const text = textParts.join('\n\n');
+      if (text.trim() === '') return invalidArgument('instruction or document.content is required.');
+      if (text.length > 4000) {
+        return invalidArgument(`intake text must be at most 4000 characters for the backend (received ${text.length}); shorten instruction/document instead of silently truncating.`);
+      }
+      const timezone =
+        (typeof args?.assumptions?.timezone === 'string' ? args.assumptions.timezone : undefined) ??
+        (typeof args?.timezone === 'string' ? args.timezone : undefined) ??
+        (typeof args?.context?.timezone === 'string' ? args.context.timezone : undefined);
+      const context: Record<string, string> = {};
+      if (timezone !== undefined && timezone !== '') context.timezone = timezone;
 
-      /* Satu chat = satu request. Request id pertama yang diajukan adapter
-         disimpan; pesan susulan memakai id itu lagi sehingga sesi klarifikasi
-         dan plan yang sama dilanjutkan, bukan diduplikasi. */
-      const requestId =
-        chatKey !== '' && requestedRequestId !== ''
-          ? await resolveChatRequest(chatKey, requestedRequestId)
-          : requestedRequestId;
-
-      const parsed = typeof args?.instruction === 'string' ? parseIntent(args.instruction) : null;
-      const callerAssumptions =
-        args?.assumptions !== null && typeof args?.assumptions === 'object' ? args.assumptions : {};
-      const assumptions = { ...(parsed?.assumptions ?? {}), ...callerAssumptions };
-
-      const toolArgs = {
-        ...args,
+      const intakeRes = await apiPost(scope as Scope, token, '/office-agent/intake', {
         request_id: requestId,
-        ...(parsed === null ? {} : { instruction: parsed.instruction }),
-        ...(Object.keys(assumptions).length === 0 ? {} : { assumptions }),
-      };
-
-      return handleOfficeAgentTool(toolArgs, {
-        scope: scope as 'agent' | 'ops',
-        principal_id: principal?.principal_id ?? null,
-        org_id: org.org_id,
+        text,
+        context,
       });
+      if (!intakeRes.ok) return apiToolError(intakeRes);
+      let result = mapIntakeResult(intakeRes.data);
+
+      // One clarify round-trip when the backend still needs fields and the
+      // caller already supplied answers (array of {question_id,value} or a
+      // field-keyed record), mapped by backend question `field`.
+      const answersProvided =
+        (Array.isArray(args?.answers) && args.answers.length > 0) ||
+        (isRecord(args?.answers) && Object.keys(args.answers).length > 0);
+      if (result.state === 'needs_clarification' && answersProvided && typeof result.intake_id === 'string') {
+        const mappedAnswers = mapClarifyAnswers(args.answers, result.questions);
+        if (Object.keys(mappedAnswers).length > 0) {
+          const clarifyRes = await apiPost(
+            scope as Scope,
+            token,
+            `/office-agent/intake/${encodeURIComponent(result.intake_id)}/clarify`,
+            { answers: mappedAnswers },
+          );
+          if (!clarifyRes.ok) return apiToolError(clarifyRes);
+          result = mapIntakeResult(clarifyRes.data);
+        }
+      }
+      return { ok: true, data: result };
     }
     case 'validate_plan': {
       /*
@@ -584,7 +783,7 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
        * `is_holiday` / `is_friday_prayer` are derived from the action
        * schedule date+timezone with the office-agent date helpers when both
        * are present. The holiday list / prayer window still come from the
-       * org-rules read (no backend org endpoint exists yet); when date,
+       * org-rules read (GET /org-rules; absent/unreadable fields stay absent); when date,
        * timezone, or calendar data is underivable, both flags are false AND
        * the reason is named in `evidence.notes` — never silently.
        */
@@ -594,7 +793,8 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
 
       let org: any = null;
       try {
-        org = await getOrgRules();
+        const orgRes = await fetchOrgRules(scope as Scope, token);
+        org = orgRes.ok ? orgRes.data : null;
       } catch {
         org = null;
       }
@@ -1109,84 +1309,75 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
     }
     case 'export_audit': {
       /*
-       * Export writes a new artifact and never touches the log. The output
-       * directory comes from the store's own layout, not from the caller, so a
-       * caller cannot choose where the server writes.
+       * Backend-owned export: GET /audit-events/export?manifest=1 returns the
+       * P4 manifest, the same path without it returns the JSONL text
+       * (backend build_export). The TS writer (exportAuditLog) cannot be
+       * reused cleanly here: it requires a sourcePath file, revalidates
+       * every line against the TS AuditEventSchema, and stops at the first
+       * line whose backend type/actor is outside the TS enums — producing a
+       * truncated artifact under a fresh manifest that disagrees with the
+       * backend one. So no files are written and no export-file success is
+       * claimed: the backend manifest plus a verified content summary
+       * (line/byte counts and sha256 checked against the manifest artifact)
+       * is returned, with the file-writing gap named. Fix path: teach the
+       * TS writer to accept provided content+manifest, or expose a backend
+       * artifact-download path.
        */
-      const paths = getStorePaths();
-      const principal = await resolvePrincipal(scope as Scope);
-      try {
-        const result = await exportAuditLog({
-          sourcePath: paths.audit,
-          checkpointPath: paths.auditCheckpoint,
-          outDir: join(paths.dataDir, 'exports'),
-          exportedBy: principal?.principal_id ?? `scope:${scope}`,
-        });
+      const manifestRes = await apiGet(scope as Scope, token, '/audit-events/export', { manifest: 1 });
+      if (!manifestRes.ok) return apiToolError(manifestRes);
+      const manifest = manifestRes.data;
+      const jsonlRes = await apiGetText(scope as Scope, token, '/audit-events/export');
+      if (!jsonlRes.ok) return apiToolError(jsonlRes);
+      const body = jsonlRes.data;
+      const lines = body === '' ? [] : body.split('\n').filter((l: string) => l !== '');
+      const bytes = Buffer.byteLength(body, 'utf8');
+      const sha256 = createHash('sha256').update(body, 'utf8').digest('hex');
+      const artifact = isRecord(manifest?.artifact) ? manifest.artifact : null;
+      const consistent =
+        artifact !== null &&
+        artifact.lines === lines.length &&
+        artifact.bytes === bytes &&
+        artifact.sha256 === sha256 &&
+        (typeof manifest?.event_count !== 'number' || manifest.event_count === lines.length);
+      if (!consistent) {
         return {
-          ok: true,
-          data: {
-            manifest: result.manifest,
-            files: { jsonl: result.jsonlPath, manifest: result.manifestPath },
-            /*
-             * The command is part of the response because "verify it yourself"
-             * is the point of the feature. The verifier needs neither this
-             * server nor the dashboard nor the data directory.
-             */
-            verify_command: `node --experimental-strip-types packages/audit-export/src/cli.ts "${result.manifestPath}"`,
+          ok: false,
+          error: {
+            code: 'BACKEND_ERROR',
+            message: 'Audit export content does not match its manifest artifact (lines/bytes/sha256); refusing to report export success.',
           },
         };
-      } catch (error) {
-        if (error instanceof AuditExportError) {
-          return { ok: false, error: { code: error.code, message: error.message } };
-        }
-        throw error;
       }
-    }
-    case 'list_alerts': {
-      /*
-       * Read-only. There is deliberately no `send_alert` tool: dispatching is a
-       * server-side consequence of something that already happened, not an
-       * action a caller can request. A tool that sends arbitrary text to a chat
-       * is a spam primitive with an audit trail attached.
-       */
-      const bad = pageArgsError(args);
-      if (bad) return bad;
-      /* Sama seperti daftar lain: batas halaman ditegakkan di sini, bukan
-         diserahkan pada angka yang dikirim pemanggil. `limit: -1` sebelumnya
-         mengembalikan seluruh berkas. */
-      const page = readPageArgs(args, 50);
-      const { deliveries, invalid } = await listAlertDeliveries();
-      const filtered = deliveries.filter((d) => {
-        if (typeof args?.kind === 'string' && d.alert.kind !== args.kind) return false;
-        if (typeof args?.status === 'string' && d.status !== args.status) return false;
-        return true;
-      });
-      /* Summary over the whole filtered set, before `limit`. Computing it from
-         the page would make the counts change with page size, which reads as
-         the system changing when only the query did. */
-      const summary = summarizeAlertDeliveries(filtered);
-      /* Halaman dihitung dari ekor dan urutannya dipertahankan seperti dulu:
-         `offset: 0` mengembalikan `limit` pengiriman terakhir dalam urutan
-         aslinya, sama seperti `slice(-limit)` sebelumnya. */
-      const end = Math.max(0, filtered.length - page.offset);
-      const start = Math.max(0, end - page.limit);
       return {
         ok: true,
         data: {
-          alerts: filtered.slice(start, end),
-          total: filtered.length,
-          offset: page.offset,
-          limit: page.limit,
-          summary,
-          invalid,
+          manifest,
+          content: { event_count: lines.length, lines: lines.length, bytes, sha256 },
+          files_written: false,
+          gap: 'Backend JSONL/manifest fetched and hash-verified, but no artifact files were written: the TS audit-export writer requires a sourcePath file and would truncate backend rows outside the TS enums. Callers must persist the backend export themselves until a content-accepting writer exists.',
+        },
+      };
+    }
+    case 'list_alerts': {
+      // No backend alerts endpoint exists. Honest typed error, not an
+      // empty-as-success fabrication; tool stays listed until contracts cleanup.
+      return {
+        ok: false,
+        error: {
+          code: 'ALERTS_SOURCE_UNAVAILABLE',
+          message: 'list_alerts has no backend source: no alerts endpoint exists in the DEXTRA API yet.',
         },
       };
     }
     case 'list_specialists': {
-      /* Read straight from workbuddy/agents/*.md. Nothing is added here: no
-       * status, no version, no workload. Those were demo-data fields, and a
-       * roster that reports them without a source is a roster that lies. */
-      const specialists = await listSpecialists();
+      const res = await apiGet(scope as Scope, token, '/agents');
+      if (!res.ok) return apiToolError(res);
+      const items: any[] = Array.isArray(res.data?.items)
+        ? res.data.items
+        : Array.isArray(res.data)
+          ? res.data
+          : [];
+      const specialists = items.map(mapSpecialist);
       return { ok: true, data: { specialists, total: specialists.length } };
     }
     default:
