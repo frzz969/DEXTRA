@@ -5,11 +5,11 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![MCP](https://img.shields.io/badge/MCP-gateway-6E56CF?style=flat-square)](https://modelcontextprotocol.io)
-[![Demo](https://img.shields.io/badge/demo-live-2ea44f?style=flat-square)](https://dextra-office-agent.vercel.app)
+[![Deployment](https://img.shields.io/badge/deployment-one--origin-2ea44f?style=flat-square)](#menjalankan)
 
 Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
 
-> An office agent that acts only on human-approved mandates. [Try the demo](https://dextra-office-agent.vercel.app) — a clickable prototype, not an enterprise deployment.
+> An office agent that acts only on human-approved mandates. The single authoritative deployment is this DEXTRA repository: landing at `/`, the company dashboard at `/dashboard/`, and the API at `/api/v1` behind one gateway (see [Menjalankan](#menjalankan)). The former Office Agent demo deployment is retired as a reference.
 
 ## Daftar isi
 
