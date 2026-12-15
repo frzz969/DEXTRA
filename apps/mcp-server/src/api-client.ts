@@ -72,6 +72,64 @@ export async function apiGet(
   }
 }
 
+/**
+ * POST against the FastAPI gateway (write tools, MCP unification step 4).
+ * Mirrors apiGet: the bearer token is forwarded as received and never logged,
+ * and error bodies are not echoed back — only a structured `detail.code`
+ * from the backend is surfaced, never its free-text message.
+ */
+export async function apiPost(
+  scope: Scope,
+  token: string,
+  path: string,
+  body: unknown,
+): Promise<ApiResult> {
+  const url = `${apiBase()}/api/v1${path}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${bearerForScope(scope, token)}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return { ok: false, status: null, code: 'BACKEND_UNAVAILABLE', message: 'DEXTRA API gateway is unreachable.' };
+  }
+  if (res.status === 401) {
+    return { ok: false, status: 401, code: 'UNAUTHORIZED', message: 'DEXTRA API gateway rejected the caller token.' };
+  }
+  if (res.status === 403) {
+    return { ok: false, status: 403, code: 'FORBIDDEN', message: 'DEXTRA API gateway denied this write for the caller scope.' };
+  }
+  if (!res.ok) {
+    let code = res.status === 404 ? 'NOT_FOUND' : 'BACKEND_ERROR';
+    try {
+      const parsed: any = await res.json();
+      const detailCode = parsed?.detail?.code;
+      if (typeof detailCode === 'string' && detailCode !== '') code = detailCode;
+    } catch {
+      /* non-JSON error body: keep the generic code above */
+    }
+    return {
+      ok: false,
+      status: res.status,
+      code,
+      message: `DEXTRA API gateway returned HTTP ${res.status}.`,
+    };
+  }
+  try {
+    const data = await res.json();
+    return { ok: true, data, status: res.status };
+  } catch {
+    return { ok: false, status: res.status, code: 'BACKEND_ERROR', message: 'DEXTRA API gateway returned a non-JSON response.' };
+  }
+}
+
 export interface FetchAllResult {
   items: any[];
   /** True when the safety cap was hit, so `items` is not the whole result set. */

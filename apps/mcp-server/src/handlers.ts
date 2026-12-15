@@ -1,9 +1,11 @@
 import { join } from 'node:path';
 
-import { getOrgRules, getPlan, savePlan, insertPlan, getMandate, saveMandate, getApproval, saveApproval, appendAudit, findPrecedents, getContactIds, listSpecialists, getPrincipal, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths, createApprovalChallenge, consumeApprovalChallenge } from '../../../packages/store/src/index.ts';
-import { apiGet, fetchAllItems } from './api-client.ts';
+import { getOrgRules, getPlan, getMandate, saveMandate, getApproval, saveApproval, appendAudit, findPrecedents, listSpecialists, summarizeExecutions, listAlertDeliveries, summarizeAlertDeliveries, getStorePaths, createApprovalChallenge, consumeApprovalChallenge } from '../../../packages/store/src/index.ts';
+import { apiGet, apiPost, fetchAllItems } from './api-client.ts';
 import { AuditExportError, exportAuditLog } from '../../../packages/audit-export/src/index.ts';
-import { createPlan as buildPlan, validatePlan as runValidate } from '../../../packages/plan/src/index.ts';
+import { canonicalSerialize, computePlanHash } from '../../../packages/contracts/src/hash.ts';
+import { checkInjection } from '../../../packages/policy-engine/src/rules.ts';
+import { calendarDate, parseIsoInstant, toIanaTimezone, zonedParts } from '../../../packages/office-agent/src/dates.ts';
 import { issueMandate } from '../../../packages/mandate-engine/src/issue.ts';
 import { revokeMandate } from '../../../packages/mandate-engine/src/revoke.ts';
 import { executeAction } from '../../../packages/executor/src/execute.ts';
@@ -349,6 +351,139 @@ function apiToolError(res: { code: string; message: string }): ToolError {
   return { ok: false, error: { code: res.code, message: res.message } };
 }
 
+/**
+ * Write-path adapter (MCP unification step 4): MCP PlanAction drafts
+ * `{action_id, action_type, target, schedule, content, risk}` -> backend
+ * actions `{action_id, action_type, params, source_ref}`.
+ *
+ * Mapping (keys are the ones the web intake + execution/feeds already read:
+ * apps/web office-agent actions.ts, [planId]/view-model.ts, backend router
+ * `_build_plan`, governance approval `_recipients_from_params`/`_parse_at`):
+ *   send_email/send_message   params.to (target masked/address/email/to),
+ *                             params.subject = content.subject,
+ *                             params.body = content.body
+ *   create_calendar_event     params.title = content.subject,
+ *                             params.start = schedule.start_at,
+ *                             params.end_at/timezone from schedule
+ *   create_task               params.title = content.subject,
+ *                             params.detail = content.body
+ *   all types                 params.target / params.schedule / params.content
+ *                             preserved nested (view-model consumes these),
+ *                             params.channel = target.channel,
+ *                             params.timezone = schedule.timezone,
+ *                             params.risk = risk
+ * A pre-existing backend-shaped `params` on the incoming action is kept as
+ * the base and only missing canonical keys are filled.
+ */
+function isRecord(value: unknown): value is Record<string, any> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function toBackendAction(rawAction: any, index: number): any {
+  const raw = isRecord(rawAction) ? rawAction : {};
+  const target = isRecord(raw.target) ? raw.target : null;
+  const schedule = isRecord(raw.schedule) ? raw.schedule : null;
+  const content = isRecord(raw.content) ? raw.content : null;
+  const params: Record<string, any> = isRecord(raw.params) ? { ...raw.params } : {};
+  const actionType = typeof raw.action_type === 'string' ? raw.action_type : '';
+
+  if (target) params.target = target;
+  if (schedule) params.schedule = schedule;
+  if (content) params.content = content;
+
+  const to =
+    params.to ?? target?.masked_address ?? target?.address ?? target?.email ?? target?.to;
+  if (to !== undefined && params.to === undefined) params.to = to;
+  if (params.subject === undefined && content?.subject !== undefined) params.subject = content.subject;
+  if (params.body === undefined && content?.body !== undefined) params.body = content.body;
+  if (params.title === undefined && content?.subject !== undefined) params.title = content.subject;
+  if (params.detail === undefined && actionType === 'create_task' && content?.body !== undefined) {
+    params.detail = content.body;
+  }
+  const start = schedule?.start_at ?? schedule?.start;
+  if (params.start === undefined && start !== undefined) params.start = start;
+  if (params.end_at === undefined && schedule?.end_at !== undefined) params.end_at = schedule.end_at;
+  const timezone = schedule?.timezone ?? schedule?.tz;
+  if (params.timezone === undefined && timezone !== undefined) params.timezone = timezone;
+  if (params.channel === undefined && target?.channel !== undefined) params.channel = target.channel;
+  if (params.risk === undefined && raw.risk !== undefined) params.risk = raw.risk;
+
+  return {
+    action_id:
+      typeof raw.action_id === 'string' && raw.action_id !== ''
+        ? raw.action_id
+        : `action_${String(index + 1).padStart(3, '0')}`,
+    action_type: actionType,
+    params,
+    source_ref: isRecord(raw.source_ref) ? raw.source_ref : { origin: 'mcp_create_plan' },
+  };
+}
+
+function canonicalActions(actions: any): string {
+  // Existing backend rows round-trip through JSON; canonicalSerialize makes
+  // the comparison key-order independent.
+  return canonicalSerialize(actions);
+}
+
+function planAlreadyExists(planId: string, requestId: string): ToolError {
+  return {
+    ok: false,
+    error: {
+      code: 'PLAN_ALREADY_EXISTS',
+      message:
+        `Plan ${planId} already exists for request_id "${requestId}" with different content. ` +
+        'A request_id is an idempotency key, not an update channel; send a new request_id instead.',
+    },
+  };
+}
+
+/** Recipient strings from params/action, in the shapes view-model + approval read. */
+function recipientsOf(rawAction: any, backendParams: Record<string, any>): string[] {
+  const out: string[] = [];
+  const push = (value: unknown): void => {
+    if (typeof value === 'string' && value !== '') out.push(value);
+    else if (Array.isArray(value)) value.forEach(push);
+    else if (isRecord(value)) {
+      const address = value.masked_address ?? value.address ?? value.email ?? value.to;
+      if (typeof address === 'string' && address !== '') out.push(address);
+      else if (typeof value.contact_id === 'string' && value.contact_id !== '') out.push(value.contact_id);
+    }
+  };
+  for (const key of ['recipients', 'to', 'recipient', 'emails', 'attendees', 'cc']) push(backendParams[key]);
+  push(backendParams.target);
+  push(rawAction?.target);
+  return [...new Set(out)];
+}
+
+/** All human-text fields of an action, for the injection detector. */
+function actionText(rawAction: any, backendParams: Record<string, any>): string {
+  const parts: string[] = [];
+  const collect = (value: unknown): void => {
+    if (typeof value === 'string') parts.push(value);
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (isRecord(value)) Object.values(value).forEach(collect);
+  };
+  for (const key of ['body', 'content', 'detail', 'text', 'message', 'subject', 'title']) {
+    collect(backendParams[key]);
+  }
+  collect(rawAction?.content);
+  collect(rawAction?.intent);
+  return parts.join(' ');
+}
+
+function scheduleOf(rawAction: any, backendParams: Record<string, any>): { at: string | null; timezone: string | null } {
+  const schedule = isRecord(backendParams.schedule) ? backendParams.schedule : isRecord(rawAction?.schedule) ? rawAction.schedule : {};
+  const atRaw =
+    schedule.start_at ?? schedule.start ?? schedule.at ??
+    backendParams.start ?? backendParams.start_at ?? backendParams.at ?? backendParams.due_at;
+  const tzRaw = schedule.timezone ?? schedule.tz ?? backendParams.timezone ?? backendParams.tz;
+  return {
+    at: typeof atRaw === 'string' && atRaw !== '' ? atRaw : null,
+    timezone:
+      typeof tzRaw === 'string' && tzRaw !== '' ? (toIanaTimezone(tzRaw) ?? tzRaw) : null,
+  };
+}
+
 export async function handleTool(name: string, args: any, scope: string, bearerToken?: string): Promise<any> {
   const token = bearerToken ?? '';
   /*
@@ -389,117 +524,70 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
       return { ok: true, data: result };
     }
     case 'create_plan': {
-      const org = await getOrgRules();
-      const contactIds = await getContactIds();
-      const principal = await resolvePrincipal(scope as Scope);
-      const rawAssignee = typeof args?.assignee_id === 'string' ? String(args.assignee_id).trim() : '';
-      let assigneeId: string | undefined;
-      if (rawAssignee !== '') {
-        if (!principal) {
-          return { ok: false, error: { code: 'UNAUTHENTICATED', message: 'assignee_id requires an authenticated principal.' } };
-        }
-        const known = await getPrincipal(rawAssignee);
-        if (!known) {
-          return { ok: false, error: { code: 'UNKNOWN_PRINCIPAL', message: `Unknown assignee: ${rawAssignee}` } };
-        }
-        assigneeId = rawAssignee;
-      }
-      const plan = buildPlan({
-        org_id: org.org_id,
-        request_id: args.request_id,
-        intent: args.intent,
-        created_at: new Date().toISOString(),
-        actions: args.actions ?? [],
-        requester_id: principal?.principal_id,
-        assignee_id: assigneeId ?? principal?.principal_id,
-      });
-      const validated = runValidate(plan, org, contactIds);
       /*
-       * Insert-only, bukan save. `plan_id` diturunkan dari `request_id`
-       * (`req_x` -> `plan_x`), jadi dua panggilan dengan request_id yang sama
-       * menunjuk plan yang sama. `savePlan` akan menimpanya; di sini itu berarti
-       * pemanggil kedua bisa mengganti plan yang mungkin sudah disetujui, dan
-       * `plan_hash`-nya berubah sementara mandate masih menunjuk hash lama.
+       * Step 4: writes go through FastAPI, not the JSON store.
+       * - `org_id` is accepted and ignored: tenant/org come from the caller
+       *   token server-side, never from client args (see AGENTS.md sec. 4/5).
+       * - `plan_id` defaults to the legacy derivation (`req_x` -> `plan_x`).
+       * - `intent`/`assignee_id` have no backend column; they are kept in
+       *   `source` so nothing is silently dropped. Assignee existence is no
+       *   longer store-validated here — the authenticated caller is the
+       *   principal the backend records.
+       * - Backend `findings` start empty: findings are validate_plan's job
+       *   now, and client-supplied findings are self-attested (AGENTS.md
+       *   known gap 6). The backend audit row replaces the old store audit.
        */
-      const inserted = await insertPlan(validated);
-
-      if (!inserted.created) {
-        /*
-         * `request_id` adalah kunci idempotensi, dan itu memang artinya: satu
-         * permintaan, satu plan. Retry dengan permintaan yang sama mengembalikan
-         * plan yang sudah ada — bukan membuat plan kedua, dan bukan menimpanya.
-         *
-         * Perbandingannya memakai `intent` + `actions`, BUKAN `plan_hash`:
-         * `created_at` dibuat server dan ikut masuk ke hash, jadi dua percobaan
-         * atas permintaan yang sama selalu menghasilkan hash berbeda. Membandingkan
-         * hash akan menolak setiap retry yang jujur.
-         */
-        const sameRequest =
-          inserted.existing !== null &&
-          inserted.existing.intent === validated.intent &&
-          JSON.stringify(inserted.existing.actions) === JSON.stringify(validated.actions);
-
-        if (sameRequest) {
-          return { ok: true, data: { plan: inserted.existing, idempotent_replay: true } };
-        }
-
-        return {
-          ok: false,
-          error: {
-            code: 'PLAN_ALREADY_EXISTS',
-            message:
-              `Plan ${validated.plan_id} already exists for request_id "${validated.request_id}" with different content. ` +
-              'A request_id is an idempotency key, not an update channel; send a new request_id instead.',
-          },
-        };
+      const requestId = typeof args?.request_id === 'string' ? args.request_id : '';
+      if (requestId.length < 4 || requestId.length > 96) {
+        return invalidArgument('request_id is required and must be 4-96 characters.');
       }
+      if (!Array.isArray(args?.actions) || args.actions.length < 1 || args.actions.length > 50) {
+        return invalidArgument('actions must be an array of 1-50 actions.');
+      }
+      const actions = args.actions.map((a: any, i: number) => toBackendAction(a, i));
+      const badAction = actions.find((a: any) => a.action_type === '');
+      if (badAction) return invalidArgument('each action requires a non-empty action_type.');
+      const planId =
+        typeof args?.plan_id === 'string' && args.plan_id !== ''
+          ? args.plan_id
+          : `plan_${requestId.replace(/^req_/, '')}`;
+      const payload = {
+        request_id: requestId,
+        plan_id: planId,
+        source: {
+          origin: 'mcp_create_plan',
+          ...(typeof args?.intent === 'string' && args.intent !== '' ? { intent: args.intent } : {}),
+          ...(typeof args?.assignee_id === 'string' && args.assignee_id !== '' ? { assignee_id: args.assignee_id } : {}),
+        },
+        document: {},
+        actions,
+        findings: [],
+        validation: { origin: 'mcp_create_plan' },
+      };
 
       /*
-       * Ditulis SETELAH insert berhasil, dan hanya bila insert terjadi. Event
-       * yang mendahului penulisan akan menyatakan plan ada padahal penulisannya
-       * bisa gagal — jejak yang lebih buruk daripada tidak ada jejak, karena
-       * terbaca sebagai bukti.
-       *
-       * Kegagalan menulis audit TIDAK boleh dilaporkan sebagai sukses. Plan-nya
-       * sudah tersimpan dan tidak bisa dibatalkan, jadi jawabannya jujur:
-       * gagal, dan sebutkan bahwa plan-nya ada. Mengembalikan `ok: true` di sini
-       * akan menjadi "berhasil tanpa bukti" — persis yang dihindari di seluruh
-       * sistem ini.
+       * Content-conflict idempotency, preserved MCP-side: the backend is
+       * idempotent by request_id and returns the existing row even when the
+       * content differs, so compare canonical actions first. Same content
+       * replays without a POST; different content is an error, never an
+       * update. A failed/absent pre-check falls through to POST, where the
+       * returned row is compared again (closes the race between check+POST).
        */
-      try {
-        await appendAudit({
-          event_id: nextEventId(),
-          at: new Date().toISOString(),
-          type: 'plan_created',
-          /*
-           * `actor` adalah kelas pemanggil yang diturunkan dari token, bukan orang.
-           * Orangnya ada di `detail.requester`, yang berasal dari principal yang
-           * terikat pada token — bukan dari argumen pemanggil.
-           */
-          actor: scope === 'agent' ? 'agent' : 'dashboard',
-          plan_id: validated.plan_id,
-          plan_hash: validated.plan_hash,
-          detail: {
-            request_id: validated.request_id,
-            status: validated.status,
-            actions: String(validated.actions.length),
-            requester: validated.requester_id ?? 'unbound',
-            assignee: validated.assignee_id ?? 'unassigned',
-          },
-        } as any);
-      } catch (error) {
-        return {
-          ok: false,
-          error: {
-            code: 'AUDIT_WRITE_FAILED',
-            message:
-              `Plan ${validated.plan_id} was persisted, but its audit event could not be written: ` +
-              `${error instanceof Error ? error.message : 'unknown error'}. The plan exists without a record of its creation.`,
-          },
-        };
+      const submitted = canonicalActions(actions);
+      const existing = await apiGet(scope as Scope, token, `/office-agent/plans/${encodeURIComponent(planId)}`);
+      if (existing.ok) {
+        if (canonicalActions(existing.data?.actions ?? []) === submitted) {
+          return { ok: true, data: { plan: mapPlan(existing.data), idempotent_replay: true } };
+        }
+        return planAlreadyExists(planId, requestId);
       }
 
-      return { ok: true, data: { plan: validated } };
+      const res = await apiPost(scope as Scope, token, '/office-agent/plans', payload);
+      if (!res.ok) return apiToolError(res);
+      if (canonicalActions(res.data?.actions ?? []) !== submitted) {
+        return planAlreadyExists(planId, requestId);
+      }
+      return { ok: true, data: { plan: mapPlan(res.data) } };
     }
     case 'office_agent_run': {
       /*
@@ -549,12 +637,166 @@ export async function handleTool(name: string, args: any, scope: string, bearerT
       });
     }
     case 'validate_plan': {
-      const org = await getOrgRules();
-      const contactIds = await getContactIds();
-      const plan = args.plan;
-      const validated = runValidate(plan, org, contactIds);
-      await savePlan(validated);
-      return { ok: true, data: { plan: validated } };
+      /*
+       * Behavior fix (step 4): validation MUST NOT persist. The old handler
+       * called the store save for the validated plan, so merely validating a
+       * draft wrote it to the JSON store. Now this tool only POSTs each action to the backend
+       * policy evaluator and returns findings. (The evaluator endpoint
+       * records its own PolicyEvaluation audit row server-side; no plan is
+       * created or updated.)
+       *
+       * `contains_injection` is computed here in the adapter with the
+       * existing TS policy-engine detector (checkInjection, pure/no store)
+       * over the action text, then sent to the backend. Those patterns are
+       * minimal — authoritative server-side detection from document text is
+       * the follow-up (AGENTS.md known gap 6); the boolean is evidence for
+       * the evaluator, not trust in the client.
+       *
+       * `is_holiday` / `is_friday_prayer` are derived from the action
+       * schedule date+timezone with the office-agent date helpers when both
+       * are present. The holiday list / prayer window still come from the
+       * org-rules read (no backend org endpoint exists yet); when date,
+       * timezone, or calendar data is underivable, both flags are false AND
+       * the reason is named in `evidence.notes` — never silently.
+       */
+      const inputPlan = isRecord(args?.plan) ? args.plan : {};
+      const rawActions: any[] = Array.isArray(inputPlan.actions) ? inputPlan.actions : [];
+      const backendActions = rawActions.map((a: any, i: number) => toBackendAction(a, i));
+
+      let org: any = null;
+      try {
+        org = await getOrgRules();
+      } catch {
+        org = null;
+      }
+      const holidays: string[] = Array.isArray(org?.holidays) ? org.holidays : [];
+      const prayer: any = isRecord(org?.friday_prayer) ? org.friday_prayer : null;
+
+      const findings: any[] = [];
+      const evidenceActions: any[] = [];
+      let sawDeny = false;
+      let sawReview = false;
+
+      for (let i = 0; i < rawActions.length; i++) {
+        const rawAction = rawActions[i];
+        const backend = backendActions[i];
+        const params = backend.params as Record<string, any>;
+        const recipients = recipientsOf(rawAction, params);
+        const text = actionText(rawAction, params);
+        const injectionFinding = checkInjection({
+          intent: typeof inputPlan.intent === 'string' ? inputPlan.intent : '',
+          actions: [{
+            action_id: backend.action_id,
+            action_type: backend.action_type,
+            target: { contact_id: 'validation', display_name: 'validation', channel: 'email', masked_address: 'validation' },
+            schedule: { start_at: '2026-01-01T00:00:00+07:00', timezone: 'Asia/Jakarta', all_day: false },
+            content: { body: text, locale: 'id-ID' },
+            risk: 'low',
+          }],
+        } as any);
+        const containsInjection = injectionFinding !== null;
+
+        const { at, timezone } = scheduleOf(rawAction, params);
+        const notes: string[] = [];
+        let isHoliday = false;
+        let isFridayPrayer = false;
+        const instant = at !== null ? parseIsoInstant(at) : null;
+        if (at === null || instant === null || timezone === null) {
+          notes.push('schedule_underivable: is_holiday/is_friday_prayer sent as false (no parseable schedule date+timezone)');
+        } else {
+          try {
+            const zoned = zonedParts(instant, timezone);
+            const dateKey = calendarDate(instant, timezone);
+            if (holidays.length > 0 || org === null) {
+              isHoliday = holidays.includes(dateKey);
+              if (org === null) notes.push('holiday_calendar_unavailable: org rules unreadable, is_holiday=false assumed');
+            } else {
+              notes.push('holiday_calendar_unavailable: org holidays empty/unreadable, is_holiday=false assumed');
+            }
+            if (zoned.weekday === 5) {
+              if (prayer && typeof prayer.start === 'string' && typeof prayer.end === 'string') {
+                const minutes = zoned.hour * 60 + zoned.minute;
+                const [sh, sm] = prayer.start.split(':').map(Number);
+                const [eh, em] = prayer.end.split(':').map(Number);
+                isFridayPrayer = minutes >= (sh ?? 0) * 60 + (sm ?? 0) && minutes <= (eh ?? 0) * 60 + (em ?? 0);
+              } else {
+                notes.push('friday_prayer_window_unavailable: org prayer window unreadable, is_friday_prayer=false assumed');
+              }
+            }
+          } catch {
+            notes.push('schedule_underivable: timezone not usable by Intl, is_holiday/is_friday_prayer sent as false');
+          }
+        }
+
+        const res = await apiPost(scope as Scope, token, '/policies/evaluate', {
+          action_type: backend.action_type,
+          recipients,
+          recipient_count: recipients.length || 1,
+          plan_id: typeof inputPlan.plan_id === 'string' ? inputPlan.plan_id : '',
+          ...(at !== null ? { at } : {}),
+          is_holiday: isHoliday,
+          is_friday_prayer: isFridayPrayer,
+          contains_injection: containsInjection,
+        });
+        // Fail closed: an unreachable/denied evaluator is not an "allow".
+        if (!res.ok) return apiToolError(res);
+
+        const decision = typeof res.data?.decision === 'string' ? res.data.decision : 'review';
+        if (decision === 'deny') sawDeny = true;
+        else if (decision === 'review') sawReview = true;
+        const backendFindings: any[] = Array.isArray(res.data?.findings) ? res.data.findings : [];
+        for (const f of backendFindings) {
+          findings.push({
+            code: typeof f?.code === 'string' ? f.code : 'POLICY_REVIEW',
+            severity: f?.decision === 'deny' ? 'blocking' : f?.decision === 'review' ? 'warning' : 'info',
+            action_id: backend.action_id,
+            message: typeof f?.message === 'string' ? f.message : '',
+          });
+        }
+        if (backendFindings.length === 0 && decision !== 'allow') {
+          findings.push({
+            code: typeof res.data?.reason_code === 'string' && res.data.reason_code !== '' ? res.data.reason_code : 'POLICY_REVIEW',
+            severity: decision === 'deny' ? 'blocking' : 'warning',
+            action_id: backend.action_id,
+            message: typeof res.data?.detail === 'string' ? res.data.detail : '',
+          });
+        }
+        evidenceActions.push({
+          action_id: backend.action_id,
+          action_type: backend.action_type,
+          decision,
+          reason_code: typeof res.data?.reason_code === 'string' ? res.data.reason_code : '',
+          recipients_count: recipients.length,
+          contains_injection: containsInjection,
+          injection_detector: 'ts-policy-engine checkInjection (minimal patterns; server-side detection is authoritative follow-up)',
+          schedule: { at, timezone, derived: notes.length === 0 || instant !== null && timezone !== null },
+          is_holiday: isHoliday,
+          is_friday_prayer: isFridayPrayer,
+          ...(notes.length > 0 ? { notes } : {}),
+        });
+      }
+
+      // Old summarize() semantics: blocking -> BLOCKED, warning/review ->
+      // NEEDS_REVIEW, otherwise READY.
+      const status = sawDeny ? 'BLOCKED' : sawReview || findings.some((f) => f.severity === 'warning') ? 'NEEDS_REVIEW' : 'READY';
+      const plan: any = { ...inputPlan, actions: rawActions, findings, status };
+      try {
+        plan.plan_hash = computePlanHash(plan);
+      } catch {
+        delete plan.plan_hash;
+      }
+      return {
+        ok: true,
+        data: {
+          plan,
+          evidence: {
+            persisted: false,
+            evaluator: 'POST /api/v1/policies/evaluate',
+            actions_evaluated: backendActions.length,
+            per_action: evidenceActions,
+          },
+        },
+      };
     }
     case 'get_plan': {
       const res = await apiGet(scope as Scope, token, `/office-agent/plans/${encodeURIComponent(String(args.plan_id ?? ''))}`);
