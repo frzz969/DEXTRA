@@ -380,6 +380,12 @@ export const en = {
   "Put the next action through approval first. ": "Put the next action through approval first. ",
   "Then check the audit trail.": "Then check the audit trail.",
   "Policy and capability checks": "Policy and capability checks",
+  Peran: "Role",
+  Model: "Model",
+  Saluran: "Channel",
+  Status: "Status",
+  Keterangan: "Notes",
+  "Satu model AI, instruksi berbeda per peran": "One AI model, different instructions per role",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

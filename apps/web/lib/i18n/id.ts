@@ -129,4 +129,10 @@ export const id = {
   "Put the next action through approval first. ": "Ajukan tindakan berikutnya untuk persetujuan dulu. ",
   "Then check the audit trail.": "Lalu periksa jejak auditnya.",
   "Policy and capability checks": "Pemeriksaan policy dan kapabilitas.",
+  Peran: "Peran",
+  Model: "Model",
+  Saluran: "Saluran",
+  Status: "Status",
+  Keterangan: "Keterangan",
+  "Satu model AI, instruksi berbeda per peran": "Satu model AI, instruksi berbeda per peran",
 } as const satisfies Record<string, string>;
