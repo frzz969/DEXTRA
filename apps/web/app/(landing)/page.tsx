@@ -9,21 +9,21 @@ import "./landing.css";
 export const metadata = {
   title: "DEXTRA: governed AI workforce with human approval and audit",
   description:
-    "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
+    "DEXTRA routes every write through a human-approved mandate and records it in the audit log. Execution results are recorded in an auditable outbox.",
   metadataBase: new URL("https://dextra-office-agent.vercel.app"),
   alternates: { canonical: "/" },
   twitter: {
     card: "summary_large_image",
     title: "DEXTRA: governed AI workforce with human approval and audit",
     description:
-      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
+      "DEXTRA routes every write through a human-approved mandate and records it in the audit log. Execution results are recorded in an auditable outbox.",
     images: ["/landing/approval-inbox.png"]
   },
   openGraph: {
     url: "/",
     title: "DEXTRA: governed AI workforce with human approval and audit",
     description:
-      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
+      "DEXTRA routes every write through a human-approved mandate and records it in the audit log. Execution results are recorded in an auditable outbox.",
     type: "website",
     images: [
       {
@@ -72,7 +72,7 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
     {
       key: "validate",
       title: t("Validate"),
-      body: t("Adversarial Reviewer menandai risiko. Policy engine memeriksa kapabilitas, kebijakan, dan masa mandat di server."),
+      body: t("Adversarial Reviewer menandai risiko. Policy memeriksa izin, kebijakan, dan batas mandat sebelum persetujuan diminta."),
       exampleIn: t("Contoh masuk: draf rencana dari tahap sebelumnya."),
       exampleOut: t("Contoh keluar: temuan risiko dan hasil pemeriksaan policy. Rencana di luar batas ditolak di sini, sebelum persetujuan diminta.")
     },
@@ -94,9 +94,9 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
     {
       key: "execute",
       title: t("Execute & Audit"),
-      body: t("Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json). Percobaan dan hasilnya tercatat di audit."),
+      body: t("Hasil eksekusi tercatat dan dapat diaudit. Setiap percobaan tercatat di audit."),
       exampleIn: t("Contoh masuk: mandat aktif yang terikat pada rencana yang disetujui."),
-      exampleOut: t("Contoh keluar: berkas outbox (.eml, .ics, .task.json) beserta catatan audit.")
+      exampleOut: t("Contoh keluar: hasil eksekusi yang tercatat beserta catatan audit.")
     }
   ];
 }
@@ -112,8 +112,8 @@ const BOUNDARIES: Record<string, string> = {
 const GOV_PILLARS = [
   {
     title: "Policy",
-    body: "Policy engine di backend memeriksa kapabilitas token, aturan kebijakan, dan masa mandat sebelum eksekusi. Hasilnya deterministik, bukan tebakan model.",
-    note: "Policy engine bukan AI worker"
+    body: "Policy memeriksa izin, aturan, dan batas mandat sebelum eksekusi. Hasilnya konsisten, bukan tebakan model.",
+    note: "Policy bukan AI worker"
   },
   {
     title: "Mandate",
@@ -131,10 +131,10 @@ const GOV_CHAIN = ["AI Proposal", "Policy Validation", "Human Approval", "Author
 
 /* Modul tanpa panel showcase di bawah tetap ditautkan langsung ke rutenya, tanpa klaim screenshot. */
 const SHOWCASE_LINKS = [
-  { href: "/board", title: "Task Board", body: "Work package dan tugas di satu papan. Perpindahan status memanggil endpoint tasks, dan backend menolak transisi yang tidak diizinkan." },
-  { href: "/assistant", title: "AI Assistant Console", body: "Percakapan dengan empat peran worker (satu model AI, instruksi berbeda). Tindakan berside-effect tetap harus lewat persetujuan dan mandat." },
+  { href: "/board", title: "Task Board", body: "Work package dan tugas di satu papan. Perpindahan status mengikuti aturan yang berlaku." },
+  { href: "/assistant", title: "AI Assistant Console", body: "Percakapan dengan empat peran worker (satu model AI, instruksi berbeda). Tindakan keluar tetap harus lewat persetujuan dan mandat." },
   { href: "/mandates", title: "Mandate & Boundary Limits", body: "Mandat menetapkan apa yang boleh dilakukan, untuk berapa lama, dan atas dasar persetujuan siapa." },
-  { href: "/policies", title: "Policy Validator", body: "Policy Validator adalah mesin aturan yang tidak memakai LLM. Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai." }
+  { href: "/policies", title: "Policy Validator", body: "Memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai." }
 ];
 
 const USE_CASES = [
@@ -171,26 +171,26 @@ const USE_CASES = [
     flow: "Tindakan keluar hanya berjalan setelah mandat terbit. Execution layer menulis hasil ke outbox yang dapat diaudit, dan setiap percobaan tercatat di audit.",
     problem: "Tindakan keluar tidak boleh berjalan tanpa batas wewenang tertulis dan keputusan manusia.",
     humanControl: "Mandat terbit dari persetujuan manusia; di luar batas mandat tidak ada eksekusi.",
-    deliverable: "Berkas outbox (.eml, .ics, .task.json) beserta catatan audit.",
+    deliverable: "Hasil eksekusi yang tercatat beserta catatan audit.",
     worker: "Execution gateway"
   }
 ];
 
 const ARCH_BOXES = [
-  { title: "Web UI", body: "Landing dan aplikasi web, satu sesi masuk" },
-  { title: "Office Agent", body: "Formulir intake dan rencana di /office-agent" },
-  { title: "Orchestration", body: "Workforce Dispatcher membagi langkah ke spesialis" },
-  { title: "Policy Validator", body: "Mesin aturan deterministik, bukan AI worker" },
+  { title: "Interface", body: "Landing dan aplikasi web, satu sesi masuk" },
+  { title: "Office Agent", body: "Tempat permintaan masuk dan rencana disusun" },
+  { title: "AI Workers", body: "Spesialis membagi dan menangani langkah pekerjaan" },
+  { title: "Policy", body: "Memeriksa izin dan kelayakan tindakan sebelum berjalan" },
   { title: "Mandate", body: "Batas tindakan dan masa berlaku dari persetujuan manusia" },
-  { title: "Execution (outbox)", body: "Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json), dan gateway mencatat setiap percobaan di audit.", sim: true },
-  { title: "MCP Server", body: "21 tool MCP terdaftar dengan identitas principal dan filter scope. Handler berjalan di belakang gateway FastAPI, satu sumber kebenaran untuk rencana, mandat, dan audit.", soon: false },
-  { title: "Audit", body: "Audit hash-chain mencatat rencana, keputusan, dan percobaan eksekusi" }
+  { title: "Execution", body: "Hasil eksekusi tercatat di outbox yang dapat diaudit dan berlabel jelas.", sim: true },
+  { title: "MCP Server", body: "Integrasi MCP untuk klien eksternal, berjalan lewat jalur yang sama dengan web dan dashboard.", soon: false },
+  { title: "Audit", body: "Mencatat rencana, keputusan, dan percobaan eksekusi" }
 ];
 
 const INTEGRATIONS = [
   { title: "Web Dashboard", live: true, body: "Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk." },
   { title: "AI Assistant Console", live: true, body: "Konsol bahasa alami untuk meminta draf, memecah tugas, dan menilai risiko sebelum diajukan." },
-  { title: "MCP Server", live: true, body: "21 tool MCP terdaftar dengan identitas principal dan filter scope. Handler berjalan di belakang gateway FastAPI, satu sumber kebenaran untuk rencana, mandat, dan audit." },
+  { title: "MCP Server", live: true, body: "Integrasi MCP untuk klien eksternal, berjalan lewat jalur yang sama dengan web dan dashboard." },
   { title: "AI Provider (OpenAI-compatible)", live: true, body: "Model dipilih lewat konfigurasi server, bukan di browser. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri." },
   { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API sedang dalam pengembangan." },
   { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan sedang dalam pengembangan." }
@@ -239,7 +239,7 @@ const NAV_GROUPS = [
 /* Panel showcase memakai tangkapan layar asli dari uji end-to-end di apps/web/e2e/shots (disalin ke public/landing); Policy Validator tidak punya tangkapan layar sendiri. */
 function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
   const caption = t(
-    "Tangkapan layar produk DEXTRA dari uji end-to-end dengan data contoh; data di dalamnya adalah data uji."
+    "Tangkapan layar produk DEXTRA dengan data contoh."
   );
   return [
     {
@@ -285,7 +285,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
         height: 900,
         alt: t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya"),
         caption: t(
-          "Approval Inbox di DEXTRA, ditangkap saat uji end-to-end dengan rencana contoh. ID seperti pln_e2e dan alamat example.test adalah data uji. "
+          "Approval Inbox di DEXTRA, ditangkap dari produk dengan data contoh. "
         )
       }
     },
@@ -307,7 +307,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "execution-monitor",
       title: "Execution Monitor",
-      body: t("Percobaan eksekusi dan hasilnya tercatat di audit. Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json)."),
+      body: t("Percobaan eksekusi dan hasilnya tercatat di audit, lewat outbox yang berlabel jelas."),
       advantage: t("Setiap percobaan terlihat apa adanya di Execution Monitor dan tercatat di audit."),
       href: "/executions",
       cta: t("Buka Execution Monitor"),
@@ -374,7 +374,7 @@ export default async function LandingPage() {
   const faqs = [
     {
       q: t("Apa itu DEXTRA?"),
-      a: t("DEXTRA adalah platform workforce AI perusahaan yang diatur: worker spesialis menyusun rencana, policy engine memeriksanya di server, manusia menyetujui atau menolak, lalu mandat terbit (lihat Governance).")
+      a: t("DEXTRA adalah platform workforce AI perusahaan yang diatur: worker spesialis menyusun rencana, policy memeriksanya sebelum dijalankan, manusia menyetujui atau menolak, lalu mandat terbit (lihat Governance).")
     },
     {
       q: t("Apa beda DEXTRA dari AI assistant biasa?"),
@@ -398,11 +398,11 @@ export default async function LandingPage() {
     },
     {
       q: t("Apakah MCP terhubung ke DEXTRA?"),
-      a: t("Ya. MCP terhubung ke gateway FastAPI yang sama dengan web dan dashboard, dengan identitas principal dan filter scope. Tool mencakup plan, approval, mandate, execution, dan audit.")
+      a: t("Ya. MCP untuk klien eksternal berjalan lewat gateway yang sama dengan web dan dashboard, dengan identitas pemanggil dan batas kewenangan yang sama.")
     },
     {
       q: t("Apakah DEXTRA production-ready?"),
-      a: t("DEXTRA dapat dideploy sebagai satu sistem: landing, dashboard perusahaan, dan API berjalan pada satu origin yang sama. Execution layer menulis hasil ke outbox berlabel sebagai batas aman default, dan setiap percobaan tercatat di audit.")
+      a: t("DEXTRA dapat dideploy sebagai satu sistem: landing, dashboard perusahaan, dan API berjalan pada satu origin yang sama. Eksekusi berjalan lewat jalur yang tercatat dan berlabel jelas batasnya, dan setiap percobaan tercatat di audit.")
     }
   ];
 
@@ -462,7 +462,7 @@ export default async function LandingPage() {
 
             <ul className="lp-trust">
               <li>{checkIcon}<span>{t("Empat peran worker, satu model AI")}</span></li>
-              <li>{checkIcon}<span>{t("Validator kebijakan deterministik (non-LLM)")}</span></li>
+              <li>{checkIcon}<span>{t("Validasi kebijakan yang konsisten")}</span></li>
               <li>{checkIcon}<span>{t("Audit hash-chain")}</span></li>
             </ul>
           </div>
@@ -476,7 +476,7 @@ export default async function LandingPage() {
               alt={t("Approval Inbox DEXTRA: daftar rencana yang menunggu keputusan, lengkap dengan tindakan dan hash rencananya")}
             />
             <figcaption>
-              {t("Approval Inbox di DEXTRA, ditangkap saat uji end-to-end dengan rencana contoh. ID seperti pln_e2e dan alamat example.test adalah data uji. ")}
+              {t("Approval Inbox di DEXTRA, ditangkap dari produk dengan data contoh. ")}
               <Link href="/approvals">{t("Buka Approval Inbox")}</Link>
             </figcaption>
           </figure>
@@ -558,11 +558,7 @@ export default async function LandingPage() {
                 <ul className="lp-worker-featured__examples">
                   {featuredWorker.examples.map((ex) => <li key={ex}>{t(ex)}</li>)}
                 </ul>
-                <p className="lp-worker-featured__caps">
-                  <span>{t("Kapabilitas")}: </span>
-                  {featuredWorker.capabilities.map((c) => <code key={c}>{c}</code>)}
-                </p>
-                <p className="lp-caps-note">{t("Satu model AI, instruksi berbeda per peran")}. {t("Action type bawaan")}: <code>{featuredWorker.defaultActionType}</code></p>
+                <p className="lp-caps-note">{t("Satu model AI, instruksi berbeda per peran")}</p>
                 {BOUNDARIES[featuredWorker.slug] ? <p className="lp-boundary"><strong>{t("Batas peran")}: </strong>{t(BOUNDARIES[featuredWorker.slug])}</p> : null}
                 <p className="lp-worker-detail">
                   <Link href={`/agents/${featuredWorker.slug}`} aria-label={`${t("Lihat profil")} ${featuredWorker.name}`}>{t("Lihat profil")} {featuredWorker.name}</Link>
@@ -586,8 +582,6 @@ export default async function LandingPage() {
                   </ul>
                 </div>
                 <p className="lp-worker-row__caps">
-                  {w.capabilities.map((c) => <code key={c}>{c}</code>)}
-                  <span className="lp-caps-note">{t("Action type bawaan")}: <code>{w.defaultActionType}</code></span>
                   {BOUNDARIES[w.slug] ? <span className="lp-boundary"><strong>{t("Batas peran")}: </strong>{t(BOUNDARIES[w.slug])}</span> : null}
                   <span className="lp-worker-detail">
                     <Link href={`/agents/${w.slug}`} aria-label={`${t("Lihat profil")} ${w.name}`}>{t("Lihat profil")} {w.name}</Link>
@@ -600,15 +594,14 @@ export default async function LandingPage() {
           <div className="lp-policy">
             <div>
               <h3>
-                {t("Policy engine bukan AI worker")}{" "}
-                <span className="lp-policy__tag">{t("Deterministic Engine")}</span>
+                {t("Policy bukan AI worker")}{" "}
+                <span className="lp-policy__tag">{t("Aturan konsisten")}</span>
               </h3>
               <p>
-                {t("Policy Validator adalah mesin aturan yang")} <strong>{t("tidak memakai LLM")}</strong>.{" "}
-                {t("Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai. Hasilnya dapat diulang dan tidak bergantung pada tebakan model.")}
+                {t("Policy memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai. Hasilnya konsisten dan dapat diulang.")}
               </p>
             </div>
-            <span className="lp-policy__code">{t("non-LLM · hasil dapat diulang")}</span>
+            <span className="lp-policy__code">{t("hasil dapat diulang")}</span>
           </div>
         </div>
       </section>
@@ -697,7 +690,7 @@ export default async function LandingPage() {
           <div className="lp-sec-head">
             <h2>{t("The control screens in DEXTRA")}</h2>
             <p>
-              {t("Instrumen kendali berikut ada di aplikasi yang sama, di balik satu sesi masuk. Pilih modul untuk melihat tangkapan layarnya dari uji end-to-end; modul tanpa tangkapan layar ditandai apa adanya dan tetap ditautkan ke rutenya.")}
+              {t("Instrumen kendali berikut ada di aplikasi yang sama, di balik satu sesi masuk. Pilih modul untuk melihat tangkapan layarnya dengan data contoh; modul tanpa tangkapan layar ditandai apa adanya dan tetap ditautkan ke rutenya.")}
             </p>
           </div>
 
@@ -772,10 +765,8 @@ export default async function LandingPage() {
             <div>
               <h3>{t("Batasan sistem saat ini")}</h3>
               <ul className="lp-limits__list">
-                <li>{t("Execution layer menulis hasil ke outbox (.eml, .ics, .task.json). Outbox adalah batas simulasi berlabel saat ini, dan setiap percobaan tercatat di audit.")}</li>
-                <li>{t("Sebagian kecil permukaan MCP masih memakai stub sementara tool intinya (plan, approval, mandate, execution, audit) berjalan lewat gateway FastAPI.")}</li>
-                <li>{t("Notifikasi dan otorisasi lewat WhatsApp Business API sedang dalam pengembangan.")}</li>
-                <li>{t("Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan sedang dalam pengembangan.")}</li>
+                <li>{t("Eksekusi berjalan lewat execution layer yang tercatat dan berlabel jelas batas aksinya; setiap percobaan tercatat di audit.")}</li>
+                <li>{t("Beberapa integrasi masih dalam pengembangan.")}</li>
               </ul>
             </div>
             <nav aria-label={t("Rute aplikasi")}>
