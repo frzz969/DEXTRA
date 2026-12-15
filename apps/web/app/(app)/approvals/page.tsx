@@ -4,6 +4,8 @@ import Link from "next/link";
 import ChallengePanel from "./ChallengePanel";
 import PlanActionButtons from "./PlanActionButtons";
 
+export const metadata = { title: "Approval Inbox" };
+
 export const dynamic = "force-dynamic";
 
 type ApprovalItem = {

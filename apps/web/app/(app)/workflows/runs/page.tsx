@@ -3,6 +3,8 @@ import { apiGet } from "@/lib/api";
 import GateButton from "./GateButton";
 import { ResumeRunButton } from "../RunButtons";
 
+export const metadata = { title: "Workflow Runs" };
+
 export const dynamic = "force-dynamic";
 
 type WorkflowStepRun = {

@@ -49,6 +49,8 @@ export const en = {
   /* ---------- Shell: tabsbar ---------- */
   "Halaman terbuka": "Open pages",
   "Tutup tab": "Close tab",
+  "Ciutkan sidebar": "Collapse sidebar",
+  "Perluas sidebar": "Expand sidebar",
 
   /* ---------- Topbar ---------- */
   Beranda: "Home",

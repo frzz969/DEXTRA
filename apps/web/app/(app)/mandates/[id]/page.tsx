@@ -3,6 +3,8 @@ import { getMandate } from "@/lib/api";
 import { Unavailable } from "@/components/states";
 import RevokeButton from "../RevokeButton";
 
+export const metadata = { title: "Detail Mandate" };
+
 export const dynamic = "force-dynamic";
 
 function fmtAt(iso: string | null): string {

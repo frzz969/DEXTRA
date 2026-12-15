@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { apiGet, verifyAuditChain } from "@/lib/api";
 
+export const metadata = { title: "Audit Center" };
+
 export const dynamic = "force-dynamic";
 
 type AuditEvent = {

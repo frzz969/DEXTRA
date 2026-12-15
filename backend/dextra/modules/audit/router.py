@@ -5,6 +5,7 @@ import json
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,37 @@ from ...repositories import audit as audit_repo
 from ...repositories.audit_export import build_export
 
 router = APIRouter(tags=["audit"])
+
+
+class McpUnauthorizedIngest(BaseModel):
+    tool: str
+    reason: str
+    scope: str = "none"
+
+
+@router.post("/audit-events/ingest", status_code=201)
+def ingest_mcp_unauthorized(
+    body: McpUnauthorizedIngest,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("view_audit")),
+) -> dict:
+    """Catat panggilan MCP yang ditolak ke rantai hash.
+
+    Dipanggil gateway MCP dengan token ops server-side (capability
+    `view_audit`); tenant wajib dari pemanggil, bukan dari body. Token
+    klien tidak diterima dan tidak pernah dicatat."""
+    tenant_id = require_tenant(caller)
+    audit_repo.append_event(
+        db,
+        event_type="mcp_unauthorized",
+        actor="mcp_gateway",
+        scope=body.scope or "none",
+        decision="deny",
+        detail={"tool": body.tool, "reason": body.reason, "scope": body.scope},
+        tenant_id=tenant_id,
+    )
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/audit-events")

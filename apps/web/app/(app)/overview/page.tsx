@@ -15,6 +15,8 @@ import {
 import { Badge, fmtDateTime, UnavailableBanner } from "@/components/p1";
 import { mcpHealth } from "@/lib/mcp";
 
+export const metadata = { title: "Overview" };
+
 export const dynamic = "force-dynamic";
 
 /* ---------- chart aktivitas 7 hari ---------- */

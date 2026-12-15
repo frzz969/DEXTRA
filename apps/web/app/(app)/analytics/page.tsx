@@ -1,5 +1,7 @@
 import { getAnalyticsDaily, getExecutions, getOverview, type AnalyticsDay } from "@/lib/api";
 
+export const metadata = { title: "Analytics" };
+
 export const dynamic = "force-dynamic";
 
 /* Analytics dibaca dari API :8000: /overview untuk KPI, /analytics/daily

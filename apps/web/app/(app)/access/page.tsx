@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getMembers, getPermissions, getRoles, type MemberItem } from "@/lib/api";
 import { CapabilityMatrix } from "./matrix";
 
+export const metadata = { title: "Akses & Peran" };
+
 export const dynamic = "force-dynamic";
 
 function str(value: string | string[] | undefined): string {

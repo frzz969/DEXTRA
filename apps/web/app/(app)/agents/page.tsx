@@ -11,6 +11,8 @@ import {
 import { Badge } from "@/components/p1";
 import { EmptyState, Unavailable } from "@/components/states";
 
+export const metadata = { title: "Workforce" };
+
 export const dynamic = "force-dynamic";
 
 function str(value: string | string[] | undefined): string {

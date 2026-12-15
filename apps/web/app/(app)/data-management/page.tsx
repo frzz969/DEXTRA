@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { apiGet, getExecutions } from "@/lib/api";
 
+export const metadata = { title: "Data Management" };
+
 export const dynamic = "force-dynamic";
 
 type VerifyResult = { ok: boolean; checked: number; broken_at_seq?: number; chain_versions?: number[] };

@@ -3,6 +3,8 @@ import { getTasks, getWorkPackages } from "@/lib/api";
 import { Badge, FilterForm, UnavailableBanner } from "@/components/p1";
 import { transitionTask } from "./actions";
 
+export const metadata = { title: "Papan Tugas" };
+
 export const dynamic = "force-dynamic";
 
 const COLUMNS: { key: string; label: string; statuses: string[] }[] = [

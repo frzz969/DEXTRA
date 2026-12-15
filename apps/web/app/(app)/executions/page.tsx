@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getExecutions } from "@/lib/api";
 import { Badge, FilterForm, UnavailableBanner, fmtDateTime, fmtDuration } from "@/components/p1";
 
+export const metadata = { title: "Monitor Eksekusi" };
+
 export const dynamic = "force-dynamic";
 
 type SP = { status?: string; adapter?: string; id?: string; q?: string };

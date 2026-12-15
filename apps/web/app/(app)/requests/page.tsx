@@ -3,6 +3,8 @@ import { getOfficePlans, getPlanDetail } from "@/lib/api";
 import { Badge, FilterForm, UnavailableBanner, fmtDateTime } from "@/components/p1";
 import RequestIntakeForm from "./RequestIntakeForm";
 
+export const metadata = { title: "Requests" };
+
 export const dynamic = "force-dynamic";
 
 type SP = { status?: string; q?: string; id?: string };

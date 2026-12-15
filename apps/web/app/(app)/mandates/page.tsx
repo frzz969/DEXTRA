@@ -3,6 +3,8 @@ import { apiGet, getOfficePlan } from "@/lib/api";
 import RevokeButton from "./RevokeButton";
 import ExecuteButton from "./ExecuteButton";
 
+export const metadata = { title: "Mandates" };
+
 export const dynamic = "force-dynamic";
 
 type MandateItem = {

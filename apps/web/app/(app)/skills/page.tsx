@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 
+export const metadata = { title: "Skill Registry" };
+
 export const dynamic = "force-dynamic";
 
 type SkillItem = {

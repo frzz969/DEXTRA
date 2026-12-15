@@ -5,6 +5,8 @@ import { WORKERS, findWorker, type Worker } from "@/lib/workers";
 import AssistantChat from "./AssistantChat";
 import "./assistant.css";
 
+export const metadata = { title: "AI Assistant" };
+
 export const dynamic = "force-dynamic";
 
 type PolicyItem = { id: string; slug: string; title: string; scope: string; is_active: boolean; versions: number };

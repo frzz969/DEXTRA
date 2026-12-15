@@ -13,6 +13,8 @@ import { Unavailable } from "@/components/states";
 import { fmtDateTime } from "@/components/p1";
 import DataTools from "./DataTools";
 
+export const metadata = { title: "Settings" };
+
 export const dynamic = "force-dynamic";
 
 /**

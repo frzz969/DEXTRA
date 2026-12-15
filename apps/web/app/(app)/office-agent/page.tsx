@@ -6,6 +6,8 @@ import NlIntakeForm from "./NlIntakeForm";
 import { WORKERS, WORKER_FLOW, WORKER_PRINCIPLES, findWorker, type Worker } from "@/lib/workers";
 import "./worker-picker.css";
 
+export const metadata = { title: "Office Agent" };
+
 export const dynamic = "force-dynamic";
 
 type PlanItem = {

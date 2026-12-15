@@ -8,6 +8,8 @@ import { RevokeButton, RevokeOthersButton } from "./SessionActions";
 import MfaPanel from "./MfaPanel";
 import PasswordForm from "./PasswordForm";
 
+export const metadata = { title: "Akun & Keamanan" };
+
 export const dynamic = "force-dynamic";
 
 /**

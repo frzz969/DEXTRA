@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { apiGet, getExecutions } from "@/lib/api";
 
+export const metadata = { title: "Integrations" };
+
 export const dynamic = "force-dynamic";
 
 type IntegrationStatus = {

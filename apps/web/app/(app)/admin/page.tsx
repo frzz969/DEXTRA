@@ -1,5 +1,7 @@
 import { apiGet, apiRootGet } from "@/lib/api";
 
+export const metadata = { title: "Administrasi" };
+
 export const dynamic = "force-dynamic";
 
 type Health = {

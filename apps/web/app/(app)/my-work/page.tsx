@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getTasks, getTaskAssignments, getWorkPackages } from "@/lib/api";
 import { Badge, FilterForm, UnavailableBanner } from "@/components/p1";
 
+export const metadata = { title: "My Work" };
+
 export const dynamic = "force-dynamic";
 
 type SP = { status?: string; q?: string; id?: string };

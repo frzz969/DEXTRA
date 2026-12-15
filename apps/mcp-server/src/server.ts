@@ -23,12 +23,14 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 /**
- * Unauthorized/forbidden tool calls go to stderr as one structured JSON line.
- * Gap: these events are not yet in the backend DB hash-chain; recording them
- * there needs an authenticated ingest endpoint (backend follow-up). Until
- * then this log line is the record — do not resurrect a local audit store.
- * The token is never logged (`_tokenHint` is accepted only to keep the call
- * sites unchanged; the value is deliberately unused beyond redaction).
+ * Unauthorized/forbidden tool calls go to stderr as one structured JSON line,
+ * then (best-effort) to the backend audit hash-chain via the ingest endpoint.
+ * The stderr line stays the fallback record when ingest is not configured or
+ * fails — do not resurrect a local audit store.
+ * The client token is never logged or forwarded (`_tokenHint` is accepted
+ * only to keep the call sites unchanged; the value is deliberately unused).
+ * Ingest uses the server-side ops token from the environment, never the
+ * client token.
  */
 function logUnauthorized(tool: string, scope: string | null, _tokenHint: string) {
   console.error(JSON.stringify({
@@ -40,6 +42,24 @@ function logUnauthorized(tool: string, scope: string | null, _tokenHint: string)
     reason: 'ACTION_NOT_ALLOWED',
     token_hint: '[redacted]',
   }));
+  const apiUrl = process.env.DEXTRA_API_URL?.trim();
+  const opsToken = process.env.DEXTRA_OPS_TOKEN?.trim();
+  if (!apiUrl || !opsToken) return;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 800);
+    void fetch(`${apiUrl.replace(/\/+$/, '')}/api/v1/audit-events/ingest`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${opsToken}`,
+      },
+      body: JSON.stringify({ tool, reason: 'ACTION_NOT_ALLOWED', scope: scope ?? 'none' }),
+      signal: controller.signal,
+    })
+      .catch(() => { /* silent: stderr line above is already the record */ })
+      .finally(() => clearTimeout(timer));
+  } catch { /* silent: stderr line above is already the record */ }
 }
 
 async function handleRpc(req: IncomingMessage, res: ServerResponse, body: any) {

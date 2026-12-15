@@ -2,6 +2,8 @@ import { apiGet } from "@/lib/api";
 import Link from "next/link";
 import SessionRevokeButton from "./SessionRevokeButton";
 
+export const metadata = { title: "Security Center" };
+
 export const dynamic = "force-dynamic";
 
 type SecurityOverview = {

@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 /* Tombol ciut sidebar (statis: sidebar-toggle + localStorage dextra_sidebar)
  * dan pemulih status tersimpan saat pertama dimuat. Label dan aria-expanded
  * mengikuti status supaya pengguna keyboard dan screen reader tahu tombol
  * ini sedang menciutkan atau memperluas rail. */
 export default function SidebarToggle() {
+  const t = useT();
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     try {
@@ -15,7 +17,7 @@ export default function SidebarToggle() {
       }
     } catch { /* penyimpanan tidak tersedia */ }
   }, []);
-  const label = collapsed ? "Perluas sidebar" : "Ciutkan sidebar";
+  const label = collapsed ? t("Perluas sidebar") : t("Ciutkan sidebar");
   return (
     <button
       type="button"

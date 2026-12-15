@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getServiceAccount } from "@/lib/api";
 import RevokeButton from "../RevokeButton";
 
+export const metadata = { title: "Detail service account" };
+
 export const dynamic = "force-dynamic";
 
 function fmtDate(iso: string | null): string {

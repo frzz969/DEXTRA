@@ -1,6 +1,8 @@
 import { getPolicies, getPolicyVersions } from "@/lib/api";
 import PolicyEvaluatePanel from "./PolicyEvaluatePanel";
 
+export const metadata = { title: "Kebijakan" };
+
 export const dynamic = "force-dynamic";
 
 function fmtAt(iso: string | null): string {

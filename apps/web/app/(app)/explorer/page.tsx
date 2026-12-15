@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SEARCH_PER_ENTITY_LIMIT, search, type SearchHit } from "@/lib/api";
 
+export const metadata = { title: "Explorer" };
+
 export const dynamic = "force-dynamic";
 
 /* Explorer memakai GET /api/v1/search?q= di server (server-side, bukan

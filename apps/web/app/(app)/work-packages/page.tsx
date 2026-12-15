@@ -4,6 +4,8 @@ import { Badge, PRIORITY_TONE, UnavailableBanner, fmtDate } from "@/components/p
 import ExportCsvButton, { type CsvRow } from "./ExportCsvButton";
 import { PRIORITY_LABEL, STATUS_ORDER, statusLabel } from "./labels";
 
+export const metadata = { title: "Work Packages" };
+
 export const dynamic = "force-dynamic";
 
 /**

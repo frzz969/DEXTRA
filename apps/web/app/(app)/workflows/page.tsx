@@ -2,6 +2,8 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { StartRunButton } from "./RunButtons";
 
+export const metadata = { title: "Workflow Registry" };
+
 export const dynamic = "force-dynamic";
 
 type WorkflowStep = {

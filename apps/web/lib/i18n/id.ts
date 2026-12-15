@@ -14,6 +14,8 @@ export const id = {
   "AI Assistant": "Asisten AI",
   Workforce: "Workforce",
   Workspace: "Ruang Kerja",
+  "Ciutkan sidebar": "Ciutkan sidebar",
+  "Perluas sidebar": "Perluas sidebar",
 
   /* ---------- Topbar ---------- */
   Dashboard: "Dasbor",

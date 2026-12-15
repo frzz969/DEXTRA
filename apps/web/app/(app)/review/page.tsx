@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getOfficePlans, type OfficePlan as OfficePlanType } from "@/lib/api";
 import { EmptyState, Unavailable } from "@/components/states";
 
+export const metadata = { title: "Review & Validation" };
+
 export const dynamic = "force-dynamic";
 
 type Finding = { code?: string; message?: string; [k: string]: unknown };

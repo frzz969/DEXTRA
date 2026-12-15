@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getServiceAccounts } from "@/lib/api";
 import { EmptyState, Unavailable } from "@/components/states";
 
+export const metadata = { title: "Service Identity" };
+
 export const dynamic = "force-dynamic";
 
 function fmtDate(iso: string | null): string {

@@ -1,6 +1,8 @@
 import { getMeta, getPermissions, getServiceAccounts, getTokens } from "@/lib/api";
 import { CreateServiceAccountForm, CreateTokenForm, ServiceAccountRevokeButton, TokenRowActions } from "./TokenForms";
 
+export const metadata = { title: "Token & Identitas Mesin" };
+
 export const dynamic = "force-dynamic";
 
 type TokenItem = {
