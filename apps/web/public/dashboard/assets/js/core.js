@@ -1296,6 +1296,16 @@
      * Token ops yang ditolak gateway pada jalur 2 diperlakukan seperti
      * sebelumnya: token dibersihkan, diarahkan ke login, mode demo. */
     var hasBearer = !!api.token();
+    /* Demo eksplisit dari URL (?demo=1, ditautkan landing) dibaca di sini,
+     * sebelum probe sesi apa pun. location.search tidak berubah saat
+     * hash-routing berjalan (router hanya mengganti fragmen), jadi parameter
+     * ini tetap terbaca setelah pindah halaman. */
+    var wantDemo = (qs('demo', '') === '1' || qs('demo', '') === 'true');
+    function withTimeout(promise, ms) {
+      return Promise.race([promise, new Promise(function (resolve) {
+        setTimeout(function () { resolve(null); }, ms);
+      })]);
+    }
     function toDemo(err) {
       session.applyServerContext(null);
       store.mcpAuthorized = false;
@@ -1307,11 +1317,18 @@
       if (err && String(err.message || '').toLowerCase().indexOf('unauthorized') >= 0) {
         api.clearToken();
         D.authRejected = true;
-        if (location.hash !== '#/login') location.hash = '#/login';
+        /* Jangan lempar pengguna ke layar login: kunjungan tanpa sesi yang
+         * hidup (mis. origin statis tanpa API) harus langsung masuk demo
+         * berlabel. Banner mode di shell menyatakan token ditolak dan
+         * menautkan ke login bila pengguna memang ingin masuk live. */
       }
       return null;
     }
-    return api.auth.getSession().catch(function () { return null; }).then(function (sessionInfo) {
+    if (wantDemo) return toDemo(null);
+    /* Probe sesi diberi batas waktu: origin tanpa API (mis. hosting statis)
+     * tidak boleh menggantung boot tanpa batas. Gagal/timeout -> sesi null
+     * -> jalur demo di bawah, bukan layar kosong. */
+    return withTimeout(api.auth.getSession().catch(function () { return null; }), 3000).then(function (sessionInfo) {
       var authenticated = !!(sessionInfo && sessionInfo.authenticated);
       if (authenticated) {
         api._restMode = true;
@@ -1328,7 +1345,7 @@
           });
       }
       if (!hasBearer) return toDemo(null);
-      return api._rawMcpCall('get_caller_context', {}).then(function (ctx) {
+      return withTimeout(api._rawMcpCall('get_caller_context', {}), 2500).then(function (ctx) {
         if (!ctx || (!ctx.scope && !ctx.principal)) return toDemo(null);
         api._restMode = false;
         session.applyServerContext(ctx);

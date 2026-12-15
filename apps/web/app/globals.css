@@ -350,3 +350,21 @@ body.is-bare .copilot-panel {
 .set-actions-end { justify-content: flex-end; margin-top: var(--s-3); }
 .set-data-banner { margin-bottom: 14px; }
 .set-reset-note { margin-top: 10px; line-height: 1.5; }
+
+/* --- Refinement operasional (aditif, presentasi saja) ------------------- */
+.ws-main { max-width: 1200px; margin-inline: auto; text-align: left; }
+.ws-960 { max-width: 960px; margin-inline: auto; text-align: left; }
+.ws-760 { max-width: 760px; margin-inline: auto; text-align: left; }
+.ops-title { font-size: 32px; line-height: 1.2; letter-spacing: -.01em; }
+.ops-section { font-size: 24px; line-height: 1.25; }
+.ops-card-title { font-size: 17px; line-height: 1.3; }
+.ops-lead { font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.ops-meta { font-size: 12px; line-height: 1.5; }
+.ops-count { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--border); border-radius: var(--r-full); background: var(--warning-100); color: var(--warning-700); font-size: 13px; font-weight: 600; }
+.ops-kpi-primary .kpi__value { font-size: 34px; }
+.ops-audit-detail summary { cursor: pointer; max-width: 175px; }
+.ops-audit-detail summary:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .ops-title { font-size: 28px; }
+  .ops-section { font-size: 21px; }
+}

@@ -48,11 +48,11 @@ export default async function AgentsPage({
   });
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Workforce</h1>
-          <p>
+          <h1 className="ops-title">Workforce</h1>
+          <p className="ops-lead">
             Kenali agen yang bekerja di workspace ini: tipe, deskripsi, kapabilitas yang tercatat, dan
             status terkininya. Semua dibaca dari registri agen, tidak ada agen contoh.
           </p>
@@ -159,7 +159,7 @@ export default async function AgentsPage({
                   <div className="spec-card__top">
                     <AgentAvatar slug={agent.slug} name={agent.display_name} />
                     <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-                      <h2 className="truncate" style={{ fontSize: 13.5, lineHeight: 1.4 }} title={agent.display_name}>
+                      <h2 className="truncate ops-card-title" title={agent.display_name}>
                         {agent.display_name}
                       </h2>
                       <div className="role truncate">{agent.agent_type}</div>
@@ -195,6 +195,6 @@ export default async function AgentsPage({
           ) : null}
         </>
       )}
-    </>
+    </div>
   );
 }

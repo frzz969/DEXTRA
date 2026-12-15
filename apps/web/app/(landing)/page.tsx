@@ -92,7 +92,7 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
       exampleOut: t("Anda menyetujui atau menolak rencana itu. Bila disetujui, keputusan Anda diterbitkan sebagai mandat tertulis."),
       approved: {
         label: t("Disetujui: mandat terbit"),
-        body: t("Mandat terbit dari persetujuan Anda, dengan batas tindakan dan masa berlaku tertulis. Eksekusi hanya berjalan dalam batas itu.")
+        body: t("Mandat terbit dari persetujuan Anda untuk rencana ini, dengan batas tindakan dan masa berlaku tertulis.")
       },
       rejected: {
         label: t("Ditolak: tidak ada eksekusi"),
@@ -140,9 +140,9 @@ const GOV_CHAIN = ["AI Proposal", "Policy Validation", "Human Approval", "Mandat
 /* Modul tanpa panel showcase di bawah tetap ditautkan langsung ke rutenya, tanpa klaim screenshot. */
 const SHOWCASE_LINKS = [
   { href: "/board", title: "Task Board", body: "Work package dan tugas di satu papan. Perpindahan status mengikuti aturan yang berlaku." },
-  { href: "/assistant", title: "AI Assistant Console", body: "Percakapan dengan worker spesialis untuk meminta draf dan menilai risiko. Tindakan keluar tetap harus lewat persetujuan dan mandat." },
-  { href: "/mandates", title: "Mandat & Batas Wewenang", body: "Mandat menetapkan apa yang boleh dilakukan, untuk berapa lama, dan atas dasar persetujuan siapa." },
-  { href: "/policies", title: "Policy", body: "Memeriksa izin, kebijakan, dan kelayakan tindakan sebelum mandat dipakai." }
+  { href: "/assistant", title: "AI Assistant Console", body: "Percakapan dengan worker spesialis untuk meminta draf dan menilai risiko." },
+  { href: "/mandates", title: "Mandat & Batas Wewenang", body: "Daftar mandat aktif: tindakan, sumber daya, dan masa berlaku tiap mandat." },
+  { href: "/policies", title: "Policy", body: "Aturan izin dan kelayakan tiap tindakan, dengan alasan penolakan yang tercatat." }
 ];
 
 const USE_CASES = [
@@ -158,7 +158,7 @@ const USE_CASES = [
   {
     title: "Operational Planning",
     live: true,
-    flow: "Workforce Dispatcher memecah permintaan menjadi langkah, Executive Assistant menyusun agenda dan draf undangan. Rencana berhenti di persetujuan Anda sebelum mandat terbit.",
+    flow: "Workforce Dispatcher memecah permintaan menjadi langkah, Executive Assistant menyusun agenda dan draf undangan.",
     problem: "Permintaan operasional perlu dipecah menjadi langkah dan disusun menjadi agenda serta draf undangan.",
     humanControl: "Anda menyetujui rencana sebelum mandat terbit.",
     deliverable: "Rencana langkah beserta agenda dan draf undangan yang menunggu persetujuan.",
@@ -176,9 +176,9 @@ const USE_CASES = [
   {
     title: "Controlled Actions",
     live: false,
-    flow: "Tindakan keluar hanya berjalan setelah mandat terbit. Hasilnya terlihat untuk Anda periksa.",
+    flow: "Hasil tindakan keluar tampil untuk Anda periksa, dengan catatan percobaannya.",
     problem: "Tindakan keluar tidak boleh berjalan tanpa batas wewenang tertulis dan keputusan manusia.",
-    humanControl: "Mandat terbit dari persetujuan manusia; di luar batas mandat tidak ada eksekusi.",
+    humanControl: "Batasnya tertulis per mandat: tindakan, sumber daya, dan masa berlaku.",
     deliverable: "Hasil tindakan yang bisa Anda periksa kembali.",
     worker: "Execution gateway"
   }
@@ -290,7 +290,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "approval-inbox",
       title: "Approval Inbox",
-      body: t("Rencana menunggu keputusan Anda. Anda menyetujui untuk menerbitkan mandat, atau menolak."),
+      body: t("Daftar rencana tersimpan yang menunggu keputusan Anda, dengan isi rencana terikat pada keputusan yang Anda berikan."),
       advantage: t("Persetujuan Anda terikat pada rencana tersimpan; perubahan isi setelah persetujuan terlihat."),
       href: "/approvals",
       cta: t("Buka Approval Inbox"),
@@ -337,7 +337,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "audit-ledger",
       title: "Audit Ledger",
-      body: t("Catatan audit tersimpan untuk setiap keputusan. Perubahan isi setelah persetujuan terlihat."),
+      body: t("Catatan rencana, keputusan policy, dan percobaan eksekusi dalam satu ledger yang bisa ditelusuri."),
       advantage: t("Penolakan kebijakan dan penolakan manusia tercatat untuk ditelusuri kembali."),
       href: "/audit",
       cta: t("Buka Audit Ledger"),
@@ -389,23 +389,23 @@ export default async function LandingPage() {
   const faqs = [
     {
       q: t("Apa itu DEXTRA?"),
-      a: t("DEXTRA adalah platform workforce AI perusahaan yang diatur: worker spesialis menyusun rencana, policy memeriksanya sebelum dijalankan, manusia menyetujui atau menolak, lalu mandat terbit (lihat Governance).")
+      a: t("DEXTRA adalah platform workforce AI perusahaan yang diatur: worker spesialis menyusun rencana untuk diperiksa dan diputuskan manusia.")
     },
     {
       q: t("Apa beda DEXTRA dari AI assistant biasa?"),
-      a: t("Assistant biasa menjawab dan berhenti di teks. DEXTRA membawa rencana sampai keputusan: policy memeriksanya, Anda menyetujui atau menolak, lalu mandat terbit (lihat Governance).")
+      a: t("Assistant biasa menjawab dan berhenti di teks. DEXTRA membawa rencana sampai keputusan yang tercatat, terikat pada isi rencana yang Anda setujui atau tolak.")
     },
     {
       q: t("Bisakah worker bertindak tanpa persetujuan manusia?"),
-      a: t("Tidak untuk tindakan keluar. Tindakan keluar hanya berjalan lewat mandat dari persetujuan manusia atas rencana tersimpan (lihat Governance).")
+      a: t("Tidak untuk tindakan keluar. Batas dan alurnya dijelaskan di Governance.")
     },
     {
       q: t("Apa itu mandat di DEXTRA?"),
-      a: t("Mandat adalah batas wewenang tertulis yang terbit dari persetujuan manusia: tindakan apa yang boleh dilakukan, pada sumber daya apa, dan sampai kapan berlaku. Eksekusi di luar batas itu tidak berjalan.")
+      a: t("Mandat adalah batas wewenang tertulis yang terbit dari persetujuan manusia: tindakan apa yang boleh dilakukan, pada sumber daya apa, dan sampai kapan berlaku.")
     },
     {
       q: t("Bagaimana human approval bekerja di DEXTRA?"),
-      a: t("Rencana masuk ke Approval Inbox, lalu Anda menyetujui atau menolaknya, dan keputusan itu diterbitkan sebagai mandat tertulis.")
+      a: t("Rencana tersimpan masuk Approval Inbox; Anda menyetujui atau menolak rencana persis seperti tersimpan, lalu keputusan itu menjadi dasar mandat. Urutannya terlihat di Cara Kerja.")
     },
     {
       q: t("Model AI apa yang dipakai DEXTRA?"),
@@ -473,7 +473,7 @@ export default async function LandingPage() {
               <a className="lp-btn lp-btn--secondary" href="#architecture">
                 <span>{t("Lihat arsitekturnya")}</span>
               </a>
-              <a className="lp-btn lp-btn--secondary" href="/dashboard/">
+              <a className="lp-btn lp-btn--secondary" href="/dashboard/?demo=1">
                 <span>{t("Buka dashboard demo")}</span>
               </a>
             </div>
@@ -523,7 +523,7 @@ export default async function LandingPage() {
                 <h2>{t("AI yang diatur DEXTRA")}</h2>
                 <p>
                   {t(
-                    "Kemampuan membaca dan menyusun rencana tetap otomatis. Yang berubah adalah otoritas: setiap tindakan keluar berhenti di policy, lalu di persetujuan manusia, sebelum mandat terbit."
+                    "Kemampuan membaca dan menyusun rencana tetap otomatis, tetapi batasnya tertulis jelas: tindakan apa yang diizinkan, siapa yang menyetujui, dan sampai kapan berlaku."
                   )}
                 </p>
                 <ul className="lp-phil__list">
@@ -549,7 +549,7 @@ export default async function LandingPage() {
                 <span className="lp-principle__num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h3>{t(p.title)}</h3>
-                  <p>{t(p.body)}</p>
+                  <p>{i === 2 ? t("Tindakan keluar berhenti sebagai usulan sampai batas tertulis dan keputusan manusia ada.") : t(p.body)}</p>
                 </div>
               </li>
             ))}
@@ -647,8 +647,8 @@ export default async function LandingPage() {
 
           <div className="lp-callout">
             <div>
-              <h3>{t("Persetujuan manusia adalah gerbang setiap tindakan keluar")}</h3>
-              <p>{t("Prinsip lengkapnya diringkas di bagian Governance di halaman ini.")}</p>
+              <h3>{t("Keputusan Anda terjadi di tahap kelima: Authorize")}</h3>
+              <p>{t("Urutan keenam tahap terlihat di diagram di atas; batas dan alasan di balik gerbang ini diringkas di Governance.")}</p>
             </div>
             <Link className="lp-btn lp-btn--secondary" href="/overview">{t("Buka Operations Overview")}</Link>
           </div>
@@ -657,7 +657,7 @@ export default async function LandingPage() {
 
       <section className="lp-section lp-section--tint" id="governance">
         <div className="lp-wrap">
-          <div className="lp-sec-head">
+          <div className="lp-sec-head lp-sec-head--display">
             <h2>{t("Reads can be automatic. Writes need a mandate.")}</h2>
             <p>
               {t("Setiap tindakan keluar dibatasi aturan yang sama, diperiksa policy, dan berhenti di persetujuan manusia sebelum mandat terbit.")}
@@ -706,7 +706,7 @@ export default async function LandingPage() {
 
       <section className="lp-section" id="features">
         <div className="lp-wrap">
-          <div className="lp-sec-head">
+          <div className="lp-sec-head lp-sec-head--display">
             <h2>{t("Layar kendali di DEXTRA")}</h2>
             <p>
               {t("Pilih modul untuk melihat layar kendalinya.")}
@@ -765,7 +765,7 @@ export default async function LandingPage() {
 
       <section className="lp-section" id="architecture">
         <div className="lp-wrap">
-          <div className="lp-sec-head">
+          <div className="lp-sec-head lp-sec-head--display">
             <h2>{t("Satu jalur kerja dari permintaan sampai audit.")}</h2>
             <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit, dalam satu sistem dengan satu gerbang API.")}</p>
           </div>
@@ -840,7 +840,7 @@ export default async function LandingPage() {
             <p className="lp-dash__note">
               {t("Lihat dan putuskan rencana yang menunggu.")}
             </p>
-            <a className="lp-btn lp-btn--primary" href="/dashboard/">
+            <a className="lp-btn lp-btn--primary" href="/dashboard/?demo=1">
               <span>{t("Buka dashboard demo")}</span>
             </a>
           </div>

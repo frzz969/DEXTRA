@@ -56,9 +56,9 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
   const exportHref = `/executions/export${exportQuery.toString() ? `?${exportQuery.toString()}` : ""}`;
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
-        <div className="page-head__text"><h1>Monitor Eksekusi</h1><p>Eksekusi aksi oleh adapter, terbaru lebih dulu. Data langsung dari API.</p></div>
+        <div className="page-head__text"><h1 className="ops-title">Monitor Eksekusi</h1><p className="ops-lead">Eksekusi aksi oleh adapter, terbaru lebih dulu.</p></div>
         <div className="page-head__actions">
           <a className="btn btn--sm" href={exportHref} download>
             <span className="material-symbols-outlined" aria-hidden="true">download</span>
@@ -93,7 +93,7 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
 
           {detail && (
             <section className="card card--pad" aria-labelledby="exec-detail-h" style={{ marginBottom: "var(--s-4)" }}>
-              <h2 id="exec-detail-h">Detail <span className="mono">{detail.id}</span></h2>
+              <h2 id="exec-detail-h" className="ops-card-title">Detail <span className="mono">{detail.id}</span></h2>
               <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "var(--s-3)", marginTop: "var(--s-3)" }}>
                 <div><dt className="field__hint">Status</dt><dd><Badge value={detail.status} /></dd></div>
                 <div><dt className="field__hint">Adapter</dt><dd>{detail.adapter ?? "tidak tersedia"}</dd></div>
@@ -132,6 +132,6 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

@@ -55,8 +55,8 @@
        seolah roster server, jadi KPI mengikuti aturan yang sama. Store juga
        tidak melaporkan status aktif per agen, jadi nilai ini adalah jumlah
        agen terdaftar di roster, bukan klaim status per agen. */
-    var roster = (store.mode === 'live' && Array.isArray(store.specialists)) ? store.specialists : [];
-    var agentsOk = readable && store.mode === 'live' && roster.length > 0;
+    var roster = Array.isArray(store.specialists) ? store.specialists : [];
+    var agentsOk = readable && roster.length > 0;
 
     /* Kontrak plan tidak punya status atau field "running". Hitung hanya bila
        store benar-benar membawa penanda itu pada plan mana pun. */
@@ -70,7 +70,7 @@
       ui.kpi({
         label: 'Worker terdaftar', value: agentsOk ? roster.length : 'Tidak tersedia', icon: 'groups', tone: 'accent',
         foot: agentsOk
-          ? '<span class="material-symbols-outlined">info</span> Agen terdaftar di roster server. Status aktif per agen tidak dilaporkan store.'
+          ? '<span class="material-symbols-outlined">info</span> ' + (store.mode === 'live' ? 'Worker terdaftar di roster server.' : 'Roster contoh mode demo.') + ' Status aktif per agen tidak dilaporkan store.'
           : '<span class="material-symbols-outlined">info</span> Roster dibaca dari server. ' + (store.mode === 'live' ? 'Server belum mengembalikan roster.' : 'Mode demo tidak menampilkan roster contoh.') + ' <a href="#/workforce">Buka daftar Worker</a>'
       }) +
       ui.kpi({
@@ -329,7 +329,7 @@
     /* The roster comes from the server. No load counters here: the store records
      * no specialist on a plan, so "3 aktif" was a number with no source. */
     var live = store.mode === 'live';
-    var roster = live ? (store.specialists || []) : [];
+    var roster = store.specialists || [];
 
     var rows = roster.map(function (s) {
       return '<a href="#/workforce" class="row row--border-b u-py-2">' +
@@ -338,12 +338,10 @@
         '<div class="tiny muted truncate">' + U.idSpan(s.role || s.id) + '</div></div></a>';
     }).join('');
 
-    var body = live
-      ? (rows || '<p class="small muted u-py-2">Server tidak mengembalikan roster.</p>')
-      : '<div class="row u-gap-2 items-start u-py-1">' +
-          '<span class="material-symbols-outlined fs-16 text-warning u-mt-1">cloud_off</span>' +
-          '<div><div class="small strong">Daftar worker butuh server</div>' +
-          '<div class="tiny muted lh-15 u-mt-1">Dibaca dari berkas definisi worker di server. Tidak ada daftar contoh yang ditampilkan.</div></div></div>';
+    var body = rows ||
+      '<p class="small muted u-py-2">' + (live
+        ? 'Server tidak mengembalikan roster. Roster dibaca dari berkas definisi Worker di server.'
+        : 'Roster contoh kosong pada mode demo ini.') + '</p>';
 
     return ui.card({
       title: 'Worker', desc: 'Worker AI, dibaca dari berkas definisi di server',

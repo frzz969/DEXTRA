@@ -40,7 +40,7 @@ body.is-bare { margin: 0; padding: 0; }
   min-height: 100vh;
   width: 100%;
   box-sizing: border-box;
-  padding: 32px;
+  padding: 0;
   /* No transform, no negative margin, no absolute positioning: the card is
      centred by flex alone, so it cannot drift left. */
   background: var(--page, #f5f5fa);
@@ -56,16 +56,12 @@ body.is-bare { margin: 0; padding: 0; }
 .auth__card {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  flex: 1;
   width: 100%;
-  max-width: 1080px;
-  margin-inline: auto;
-  min-height: 640px;
+  min-height: 100vh;
   box-sizing: border-box;
   overflow: hidden;
-  border: 1px solid var(--border, #e6e6ef);
-  border-radius: 22px;
   background: var(--surface, #ffffff);
-  box-shadow: var(--shadow-lg);
 }
 
 /* ---------- 4. Left panel — brand ---------- */
@@ -121,26 +117,28 @@ body.is-bare { margin: 0; padding: 0; }
   max-width: 42ch;
   font-size: 13px;
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.72);
+  color: #fff;
 }
 
 .auth__hero { position: relative; z-index: 1; display: grid; gap: 14px; }
 .auth__hero svg { display: block; width: 100%; max-width: 340px; height: auto; }
 
-.auth__principles { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
+.auth__principles { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
 
-.auth__principles--card {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+.auth__principle { display: flex; gap: 12px; align-items: flex-start; }
+.auth__principle .material-symbols-outlined { font-size: 22px; color: #fff; flex: 0 0 auto; margin-top: 1px; }
+.auth__principle b { display: block; font-size: 14px; font-weight: 700; color: #fff; }
+.auth__principle span { display: block; font-size: 12.5px; line-height: 1.5; color: #fff; margin-top: 2px; }
 
-.auth__principles--card .chip {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
+/* Dark theme: --brand-700 is a light surface there, so brand-panel text
+   switches to the page ink (same pairing as filled buttons in dashboard.css). */
+[data-theme="dark"] .auth__brand { color: var(--page); }
+[data-theme="dark"] .auth__pitch-text,
+[data-theme="dark"] .auth__pitch p,
+[data-theme="dark"] .auth__foot,
+[data-theme="dark"] .auth__principle b,
+[data-theme="dark"] .auth__principle span,
+[data-theme="dark"] .auth__principle .material-symbols-outlined { color: var(--page); }
 
 .auth__foot {
   position: relative;
@@ -148,7 +146,7 @@ body.is-bare { margin: 0; padding: 0; }
   margin-top: auto;
   font-size: 11px;
   letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.5);
+  color: #fff;
 }
 
 /* ---------- 5. Right panel — form ---------- */
@@ -236,7 +234,7 @@ body.is-bare { margin: 0; padding: 0; }
   .auth__card {
     grid-template-columns: 1fr;
     min-height: 0;
-    max-width: 520px;
+    max-width: none;
   }
 
   .auth__brand {

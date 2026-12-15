@@ -54,7 +54,7 @@ export default async function LoginPage() {
           <LoginForm />
         </div>
 
-        <a className="lg-demo-link" href="/dashboard/">
+        <a className="lg-demo-link" href="/dashboard/?demo=1">
           <span className="lg-demo-link__label">
             <span className="material-symbols-outlined" aria-hidden="true">
               dashboard

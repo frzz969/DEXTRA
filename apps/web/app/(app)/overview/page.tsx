@@ -49,8 +49,8 @@ function ActivityChart({ daily }: { daily: AnalyticsDay[] }) {
     <div className="card">
       <div className="card__head">
         <div>
-          <h2>Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2>
-          <p>Dihitung dari eksekusi nyata lewat /analytics/daily</p>
+          <h2 className="ops-card-title">Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2>
+          <p>Dihitung dari eksekusi tujuh hari terakhir</p>
         </div>
         <span className="spacer" />
           <span className="tiny faint">Sumber: /analytics/daily</span>
@@ -246,12 +246,12 @@ export default async function OverviewPage() {
     : [];
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
           <span className="page-head__eyebrow">Workspace · Overview</span>
-          <h1>Overview</h1>
-          <p>
+          <h1 className="ops-title">Overview</h1>
+          <p className="ops-lead">
             {greeting}{firstName ? `, ${firstName}` : ""}.{" "}
             {overview.ok
               ? awaiting
@@ -292,7 +292,7 @@ export default async function OverviewPage() {
       <section className="card" aria-label="Menunggu keputusan Anda" style={{ marginBottom: "var(--s-4)" }}>
         <div className="card__head">
           <div>
-            <h2>Keputusan yang menunggu Anda</h2>
+            <h2 className="ops-card-title">Keputusan yang menunggu Anda</h2>
             <p>{approvals.ok ? `${pendingApprovals.length} work package menunggu keputusan manusia` : "Sumber antrean persetujuan tidak merespons"}</p>
           </div>
           <span className="spacer" />
@@ -337,7 +337,7 @@ export default async function OverviewPage() {
             <ActivityChart daily={days} />
           ) : (
             <div className="card">
-              <div className="card__head"><div><h2>Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2><p>Dihitung dari eksekusi nyata lewat /analytics/daily</p></div></div>
+              <div className="card__head"><div><h2 className="ops-card-title">Berapa eksekusi yang berhasil, gagal, atau diblokir dalam 7 hari terakhir?</h2><p>Dihitung dari eksekusi tujuh hari terakhir</p></div></div>
               <div className="card__body">
                 {daily.ok ? (
                   <>
@@ -347,7 +347,7 @@ export default async function OverviewPage() {
                 ) : (
                   <>
                     <UnavailableBanner title="Aktivitas 7 hari" error={daily.error} />
-                    <p className="small muted" style={{ marginTop: 10 }}>Endpoint /analytics/daily tidak merespons, jadi angka 7 hari tidak ditampilkan. Periksa server, lalu <Link href="/overview">muat ulang halaman ini</Link>.</p>
+                    <p className="small muted" style={{ marginTop: 10 }}>Data tujuh hari tidak merespons, jadi angka tujuh hari tidak ditampilkan. Periksa server, lalu <Link href="/overview">muat ulang halaman ini</Link>.</p>
                   </>
                 )}
               </div>
@@ -357,7 +357,7 @@ export default async function OverviewPage() {
           <div className="card">
             <div className="card__head">
               <div>
-                <h2>Work package terbaru</h2>
+                <h2 className="ops-card-title">Work package terbaru</h2>
                 <p>Enam pembaruan terakhir di seluruh workspace</p>
               </div>
               <span className="spacer" />
@@ -398,7 +398,7 @@ export default async function OverviewPage() {
             <div className="card">
               <div className="card__head">
                 <div>
-                  <h2>Audit terakhir</h2>
+                  <h2 className="ops-card-title">Audit terakhir</h2>
                   <p>Append-only, tidak dapat diubah</p>
                 </div>
                 <span className="spacer" />
@@ -429,7 +429,7 @@ export default async function OverviewPage() {
             <div className="card">
               <div className="card__head">
                 <div>
-                  <h2>Perlu perhatian</h2>
+                  <h2 className="ops-card-title">Perlu perhatian</h2>
                   <p>Hal yang tidak dapat diselesaikan sistem sendiri</p>
                 </div>
               </div>
@@ -477,6 +477,6 @@ export default async function OverviewPage() {
           <WorkforceCard agents={agents.ok ? agents.data.items.map((a) => ({ id: a.id, display_name: a.display_name, slug: a.slug })) : []} ok={agents.ok} error={agents.ok ? undefined : agents.error} />
         </div>
       </div>
-    </>
+    </div>
   );
 }

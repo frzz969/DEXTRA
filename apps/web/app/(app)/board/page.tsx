@@ -37,12 +37,12 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   const other = tasks.filter((t) => !known.has(t.status));
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
           <nav className="breadcrumbs" aria-label="breadcrumb"><Link href="/work-packages">Work Packages</Link><span className="sep">›</span><span className="current">Papan</span></nav>
-          <h1>Papan Tugas</h1>
-          <p>Kanban dari endpoint <code className="mono">tasks</code>. Pindah status memanggil <code className="mono">POST /tasks/{"{id}"}/transition</code>; backend menolak transisi yang tidak diizinkan.</p>
+          <h1 className="ops-title">Papan Tugas</h1>
+          <p className="ops-lead">Geser tugas antar status. Perpindahan yang tidak diizinkan akan ditolak dengan penjelasan.</p>
         </div>
       </header>
 
@@ -68,7 +68,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
                       <article className="kcard" key={t.id} id={sp.task === t.id ? "target-task" : undefined} style={sp.task === t.id ? { outline: "2px solid var(--brand-500)" } : undefined}>
                         <div className="kcard__title">{t.title}</div>
                         <div className="kcard__meta"><Badge value={t.status} /><span className="cell-sub">{wpTitle.get(t.work_package_id) ?? t.work_package_id}</span></div>
-                        <div className="kcard__meta mono" style={{ fontSize: 11 }}>{t.id}{t.assigned_agent_id ? ` · agen ${t.assigned_agent_id}` : ""}</div>
+                        <div className="kcard__meta mono ops-meta">{t.id}{t.assigned_agent_id ? ` · agen ${t.assigned_agent_id}` : ""}</div>
                         {next.length > 0 && (
                           <form action={transitionTask} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }} aria-label={`Pindah status ${t.title}`}>
                             <input type="hidden" name="task_id" value={t.id} />
@@ -78,7 +78,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
                       </article>
                     );
                   })}
-                  {rows.length === 0 && <div className="kcard__meta" style={{ color: "var(--muted)", fontSize: 11, padding: "4px 2px" }}>Tidak ada tugas.</div>}
+                  {rows.length === 0 && <div className="kcard__meta ops-meta" style={{ color: "var(--muted)", padding: "4px 2px" }}>Tidak ada tugas.</div>}
                 </div>
               </section>
             );
@@ -91,6 +91,6 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }

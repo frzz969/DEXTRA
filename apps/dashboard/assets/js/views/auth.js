@@ -11,6 +11,23 @@
   var D = window.DEXTRA, U = D.util, ui = D.ui, esc = U.esc;
 
   D.views.login = function (root) {
+    /* Jalur demo tidak pernah berakhir di formulir login: boot sudah masuk
+     * mode demo berlabel, jadi satu kartu bersih dengan jalan masuk yang
+     * jelas menggantikan layar login dua panel. Formulir penuh di bawah
+     * hanya untuk deployment live dengan backend yang hidup. */
+    if (D.store && D.store.mode === 'demo' && location.hash.indexOf('live=1') < 0) {
+      root.innerHTML =
+        '<div class="auth auth--single"><div class="auth__form justify-center">' +
+          '<div class="auth__forminner text-center">' +
+            '<div class="auth__logo justify-center"><span class="brand-mark">D</span><b>DEXTRA</b></div>' +
+            '<h1 class="auth__title">Mode demo</h1>' +
+            '<p class="auth__sub">Dashboard berjalan dengan data contoh, bukan data live. Tidak ada pekerjaan nyata yang dijalankan dari sini.</p>' +
+            '<a class="btn btn--primary btn--lg btn--block" href="#/overview"><span class="material-symbols-outlined">science</span>Masuk ke dashboard demo</a>' +
+            '<a class="btn btn--secondary btn--block u-mt-2" href="#/login?live=1"><span class="material-symbols-outlined">login</span>Masuk dengan sesi API (live)</a>' +
+            '<p class="tiny muted u-mt-3 lh-15">Mode demo selalu berlabel. Data live hanya setelah masuk dengan sesi API di deployment dengan backend yang hidup.</p>' +
+          '</div></div></div>';
+      return;
+    }
     root.innerHTML =
       '<div class="auth auth--login">' +
         '<div class="auth__card">' +
@@ -21,29 +38,12 @@
               '<p class="auth__pitch-text">Simplify management with our dashboard</p>' +
               '<p>Specialized AI workers, human-defined authority, accountable execution, setiap tindakan tulis melewati mandat dan tercatat.</p>' +
             '</div>' +
-            '<div class="auth__hero">' +
-              '<svg viewBox="0 0 340 180" role="img" aria-label="Ilustrasi agen AI di meja kerja" xmlns="http://www.w3.org/2000/svg">' +
-                '<defs><linearGradient id="desk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/></linearGradient></defs>' +
-                '<rect x="52" y="96" width="236" height="10" rx="5" fill="url(#desk)"/>' +
-                '<rect x="66" y="106" width="10" height="54" rx="4" fill="rgba(255,255,255,.22)"/>' +
-                '<rect x="264" y="106" width="10" height="54" rx="4" fill="rgba(255,255,255,.22)"/>' +
-                '<rect x="80" y="58" width="76" height="52" rx="8" fill="rgba(21,21,42,.55)"/>' +
-                '<rect x="88" y="66" width="60" height="34" rx="4" fill="rgba(255,255,255,.28)"/>' +
-                '<rect x="112" y="110" width="12" height="10" fill="rgba(255,255,255,.3)"/>' +
-                '<rect x="168" y="66" width="66" height="44" rx="6" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.35)"/>' +
-                '<circle cx="201" cy="88" r="10" fill="rgba(255,255,255,.4)"/>' +
-                '<circle cx="238" cy="60" r="16" fill="#ffd9a8"/>' +
-                '<path d="M222 44 a16 16 0 0 1 32 0 l-4 6 h-24 z" fill="#8a5a2b"/>' +
-                '<rect x="218" y="80" width="40" height="16" rx="6" fill="#ffffff"/>' +
-                '<rect x="228" y="96" width="20" height="26" rx="4" fill="#5b3fd6"/>' +
-                '<circle cx="170" cy="130" r="10" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3"/>' +
-                '<text x="36" y="40" fill="rgba(255,255,255,.85)" font-family="system-ui" font-size="16" font-weight="700">AI</text>' +
-                '<text x="36" y="60" fill="rgba(255,255,255,.6)" font-family="system-ui" font-size="11">mandate</text>' +
-                '<text x="36" y="76" fill="rgba(255,255,255,.6)" font-family="system-ui" font-size="11">approval</text>' +
-              '</svg>' +
-              '<div class="auth__principles auth__principles--card">' +
-                [['verified_user', 'Mandat eksplisit'], ['receipt_long', 'Audit append-only'], ['lock', 'Tanpa jalur agen ke executor']].map(function (p) {
-                  return '<span class="chip"><span class="material-symbols-outlined">' + p[0] + '</span>' + esc(p[1]) + '</span>';
+            '<div class="auth__principles">' +
+                [['verified_user', 'Mandat eksplisit', 'Setiap tulisan terikat mandat yang diterbitkan manusia.'],
+                 ['receipt_long', 'Audit append-only', 'Setiap keputusan tercatat dan tidak dapat diubah.'],
+                 ['lock', 'Tanpa jalur pintas agen', 'Agen tidak pernah melewati Policy atau Persetujuan.']].map(function (pr) {
+                  return '<div class="auth__principle"><span class="material-symbols-outlined" aria-hidden="true">' + pr[0] + '</span>' +
+                    '<div><b>' + esc(pr[1]) + '</b><span>' + esc(pr[2]) + '</span></div></div>';
                 }).join('') +
               '</div>' +
             '</div>' +

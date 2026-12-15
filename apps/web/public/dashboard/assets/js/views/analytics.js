@@ -27,8 +27,8 @@
     if (!s) {
       root.innerHTML =
         ui.pageHead({
-          eyebrow: 'Intelligence · Analytics',
-          title: 'Analytics',
+          eyebrow: 'Intelligence · Analitik',
+          title: 'Analitik',
           desc: 'Ringkasan eksekusi dihitung server dari rekaman yang benar-benar tersimpan.'
         }) +
         (live
@@ -55,8 +55,8 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Intelligence · Analytics',
-        title: 'Analytics',
+        eyebrow: 'Intelligence · Analitik',
+        title: 'Analitik',
         desc: 'Dihitung server dari ' + s.total + ' rekaman eksekusi. Tidak ada angka yang diperkirakan: yang tidak terukur ditandai, bukan diisi nol.',
         actions: '<a class="btn btn--secondary" href="#/execution"><span class="material-symbols-outlined">play_circle</span>Rekaman eksekusi</a>'
       }) +

@@ -405,7 +405,7 @@
     if (authRejected) {
       host.dataset.state = 'error';
       host.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">error</span>' +
-        '<p><strong>Mode live gagal: token ditolak server.</strong> Data contoh tidak ditampilkan sebagai pengganti. ' +
+        '<p><strong>Token ditolak server. Dashboard berjalan dalam mode demo berlabel di bawah ini.</strong> Data di bawah adalah data contoh, bukan operasi nyata. ' +
         '<a href="#/login">Masuk kembali dengan sesi API</a> atau <button type="button" data-mode-retry>Muat ulang halaman</button>.</p>';
     } else if (store.mode === 'live' && store.transport === 'rest') {
       host.dataset.state = 'live';

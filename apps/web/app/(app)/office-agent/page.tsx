@@ -38,7 +38,7 @@ function TeamBrief() {
   return (
     <>
       <section aria-labelledby="flow-heading" style={{ marginTop: "var(--s-6)" }}>
-        <h2 id="flow-heading" style={{ fontSize: 15, margin: "0 0 var(--s-2)" }}>Bagaimana keempatnya bekerja sama</h2>
+        <h2 id="flow-heading" className="ops-section" style={{ margin: "0 0 var(--s-2)" }}>Bagaimana keempatnya bekerja sama</h2>
         <p className="small muted" style={{ margin: "0 0 var(--s-4)", maxWidth: "70ch" }}>
           Contoh: <em>&ldquo;Tolong jadwalkan rapat dengan tim besok pukul 10.00 dan siapkan undangannya.&rdquo;</em>{" "}
           Urutannya tidak berubah: pekerjaan mengalir ke bawah, dan tidak ada yang berjalan sebelum Anda menyetujui.
@@ -58,11 +58,11 @@ function TeamBrief() {
       </section>
 
       <section aria-labelledby="principles-heading" style={{ marginTop: "var(--s-6)" }}>
-        <h2 id="principles-heading" style={{ fontSize: 15, margin: "0 0 var(--s-3)" }}>Yang membuat berbeda</h2>
+        <h2 id="principles-heading" className="ops-section" style={{ margin: "0 0 var(--s-3)" }}>Yang membuat berbeda</h2>
         <div className="grid grid--2">
           {WORKER_PRINCIPLES.map((item) => (
             <div className="card" key={item.title} style={{ padding: "var(--s-4)" }}>
-              <h3 style={{ fontSize: 13, margin: 0 }}>{item.title}</h3>
+              <h3 className="ops-card-title" style={{ margin: 0 }}>{item.title}</h3>
               <p className="small muted" style={{ margin: "4px 0 0" }}>{item.body}</p>
             </div>
           ))}
@@ -93,11 +93,8 @@ export default async function OfficeAgentPage({
   const head = (
     <header className="page-head">
       <div className="page-head__text">
-        <h1>Office Agent</h1>
-        <p>
-          Tim pekerja AI di dalam DEXTRA: ada yang mengatur pekerjaan, menjadi sekretaris, mengurus administrasi, dan
-          mengaudit hasilnya. Manusia tetap pemegang keputusan dan wewenang.
-        </p>
+        <h1 className="ops-title">Office Agent</h1>
+        <p className="ops-lead">Pilih worker, tulis tugasnya, lalu kirim untuk diperiksa sebelum ada yang dijalankan.</p>
       </div>
     </header>
   );
@@ -105,7 +102,7 @@ export default async function OfficeAgentPage({
   // Langkah 1: belum ada worker terpilih (atau slug-nya tidak dikenal).
   if (!worker) {
     return (
-      <>
+      <div className="ws-960">
         {head}
 
         {workerSlug ? (
@@ -120,7 +117,7 @@ export default async function OfficeAgentPage({
 
         <section aria-labelledby="worker-picker-heading">
           <div className="row" style={{ justifyContent: "space-between", gap: "var(--s-3)", flexWrap: "wrap" }}>
-            <h2 id="worker-picker-heading" style={{ fontSize: 15, margin: 0 }}>Pilih worker</h2>
+            <h2 id="worker-picker-heading" className="ops-section" style={{ margin: 0 }}>Pilih worker</h2>
             <span className="tiny muted">Langkah 1 dari 2</span>
           </div>
           <p className="small muted" style={{ margin: "4px 0 var(--s-4)", maxWidth: "68ch" }}>
@@ -133,7 +130,7 @@ export default async function OfficeAgentPage({
                 <div className="spec-card__top">
                   <AgentAvatar slug={option.slug} name={option.name} size="lg" />
                   <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-                    <h3 style={{ margin: 0 }}>{option.name}</h3>
+                    <h3 className="ops-card-title" style={{ margin: 0 }}>{option.name}</h3>
                     <div className="role">{option.role}</div>
                   </div>
                 </div>
@@ -167,7 +164,7 @@ export default async function OfficeAgentPage({
         </section>
 
         <TeamBrief />
-      </>
+      </div>
     );
   }
 
@@ -183,14 +180,14 @@ export default async function OfficeAgentPage({
     : [];
 
   return (
-    <>
+    <div className="ws-960">
       {head}
 
       <section className="card" aria-labelledby="worker-panel-heading" style={{ marginBottom: "var(--s-4)" }}>
         <div className="card__head worker-panel__head">
           <AgentAvatar slug={worker.slug} name={worker.name} size="xl" />
           <div style={{ minWidth: 0 }}>
-            <h2 id="worker-panel-heading" style={{ fontSize: 15, margin: 0 }}>{worker.name}</h2>
+            <h2 id="worker-panel-heading" className="ops-card-title" style={{ margin: 0 }}>{worker.name}</h2>
             <div className="tiny muted">{worker.role} · {worker.type}</div>
           </div>
           <span className="spacer" />
@@ -220,7 +217,7 @@ export default async function OfficeAgentPage({
       <PlanIntakeForm key={worker.slug} worker={worker} />
 
       <section aria-labelledby="plans-heading" style={{ marginTop: "var(--s-5)" }}>
-        <h2 id="plans-heading" style={{ fontSize: 15, margin: "0 0 var(--s-3)" }}>Rencana tersimpan</h2>
+        <h2 id="plans-heading" className="ops-section" style={{ margin: "0 0 var(--s-3)" }}>Rencana tersimpan</h2>
 
         <form method="get" className="card" style={{ padding: "var(--s-4)", marginBottom: "var(--s-4)" }} role="search" aria-label="Saring rencana">
           <input type="hidden" name="worker" value={worker.slug} />
@@ -266,7 +263,7 @@ export default async function OfficeAgentPage({
           <div className="table-wrap">
             <table className="table table--compact">
               <thead>
-                <tr><th>Waktu</th><th>Plan</th><th>Actions</th><th>Temuan</th><th>Status</th></tr>
+                <tr><th>Waktu</th><th>Plan</th><th>Aksi</th><th>Temuan</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {items.map((plan) => (
@@ -288,10 +285,10 @@ export default async function OfficeAgentPage({
       </section>
 
       <p className="field__hint" style={{ marginTop: "var(--s-4)" }}>
-        Rencana masuk lewat <code className="mono">POST /api/v1/office-agent/plans</code>. Setiap persetujuan menerbitkan mandat; eksekusi lewat <Link href="/executions">Monitor Eksekusi</Link>.
+        Rencana masuk lewat formulir di atas. Setiap persetujuan menerbitkan mandat; eksekusi lewat <Link href="/executions">Monitor Eksekusi</Link>.
       </p>
 
       <TeamBrief />
-    </>
+    </div>
   );
 }

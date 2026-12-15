@@ -23,11 +23,11 @@ export default async function PoliciesPage() {
   }
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Kebijakan</h1>
-          <p>Aturan organisasi dari API. Riwayat versi per slug dari <code className="mono">GET /policies/&#123;slug&#125;/versions</code>. Perubahan butuh capability <code className="mono">edit_policy</code>.</p>
+          <h1 className="ops-title">Kebijakan</h1>
+          <p className="ops-lead">Aturan yang memeriksa izin sebelum tindakan dijalankan. Perubahan aturan hanya untuk orang yang berwenang.</p>
         </div>
       </header>
 
@@ -43,7 +43,7 @@ export default async function PoliciesPage() {
             return (
               <section key={policy.id} aria-label={policy.title} style={{ marginBottom: "var(--s-5)" }}>
                 <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-                  <h2 style={{ fontSize: 15, margin: 0 }}>
+                  <h2 className="ops-section" style={{ margin: 0 }}>
                     {policy.title} <span className="cell-sub mono">{policy.slug}</span>{" "}
                     <span className={`badge ${policy.is_active ? "badge--success" : "badge--outline"}`}>
                       {policy.is_active ? "aktif" : "nonaktif"}
@@ -73,7 +73,7 @@ export default async function PoliciesPage() {
                   <div className="table-wrap" style={{ marginTop: "var(--s-2)" }}>
                     <table className="table table--compact">
                       <caption style={{ textAlign: "left", padding: "6px 0" }}>
-                        Versi dari GET /policies/{policy.slug}/versions ({vres.data.items.length})
+                        Riwayat versi {policy.slug} ({vres.data.items.length})
                       </caption>
                       <thead>
                         <tr><th className="num">Versi</th><th>Catatan</th><th>Dibuat</th></tr>
@@ -102,6 +102,6 @@ export default async function PoliciesPage() {
       )}
 
       <PolicyEvaluatePanel />
-    </>
+    </div>
   );
 }

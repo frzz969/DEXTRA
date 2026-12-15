@@ -51,8 +51,8 @@
           (modelOf(s) ? '<span class="badge badge--outline mono">' + esc(modelOf(s)) + '</span>' : '') + '</div>' +
         '<p class="small text-2 lh-16">' + esc(s.role) + '</p>' +
         (s.desc ? '<p class="small muted lh-16 u-mt-2">' + esc(s.desc) + '</p>' : '') +
-        tagSection('Capabilities', asList(s.capabilities)) +
-        tagSection('Skills', asList(s.skills)) +
+        tagSection('Kemampuan', asList(s.capabilities)) +
+        tagSection('Keahlian', asList(s.skills)) +
         (s.mandates ? '<div class="divider"></div><h3 class="u-mb-2">Mandat</h3><p class="small muted lh-16">' + esc(s.mandates) + '</p>' : '') +
         (relatedPlans.length
           ? '<div class="divider"></div><h3 class="u-mb-2">Work package terkait</h3><div class="stack u-gap-1">' +
@@ -81,34 +81,20 @@
           ? '<div class="tag-row">' + s.tools.map(function (t) { return '<span class="tag mono">' + esc(t) + '</span>'; }).join('') + '</div>'
           : '<p class="small muted">Berkas ini tidak mencantumkan daftar tool. Wewenang tetap ditentukan token, bukan peran.</p>'),
       footer: '<button class="btn btn--secondary" data-dismiss>Tutup</button>' +
-        '<a class="btn btn--primary" href="#/policies">Lihat aturan aktif</a>'
+        '<a class="btn btn--primary" href="#/policies">Lihat Policy aktif</a>'
     });
   }
 
   D.views.workforce = function (root) {
     var live = store.mode === 'live';
-    var roster = live ? (store.specialists || []) : [];
-
-    if (!live) {
-      root.innerHTML =
-        ui.pageHead({
-          eyebrow: 'Workforce',
-          title: 'Workforce',
-          desc: 'Roster spesialis dibaca dari berkas definisi agen di server.'
-        }) +
-        '<div class="card card--pad narrow">' +
-          '<div class="row u-gap-3 items-start">' +
-            '<span class="material-symbols-outlined text-warning">cloud_off</span>' +
-            '<div><div class="small strong">Butuh server MCP</div>' +
-            '<p class="small muted u-mt-1 lh-16">Halaman ini tidak punya data contoh. Roster hanya bisa dibaca lewat tool <span class="mono">list_specialists</span>, yang membaca <span class="mono">workbuddy/agents/*.md</span> di server.</p>' +
-            '<p class="small muted u-mt-2">Jalankan <span class="mono">pnpm run demo:seed</span> lalu <span class="mono">pnpm run dev:mcp</span>, kemudian masuk lewat halaman Login.</p>' +
-            '</div></div></div>';
-      return;
-    }
+    /* Mode demo terisi dari fixture roster (data.js) dan selalu berlabel
+     * demo lewat banner permanen. Bila live tetapi roster kosong, halaman
+     * tetap menyatakan sumbernya tidak menjawab, bukan mengarang baris. */
+    var roster = store.specialists || [];
 
     if (!roster.length) {
       root.innerHTML =
-        ui.pageHead({ eyebrow: 'Workforce', title: 'Workforce', desc: 'Roster spesialis dari berkas definisi agen.' }) +
+        ui.pageHead({ eyebrow: 'Direktori worker', title: 'Worker AI', desc: 'Roster Worker dari berkas definisi agen.' }) +
         '<div class="card card--pad"><div class="row u-gap-3 items-start">' +
           '<span class="material-symbols-outlined text-warning">folder_off</span>' +
           '<div><div class="small strong">Roster kosong</div>' +
@@ -122,23 +108,24 @@
 
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Workforce',
-        title: 'Workforce',
-        desc: 'Empat spesialis AI. Wewenang tulis selalu berasal dari mandat, bukan dari peran spesialis, dan batas di bawah ini dikutip dari berkas definisi agennya.',
-        actions: '<a class="btn btn--secondary" href="#/policies"><span class="material-symbols-outlined">policy</span>Aturan aktif</a>'
+        eyebrow: 'Direktori worker',
+        title: 'Worker AI',
+        desc: 'Empat Worker AI dan batas wewenang masing-masing. Wewenang tulis selalu berasal dari Mandat, bukan dari peran Worker.' + (live ? '' : ' Roster di bawah adalah data contoh mode demo.'),
+        actions: '<a class="btn btn--secondary" href="#/policies"><span class="material-symbols-outlined">policy</span>Policy aktif</a>'
       }) +
+      ui.demoBanner() +
       '<div class="u-mb-4">' + ui.statstrip([
-        { label: 'Spesialis', value: roster.length, hint: 'Dibaca dari workbuddy/agents' },
+        { label: 'Worker', value: roster.length, hint: live ? 'Dibaca dari workbuddy/agents' : 'Data contoh mode demo' },
         { label: 'Batas dinyatakan', value: totalLimits, hint: 'Kutipan langsung dari berkas', tone: 'info' },
         { label: 'Punya daftar tool', value: withTools.length, hint: 'Sisanya bergantung pada token', tone: 'success' }
       ]) + '</div>' +
-      '<div class="grid grid--3">' +
+      '<div class="grid grid--2">' +
         roster.map(function (s) {
           return '<article class="card spec-card card--hover cursor-pointer" data-spec="' + esc(s.id) + '">' +
             '<div class="spec-card__top">' +
               '<span class="spec-avatar"><span class="material-symbols-outlined">badge</span></span>' +
               '<div class="fill minw-0"><h3>' + esc(s.name) + '</h3>' +
-              '<div class="role">' + U.idSpan(s.id) + '</div></div>' +
+              '<div class="role">' + esc(s.role || '') + '</div></div>' +
               statusBadge(s) +
             '</div>' +
             '<p class="spec-card__desc">' + esc(s.role) + '</p>' +
@@ -161,23 +148,11 @@
               ? '<div class="tag-row u-mt-3">' + s.tools.slice(0, 3).map(function (t) { return '<span class="tag mono">' + esc(t) + '</span>'; }).join('') +
                 (s.tools.length > 3 ? '<span class="tag">+' + (s.tools.length - 3) + '</span>' : '') + '</div>'
               : '') +
+            '<button type="button" class="btn btn--secondary btn--sm u-mt-3">Lihat profil</button>' +
           '</article>';
         }).join('') +
-        '<article class="card spec-card spec-card--legend">' +
-          '<div class="spec-card__top"><span class="spec-avatar spec-avatar--engine"><span class="material-symbols-outlined">menu_book</span></span>' +
-            '<div class="fill minw-0"><h3>Cara membaca halaman ini</h3><div class="role">Sumber, bukan ringkasan</div></div></div>' +
-          '<p class="spec-card__desc">Setiap kartu adalah kutipan dari berkas agen. Tidak ada versi, status, atau beban kerja di sini, berkasnya tidak menyatakan itu, jadi halaman ini juga tidak.</p>' +
-          '<div class="stack u-gap-2">' +
-            [['Peran', 'Apa yang dikerjakan spesialis.'],
-             ['Batas', 'Apa yang secara eksplisit tidak boleh dilakukan.'],
-             ['Tool', 'Operasi yang boleh dipanggil, bila berkas mencantumkannya.']].map(function (r) {
-              return '<div class="row u-gap-2 items-start">' +
-                '<span class="badge badge--outline shrink-0">' + esc(r[0]) + '</span>' +
-                '<span class="tiny muted lh-145">' + esc(r[1]) + '</span></div>';
-            }).join('') +
-          '</div>' +
-        '</article>' +
       '</div>' +
+      '<p class="small muted u-mt-3 lh-16">Peran adalah pekerjaan Worker. Batas adalah hal yang secara eksplisit tidak boleh dilakukan. Tool adalah operasi yang boleh dipanggil bila berkas Worker mencantumkannya.</p>' +
       '<div class="card u-mt-4"><div class="card__body">' +
         '<div class="row items-start u-gap-3"><span class="material-symbols-outlined text-brand">info</span>' +
         '<div><div class="small strong">Policy Validator bukan bagian dari roster ini</div>' +

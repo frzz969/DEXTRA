@@ -56,18 +56,19 @@ export default async function ApprovalsPage({
   const pendingPlans = plans.ok ? plans.data.items.filter(isPending) : [];
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Approval Inbox</h1>
-          <p>Plan menunggu keputusan. Setujui untuk menerbitkan mandat; tolak untuk menghentikan.</p>
+          <h1 className="ops-title">Approval Inbox</h1>
+          <p className="ops-lead">Plan menunggu keputusan. Setujui untuk menerbitkan mandat; tolak untuk menghentikan.</p>
         </div>
         <div className="page-head__actions">
+          {plans.ok ? <span className="ops-count" role="status">{pendingPlans.length} menunggu keputusan</span> : null}
           <Link className="btn" href="/review">Lihat Review &amp; Validation</Link>
         </div>
       </header>
 
-      <h2 style={{ fontSize: 16, margin: "var(--s-4) 0 var(--s-3)" }}>Antrean plan</h2>
+      <h2 className="ops-section" style={{ margin: "var(--s-4) 0 var(--s-3)" }}>Antrean plan</h2>
       {!plans.ok ? (
         <Unavailable title="Antrean plan" error={plans.error} />
       ) : pendingPlans.length === 0 ? (
@@ -109,7 +110,7 @@ export default async function ApprovalsPage({
         ))
       )}
 
-      <h2 style={{ fontSize: 16, margin: "var(--s-6) 0 var(--s-3)" }}>Riwayat keputusan</h2>
+      <h2 className="ops-section" style={{ margin: "var(--s-6) 0 var(--s-3)" }}>Riwayat keputusan</h2>
       {!decisions.ok ? (
         <Unavailable title="Riwayat keputusan" error={decisions.error} />
       ) : decisions.data.items.length === 0 ? (
@@ -141,8 +142,8 @@ export default async function ApprovalsPage({
         <p className="field__hint" style={{ marginTop: "var(--s-2)" }}>{decisions.data.note}</p>
       )}
 
-      <h2 style={{ fontSize: 16, margin: "var(--s-6) 0 var(--s-3)" }}>Challenge manual</h2>
+      <h2 className="ops-section" style={{ margin: "var(--s-6) 0 var(--s-3)" }}>Challenge manual</h2>
       <ChallengePanel />
-    </>
+    </div>
   );
 }

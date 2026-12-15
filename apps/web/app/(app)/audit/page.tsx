@@ -100,11 +100,11 @@ export default async function AuditPage({
   const exportHref = `/audit/export${exportQuery.toString() ? `?${exportQuery.toString()}` : ""}`;
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Audit Center</h1>
-          <p>Jejak audit append-only dengan verifikasi rantai hash.</p>
+          <h1 className="ops-title">Audit Center</h1>
+          <p className="ops-lead">Jejak audit yang tidak dapat diubah, dengan verifikasi rantai.</p>
         </div>
         <div className="page-head__actions">
           <a className="btn btn--sm" href={exportHref} download>
@@ -234,9 +234,7 @@ export default async function AuditPage({
                           </span>
                         ) : "tidak tersedia"}
                       </td>
-                      <td className="truncate" style={{ maxWidth: 175 }} title={fmtDetail(ev.detail)}>
-                        {fmtDetail(ev.detail)}
-                      </td>
+                      <td><details className="ops-audit-detail"><summary className="truncate" title={fmtDetail(ev.detail)}>{fmtDetail(ev.detail)}</summary><span>{fmtDetail(ev.detail)}</span></details></td>
                       <td className="mono truncate" style={{ maxWidth: 140 }} title={ev.entry_hash}>
                         {ev.entry_hash.slice(0, 12)}…
                       </td>
@@ -272,6 +270,6 @@ export default async function AuditPage({
           </Link>
         </div>
       )}
-    </>
+    </div>
   );
 }

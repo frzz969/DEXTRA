@@ -107,6 +107,9 @@
             var r = RESULT[e.result] || RESULT.failed;
             return '<span class="badge badge--' + r.tone + '"><span class="material-symbols-outlined fs-13">' + r.icon + '</span>' + r.label + '</span>';
           }},
+          { key: 'detail', label: 'Kesalahan / bukti', render: function (e) {
+            return e.detail ? '<span class="tiny muted truncate cell-truncate-block" title="' + esc(U.detailText(e.detail)) + '">' + esc(U.detailText(e.detail)) + '</span>' : '<span class="faint tiny">tidak tercatat</span>';
+          }},
           { key: 'duration_ms', label: 'Durasi', width: '84px', align: 'right', render: function (e) {
             return '<span class="tiny muted">' + (e.duration_ms === null || e.duration_ms === undefined ? 'tidak tersedia' : e.duration_ms + ' ms') + '</span>';
           } },

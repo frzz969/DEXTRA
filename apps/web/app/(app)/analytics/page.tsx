@@ -98,11 +98,11 @@ export default async function AnalyticsPage() {
   const maxDay = Math.max(1, ...days.map((d) => d.total));
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Analytics</h1>
-          <p>Angka dari API :8000. Yang belum diukur ditandai, bukan diisi nol.</p>
+          <h1 className="ops-title">Analytics</h1>
+          <p className="ops-lead">Status eksekusi dan tren tujuh hari terakhir. Angka yang belum terukur ditandai, bukan diisi nol.</p>
         </div>
       </header>
 
@@ -151,7 +151,7 @@ export default async function AnalyticsPage() {
                 </div>
                 <div className="kpi__value">{overview.data.kpi.open_work_packages}</div>
               </div>
-              <div className="card kpi kpi--warn">
+              <div className="card kpi kpi--warn ops-kpi-primary">
                 <div className="kpi__top">
                   <span className="kpi__label">Approval menunggu</span>
                 </div>
@@ -168,9 +168,9 @@ export default async function AnalyticsPage() {
 
           <div className="grid grid--2" style={{ alignItems: "start", marginBottom: "var(--s-4)", gap: "var(--s-4)" }}>
             <div className="card" style={{ padding: "var(--s-4)" }}>
-              <h2 style={{ fontSize: 14, margin: 0 }}>Eksekusi 7 hari terakhir</h2>
+              <h2 className="ops-card-title" style={{ margin: 0 }}>Eksekusi 7 hari terakhir</h2>
               <p className="cell-sub" style={{ marginTop: 4 }}>
-                Dari <code className="mono">GET /analytics/daily</code> (server-side, 7 hari UTC).
+                Dari data eksekusi harian (tujuh hari UTC).
                 {daily.ok ? "" : " Gagal dimuat, chart tidak dihitung dari sumber lain."}
               </p>
 
@@ -261,7 +261,7 @@ export default async function AnalyticsPage() {
             </div>
 
             <div className="card" style={{ padding: "var(--s-4)" }}>
-              <h2 style={{ fontSize: 14, margin: 0 }}>Distribusi status</h2>
+              <h2 className="ops-card-title" style={{ margin: 0 }}>Distribusi status</h2>
               <p className="cell-sub" style={{ marginTop: 4 }}>
                 Dari <strong>{items.length}</strong> eksekusi terakhir yang dikirim API.
               </p>
@@ -295,14 +295,14 @@ export default async function AnalyticsPage() {
                 {byStatus.size === 0 && <p className="cell-sub">Belum ada eksekusi.</p>}
               </div>
 
-              <h2 style={{ fontSize: 14, margin: "var(--s-5) 0 0" }}>Durasi</h2>
+              <h2 className="ops-card-title" style={{ margin: "var(--s-5) 0 0" }}>Durasi</h2>
               <dl className="def-list" style={{ marginTop: "var(--s-3)" }}>
                 <dt>Terukur</dt>
                 <dd>{durations.length} eksekusi</dd>
                 <dt>Median</dt>
                 <dd>{fmtMs(median(durations))}</dd>
                 <dt>Token &amp; biaya</dt>
-                <dd>belum tersedia, API :8000 belum mengirim kolom ini</dd>
+                <dd>belum tersedia dari layanan data</dd>
               </dl>
             </div>
           </div>
@@ -312,12 +312,12 @@ export default async function AnalyticsPage() {
               info
             </span>
             <span>
-              Token dan biaya belum tampil karena endpoint :8000 belum menyediakannya. Angka di atas
+              Token dan biaya belum tersedia dari layanan data. Angka di atas
               tidak diperkirakan.
             </span>
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }

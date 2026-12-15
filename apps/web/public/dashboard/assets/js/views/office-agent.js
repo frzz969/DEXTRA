@@ -103,6 +103,7 @@
       fileError: null,
       intakeError: null,
       answers: {},
+      workerId: null,
       editDraft: null,
       retry: null
     };
@@ -253,7 +254,7 @@
         body =
           '<div class="field" id="oa-text-field">' +
             '<label class="field__label" for="oa-text">Teks permintaan<span class="req">*</span></label>' +
-            '<textarea class="textarea" id="oa-text" rows="7" maxlength="2000" placeholder="Contoh: Buatkan ringkasan notulen rapat koordinasi 30 Oktober 2026, lalu siapkan tindak lanjut untuk dipublikasikan.">' + esc(local.text) + '</textarea>' +
+            '<textarea class="textarea oa-intake-text" id="oa-text" rows="8" maxlength="2000" placeholder="Contoh: Buatkan ringkasan notulen rapat koordinasi 30 Oktober 2026, lalu siapkan tindak lanjut untuk dipublikasikan.">' + esc(local.text) + '</textarea>' +
             '<div class="row oa-counter"><span class="tiny faint" id="oa-count">' + local.text.length + ' / 2000</span>' +
               '<span class="spacer"></span><span class="tiny faint">Minimal 20 karakter</span></div>' +
             (local.intakeError ? '<div class="field__error"><span class="material-symbols-outlined">error</span>' + esc(local.intakeError) + '</div>' : '') +
@@ -283,17 +284,46 @@
           '</div>';
       }
 
+      /* Worker selector ringkas: empat Worker dari roster existing
+       * (Policy Validator adalah engine, bukan Worker, jadi tersaring).
+       * Satu tanggung jawab inti dan satu batas per Worker; detail lengkap
+       * tetap di direktori Worker. Pilihan hanya konteks layar ini:
+       * penugasan resmi mengikuti rencana yang dibuat dan disetujui. */
+      var roster = ((D.store && D.store.specialists) || []).filter(function (w) { return !w.engine; }).slice(0, 4);
+      if (!local.workerId && roster.length) local.workerId = roster[0].id;
+      var selectedWorker = null;
+      roster.forEach(function (w) { if (w.id === local.workerId) selectedWorker = w; });
+      var workersHtml = roster.length ?
+        '<div class="field u-mb-3"><div class="row u-gap-2"><span class="field__label u-mb-0">Worker yang menangani pekerjaan</span>' +
+          '<span class="spacer"></span><a class="tiny muted link-underline oa-worker-link" href="#/workforce">Lihat direktori Worker</a></div>' +
+          '<div class="field__hint u-mb-2">Pilih Worker untuk konteks pekerjaan ini. Eksekusi tetap lewat Mandat setelah Persetujuan.</div>' +
+          '<div class="oa-workers" role="radiogroup" aria-label="Worker yang menangani pekerjaan">' +
+          roster.map(function (w) {
+            var core = (w.capabilities && w.capabilities[0]) || w.desc || w.role || '';
+            var limit = (w.limits && w.limits[0]) || '';
+            var sel = w.id === local.workerId;
+            return '<label class="oa-worker' + (sel ? ' is-selected' : '') + '">' +
+              '<input type="radio" name="oa-worker" value="' + esc(w.id) + '" data-oa="worker" data-id="' + esc(w.id) + '"' + (sel ? ' checked' : '') + '>' +
+              '<span class="oa-worker__body"><b>' + esc(w.name) + '</b>' +
+              '<span class="oa-worker__meta">' + esc(w.role || '') + '</span>' +
+              (core ? '<span class="oa-worker__meta">Inti: ' + esc(core) + '</span>' : '') +
+              (limit ? '<span class="oa-worker__meta">Batas: ' + esc(limit) + '</span>' : '') +
+              '</span></label>';
+          }).join('') +
+          '</div></div>' : '';
+
       return '<section class="card">' +
         '<div class="card__head"><div><h2>Permintaan</h2><p>Pilih sumber, lalu proses menjadi ringkasan rapat.</p></div>' +
           '<div class="spacer"></div><span class="badge badge--outline">' + esc(isDemo() ? 'Diproses lokal' : 'Diproses di server') + '</span></div>' +
         '<div class="card__body">' +
           '<div class="oa-intro"><span class="material-symbols-outlined">note_add</span>' +
             '<span class="small muted">Belum ada permintaan pada sesi ini. Mulai dari teks, dokumen, atau contoh cepat di bawah.</span></div>' +
+          workersHtml +
           tabs +
           '<div class="oa-tabpanel">' + body + '</div>' +
         '</div>' +
         '<div class="card__foot">' +
-          '<span class="tiny faint">Demikian pula di mode live: permintaan hanya dikirim ke server setelah Anda menekan Proses.</span>' +
+          '<span class="tiny muted">' + (selectedWorker ? 'Worker terpilih: <b>' + esc(selectedWorker.name) + '</b>. Rencana yang dihasilkan tetap menunggu Persetujuan sebelum dijalankan.' : 'Permintaan hanya dikirim ke server setelah Anda menekan Proses.') + '</span>' +
           '<div class="spacer"></div>' +
           '<button class="btn btn--primary" data-oa="process"' + (tab === 'voice' ? ' disabled title="Input suara belum tersedia"' : '') + '>' +
             '<span class="material-symbols-outlined">play_arrow</span>Proses permintaan</button>' +
@@ -1403,6 +1433,10 @@
         case 'example':
           local.text = el.getAttribute('data-text') || '';
           local.intakeError = null;
+          paint();
+          break;
+        case 'worker':
+          local.workerId = el.getAttribute('data-id');
           paint();
           break;
         case 'process': processIntake(); break;

@@ -54,11 +54,11 @@ export default async function MandatesPage() {
   }
 
   return (
-    <>
+    <div className="ws-main">
       <header className="page-head">
         <div className="page-head__text">
-          <h1>Mandates</h1>
-          <p>Mandate terbit dan statusnya. Pencabutan tercatat di jejak audit.</p>
+          <h1 className="ops-title">Mandates</h1>
+          <p className="ops-lead">Mandat yang sudah terbit dan statusnya; pencabutan tercatat di jejak audit.</p>
         </div>
         <div className="page-head__actions">
           <a className="btn btn--sm" href="/mandates/export" download>
@@ -142,6 +142,6 @@ export default async function MandatesPage() {
           </span>
         </div>
       )}
-    </>
+    </div>
   );
 }

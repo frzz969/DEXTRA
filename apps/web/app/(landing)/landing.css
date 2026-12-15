@@ -16,7 +16,7 @@
 .lp h3 {
   font-family: var(--font-display);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 
@@ -173,7 +173,8 @@
 
 
 .lp-hero {
-  padding: var(--s-12) 0;
+  /* 2 x --s-12 = 96px desktop; token spacing terbesar --s-12 = 48px. */
+  padding: calc(var(--s-12) * 2) 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -190,7 +191,7 @@
   font-weight: 800;
   line-height: 1.08;
   text-wrap: balance;
-  max-width: 20ch;
+  max-width: 850px;
   margin: 0 auto var(--s-6);
 }
 
@@ -263,19 +264,23 @@
 }
 
 
-.lp-section { padding: var(--s-12) 0; background: var(--surface); }
+.lp-section { padding: calc(var(--s-12) * 2) 0; background: var(--surface); }
 .lp-section--tint { background: var(--page); }
 .lp-section--compact { padding-top: var(--s-10); }
 
-.lp-sec-head { max-width: 44rem; margin: 0 0 var(--s-10); }
+.lp-sec-head { max-width: 760px; margin: 0 0 var(--s-10); }
 
 .lp-sec-head h2{
-  font-size: clamp(var(--text-24), 3vw, 36px);
+  font-size: clamp(var(--text-24), 2.5vw, var(--text-28));
   font-weight: 800;
   line-height: 1.12;
   text-wrap: balance;
   margin-bottom: var(--s-4);
 }
+
+/* Section dengan satu pesan dominan (prinsip governance, showcase, arsitektur)
+   satu anak tangga di atas heading section biasa, tetap di bawah hero. */
+.lp-sec-head--display h2 { font-size: clamp(var(--text-28), 3vw, 36px); }
 
 /* Lead seksi satu anak tangga di atas isi baris di bawahnya (--text-16
    tetap untuk paragraf pendukung),supaya hierarki terbaca tanpa warna
@@ -426,7 +431,7 @@
 /* Band kontras sederhana: latar --text solid, teks --surface. Pasangan
    token ini selalu berkontras di kedua tema. Satu CTA saja. */
 .lp-final {
-  padding: var(--s-12) 0;
+  padding: calc(var(--s-12) * 2) 0;
   background: var(--text);
   color: var(--surface);
 }
@@ -795,7 +800,7 @@
 
 /* FAQ native details */
 .lp-faq-wrap { max-width: 52rem; }
-.lp-faq__title { font-size: clamp(var(--text-24), 3vw, 36px); font-weight: 800; line-height: 1.12; margin-bottom: var(--s-8); }
+.lp-faq__title { font-size: clamp(var(--text-24), 2.5vw, var(--text-28)); font-weight: 800; line-height: 1.12; margin-bottom: var(--s-8); }
 .lp-faq-item { border-top: 1px solid var(--border); }
 .lp-faq-item:last-child { border-bottom: 1px solid var(--border); }
 .lp-faq-item summary {
@@ -854,11 +859,12 @@
 .lp-skip:focus-visible { top: var(--s-3); }
 
 /* Hero rata tengah: teks di atas, preview produk di bawahnya, terpusat dan
-   dibatasi 55rem (880px) supaya screenshot tidak mendominasi viewport.
+   dibatasi 960px supaya screenshot tidak mendominasi viewport.
    Nama kelas __grid dipertahankan; susunan di dalamnya satu kolom. Judul
    memakai clamp dasar .lp-hero__title (maks --text-28 x 2 = 56px). */
 .lp-hero__grid { display: block; }
-.lp-shot--hero { margin: var(--s-10) auto 0; max-width: 55rem; }
+/* Nilai kerja 960px di bawah maks spek 1100px: preview tidak mendominasi pesan hero. */
+.lp-shot--hero { margin: var(--s-10) auto 0; max-width: 960px; }
 .lp-shot--hero img { aspect-ratio: 1440 / 900; object-fit: cover; object-position: top left; }
 
 /* Dropdown nav native details/summary: keyboard-accessible tanpa JS, target >=44px. */
@@ -989,7 +995,7 @@
 .lp-final :focus-visible { outline-color: var(--surface); }
 .lp-phil__side--dim p { color: var(--text-2); }
 .lp-phil__side h2 {
-  font-size: clamp(var(--text-24), 3vw, 36px);
+  font-size: var(--text-28);
   line-height: 1.12;
 }
 
@@ -1030,10 +1036,10 @@
 .lp-show__panel .lp-btn { margin-top: auto; align-self: flex-start; }
 .lp-shot--panel { flex: 0 0 auto; }
 .lp-shot--panel img {
+  /* Rasio asli tangkapan layar dipertahankan: tanpa aspect-ratio paksa atau
+     crop, panel tinggi tampil utuh seperti hero. */
   width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top left;
+  height: auto;
 }
 
 .lp-usecases {

@@ -33,11 +33,7 @@
         '<span class="tiny muted">' + (p.mandate_id ? 'Mandat ' + U.idSpan(p.mandate_id) : 'Belum ada mandat') + '</span>' +
         '<div class="spacer"></div>' +
         (opts.cta === false ? '' :
-          (blocked || blocking.length
-            ? '<a class="btn btn--secondary btn--sm" href="#/review/' + encodeURIComponent(p.plan_id) + '">Lihat temuan</a>' +
-              '<a class="btn btn--danger-soft btn--sm" href="#/review/' + encodeURIComponent(p.plan_id) + '">Putuskan</a>'
-            : '<a class="btn btn--secondary btn--sm" href="#/review/' + encodeURIComponent(p.plan_id) + '">Tinjau</a>' +
-              '<a class="btn btn--primary btn--sm" href="#/review/' + encodeURIComponent(p.plan_id) + '"><span class="material-symbols-outlined">done</span>Setujui</a>')) +
+          '<a class="btn btn--primary btn--sm" href="#/review/' + encodeURIComponent(p.plan_id) + '"><span class="material-symbols-outlined">fact_check</span>Tinjau rencana</a>') +
       '</div></article>';
   }
 
@@ -92,7 +88,7 @@
       ui.pageHead({
         eyebrow: 'Tata kelola',
         title: 'Persetujuan',
-        desc: 'Item di sini menunggu keputusan manusia. Menyetujui berarti menerbitkan mandat untuk tindakan persis yang ditampilkan, bukan untuk niat secara umum.',
+        desc: awaiting.length + ' paket kerja menunggu keputusan manusia. Menyetujui berarti menerbitkan mandat untuk tindakan persis yang ditampilkan, bukan untuk niat secara umum.',
         actions: '<a class="btn btn--secondary" href="#/review"><span class="material-symbols-outlined">fact_check</span>Tinjauan</a>'
       }) +
       ui.demoBanner() +
@@ -336,6 +332,10 @@
       }).join(' ') + '</dd>';
     }
     if (p.plan_hash) ctxRows += '<dt>Sidik isi paket kerja</dt><dd>' + U.idSpan(p.plan_hash) + '</dd>';
+    var blockingFindings = (p.findings || []).filter(function (f) { return f.severity === 'blocking'; });
+    var policyLine = '<div class="banner banner--' + (blockingFindings.length ? 'danger' : 'success') + ' u-mb-3"><span class="material-symbols-outlined">' + (blockingFindings.length ? 'block' : 'check_circle') + '</span>' +
+      '<div><b>Hasil validasi Policy: ' + (blockingFindings.length ? blockingFindings.length + ' temuan memblokir' : 'lulus') + '.</b> ' +
+      (blockingFindings.length ? 'Rencana ini tidak dapat disetujui dalam bentuk sekarang.' : 'Tidak ada temuan yang memblokir rencana ini.') + '</div></div>';
     var ctxBlock = ctxRows
       ? '<div class="u-mb-3"><div class="tiny muted u-mb-1">Konteks keputusan</div><dl class="def-list">' + ctxRows + '</dl></div>'
       : '';
@@ -350,7 +350,7 @@
           ? '<div class="banner banner--danger u-mb-3"><span class="material-symbols-outlined">block</span>' +
             '<div><b>Persetujuan dinonaktifkan.</b> Kebijakan memblokir rencana ini. Perbaiki temuan lebih dulu, atau tolak dengan alasan.</div></div>'
           : '<p class="small muted u-mb-3 lh-15">Dengan menyetujui, Anda menerbitkan mandat untuk tindakan persis di samping. Mandat terikat pada sidik rencana dan tidak dapat dipakai untuk versi lain.</p>') +
-        ctxBlock + ctxConsequence +
+        policyLine + ctxBlock + ctxConsequence +
         '<div class="field u-mb-3"><label class="field__label" for="note">Catatan (opsional)</label>' +
           '<textarea class="textarea textarea--sm" id="note" placeholder="Alasan keputusan, konteks tambahan…"></textarea>' +
           '<div class="field__hint">Catatan tersimpan di audit trail bersama keputusan.</div></div>' +
@@ -360,7 +360,7 @@
               '<span class="material-symbols-outlined">verified_user</span>Setujui &amp; terbitkan mandat</button>'
             : '<button class="btn btn--primary btn--block" disabled><span class="material-symbols-outlined">lock</span>Peran Anda tidak dapat menerbitkan mandat</button>') +
           '<button class="btn btn--secondary btn--block" id="revise"><span class="material-symbols-outlined">edit</span>Minta revisi</button>' +
-          '<button class="btn btn--danger-soft btn--block" id="reject"><span class="material-symbols-outlined">cancel</span>Tolak work package</button>' +
+          '<button class="btn btn--danger btn--block" id="reject"><span class="material-symbols-outlined">cancel</span>Tolak work package</button>' +
         '</div>' +
         '<div class="tiny muted u-mt-3 lh-15">Persetujuan tidak menjalankan eksekusi. Executor memvalidasi mandat secara terpisah sebelum tindakan apa pun.</div>' +
       '</div>';
@@ -832,15 +832,16 @@
       host.appendChild(ui.table({
         columns: [
           { key: 'at', label: 'Waktu', width: '160px', render: function (e) { return '<span class="tiny muted">' + U.fmtDate(e.at) + '</span>'; } },
-          { key: 'type', label: 'Kejadian', width: '190px', render: function (e) {
-            var tone = e.type.indexOf('block') > -1 || e.type.indexOf('reject') > -1 || e.type.indexOf('revoke') > -1 ? 'danger'
-              : e.type.indexOf('execut') > -1 || e.type.indexOf('granted') > -1 || e.type.indexOf('issued') > -1 ? 'success' : '';
+          { key: 'type', label: 'Keputusan', width: '190px', render: function (e) {
+            var tone = /block|reject|revoke|fail|error|denied/.test(e.type) ? 'danger'
+              : /execut|granted|issued|success|sent/.test(e.type) ? 'success'
+              : /revision/.test(e.type) ? 'warning' : '';
             return '<span class="badge badge--' + tone + '" title="' + esc(e.type) + '">' + esc(U.eventLabel(e.type)) + '</span>';
           }},
-          { key: 'actor', label: 'Pelaku', width: '170px', render: function (e) { return '<span class="small">' + esc(U.actorName(e.actor)) + '</span>'; } },
-          { key: 'plan_id', label: 'Subjek', width: '150px', render: function (e) {
+          { key: 'actor', label: 'Aktor', width: '170px', render: function (e) { return '<span class="small">' + esc(U.actorName(e.actor)) + '</span>'; } },
+          { key: 'plan_id', label: 'Sumber daya', width: '150px', render: function (e) {
             var s = e.plan_id || e.mandate_id || 'tidak tersedia';
-            return '<span class="mono tiny">' + esc(s) + '</span>';
+            return U.idSpan(s);
           }},
           { key: 'reason_code', label: 'Alasan', width: '190px', render: function (e) {
             return e.reason_code ? '<span class="badge badge--danger" title="Kode: ' + esc(e.reason_code) + '">' + esc(U.reasonLabel(e.reason_code)) + '</span>' : '<span class="faint tiny">tidak tersedia</span>';
@@ -892,6 +893,11 @@
       (canEdit ? '' : '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">lock</span>' +
         '<div>Peran <b>' + esc(D.session.roleLabel()) + '</b> dapat melihat kebijakan tetapi tidak dapat mengubahnya. Perubahan memerlukan peran Governance Lead.</div></div>') +
       ui.demoBanner() +
+      '<div class="gov-flow" aria-label="Hubungan Policy, Persetujuan, Mandat, Eksekusi, dan Audit">' +
+        ['Rencana', 'Validasi Policy', 'Persetujuan manusia', 'Mandat', 'Eksekusi', 'Audit'].map(function (step, i, arr) {
+          return '<span class="gov-flow__step">' + esc(step) + '</span>' + (i < arr.length - 1 ? '<span class="material-symbols-outlined gov-flow__arrow" aria-hidden="true">arrow_forward</span>' : '');
+        }).join('') +
+      '</div>' +
       '<div class="grid grid--sidebar-sm">' +
         '<div class="card"><div class="card__head"><div><h2>Aturan aktif</h2><p>' +
           store.policies.filter(function (p) { return p.active; }).length + ' aktif dari ' + store.policies.length + ' aturan</p></div>' +
