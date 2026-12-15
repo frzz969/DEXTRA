@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'dextra-bench-'));
 process.env.DEXTRA_DATA_DIR = dir;
 
-const { auditHash } = await import('../packages/store/src/repository.ts');
+const { auditHash } = await import('../packages/audit-export/src/canonical.ts');
 const { handleTool } = await import('../apps/mcp-server/src/handlers.ts');
 
 function build(n) {
