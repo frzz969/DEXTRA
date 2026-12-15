@@ -4,6 +4,7 @@ import { resolveScope, isAllowed, toolsForScope } from './auth.ts';
 import { handleTool } from './handlers.ts';
 import { OFFICE_AGENT_INPUT_SCHEMA } from '../../../packages/office-agent/src/integration.ts';
 import { evaluateRequest, parseAllowedOrigins, type OriginPolicy } from './origin-policy.ts';
+import { validateArgs } from './schema-validate.ts';
 
 const PORT = Number(process.env.DEXTRA_MCP_PORT ?? 8765);
 
@@ -103,6 +104,17 @@ async function handleRpc(req: IncomingMessage, res: ServerResponse, body: any) {
     if (!isAllowed(scope, toolName)) {
       await logUnauthorized(toolName, scope, token);
       return replyError(-32003, `Forbidden: ${toolName} is not available to this caller`);
+    }
+    // Server-side schema validation (AGENTS.md sec. 4/7): reject malformed
+    // arguments before the handler runs. Invalid params use the JSON-RPC
+    // -32602 code via the same replyError shape as the other RPC errors;
+    // valid arguments pass through unchanged (handlers keep semantic checks).
+    const toolSchema = TOOL_SCHEMAS[toolName];
+    if (toolSchema !== undefined) {
+      const invalidReason = validateArgs(toolSchema, params?.arguments ?? {});
+      if (invalidReason !== null) {
+        return replyError(-32602, `Invalid params: ${toolName}: ${invalidReason}`);
+      }
     }
     try {
       const result = await handleTool(toolName, params?.arguments ?? {}, scope, token);

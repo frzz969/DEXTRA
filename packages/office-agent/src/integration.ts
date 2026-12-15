@@ -61,19 +61,19 @@ export const OFFICE_AGENT_INPUT_SCHEMA = {
   type: 'object',
   required: ['request_id'],
   properties: {
-    request_id: { type: 'string', pattern: '^req_[a-z0-9_]+$' },
+    request_id: { type: 'string', pattern: '^[a-z0-9_]+$' },
     chat_id: { type: 'string', description: 'Stable chat key; the server keeps one request per chat.' },
     instruction: { type: 'string', maxLength: 20000 },
     document: {
       type: 'object',
-      required: ['filename', 'content'],
+      required: ['content'],
       properties: {
         filename: { type: 'string' },
         content: { type: 'string' },
       },
     },
     answers: {
-      type: 'array',
+      type: ['array', 'object'],
       items: {
         type: 'object',
         required: ['question_id', 'value'],
