@@ -333,7 +333,7 @@
 
     var rows = roster.map(function (s) {
       return '<a href="#/workforce" class="row row--border-b u-py-2">' +
-        '<span class="spec-avatar spec-avatar--sm"><span class="material-symbols-outlined fs-16">smart_toy</span></span>' +
+        '<span class="spec-avatar spec-avatar--sm"><span class="material-symbols-outlined fs-16">badge</span></span>' +
         '<div class="fill minw-0"><div class="small strong truncate">' + esc(s.name) + '</div>' +
         '<div class="tiny muted truncate">' + esc(s.role || s.id) + '</div></div></a>';
     }).join('');

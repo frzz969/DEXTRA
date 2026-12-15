@@ -63,7 +63,7 @@
           { key: 'specialist', label: 'Spesialis', width: '170px', render: function (p) {
             var s = store.specialist(p.specialist) || {};
             return '<div class="row u-gap-2"><span class="spec-avatar' + (s.engine ? ' spec-avatar--engine' : '') + '" style="width:24px;height:24px;border-radius:6px">' +
-              '<span class="material-symbols-outlined fs-13">' + (s.icon || 'smart_toy') + '</span></span>' +
+              '<span class="material-symbols-outlined fs-13">' + (s.icon || 'badge') + '</span></span>' +
               '<span class="small truncate">' + esc(s.name || 'tidak tersedia') + '</span></div>';
           }},
           { key: 'risk', label: 'Risiko', width: '118px', render: function (p) { return D.riskBadge(p.risk); } },

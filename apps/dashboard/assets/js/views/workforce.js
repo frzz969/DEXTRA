@@ -136,7 +136,7 @@
         roster.map(function (s) {
           return '<article class="card spec-card card--hover cursor-pointer" data-spec="' + esc(s.id) + '">' +
             '<div class="spec-card__top">' +
-              '<span class="spec-avatar"><span class="material-symbols-outlined">smart_toy</span></span>' +
+              '<span class="spec-avatar"><span class="material-symbols-outlined">badge</span></span>' +
               '<div class="fill minw-0"><h3>' + esc(s.name) + '</h3>' +
               '<div class="role">' + esc(s.id) + '</div></div>' +
               statusBadge(s) +

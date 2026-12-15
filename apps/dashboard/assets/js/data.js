@@ -321,7 +321,7 @@
   /* ---------------- integrations ---------------- */
   var integrations = [
     { id: 'mcp', name: 'Local MCP Server', category: 'Runtime', status: 'connected', desc: 'Server MCP lokal pada 127.0.0.1:8765. Satu-satunya jalur eksekusi.', meta: 'loopback only · token ops terpisah', icon: 'dns', last_sync: iso(0, 14, 18) },
-    { id: 'workbuddy', name: 'WorkBuddy Agent Runtime', category: 'Runtime', status: 'connected', desc: 'Runtime agen yang menjalankan spesialis dan dispatcher.', meta: 'manifest v1 · 4 skills', icon: 'smart_toy', last_sync: iso(0, 13, 55) },
+    { id: 'workbuddy', name: 'WorkBuddy Agent Runtime', category: 'Runtime', status: 'connected', desc: 'Runtime agen yang menjalankan spesialis dan dispatcher.', meta: 'manifest v1 · 4 skills', icon: 'hub', last_sync: iso(0, 13, 55) },
     { id: 'gmail', name: 'Google Workspace', category: 'Email & Calendar', status: 'mock', desc: 'Adapter email dan kalender. Saat ini berupa mock adapter, tidak ada pesan nyata yang dikirim.', meta: 'mock adapter · tidak mengirim', icon: 'mail', last_sync: iso(0, 11, 0) },
     { id: 'slack', name: 'Slack', category: 'Notifikasi', status: 'mock', desc: 'Notifikasi approval ke kanal internal. Mock adapter, pesan hanya dicatat di log.', meta: 'mock adapter', icon: 'tag', last_sync: iso(1, 9, 0) },
     { id: 'wa', name: 'WhatsApp Business', category: 'Pesan', status: 'planned', desc: 'Belum diimplementasikan. Direncanakan untuk pengingat eksternal dengan persetujuan tambahan.', meta: 'belum tersedia', icon: 'chat', last_sync: null },

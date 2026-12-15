@@ -63,7 +63,7 @@
       inner += '<div class="banner banner--danger u-mt-2"><span class="material-symbols-outlined">block</span>' +
         '<div>Diblokir <b>' + esc(m.blocked.code) + '</b>, ' + esc(m.blocked.message) + '</div></div>';
     }
-    return '<div class="msg"><span class="spec-avatar avatar--xs"><span class="material-symbols-outlined fs-14">auto_awesome</span></span>' +
+    return '<div class="msg"><span class="spec-avatar avatar--xs"><span class="material-symbols-outlined fs-14">forum</span></span>' +
       '<div class="minw-0">' + inner + '<div class="tiny faint u-mt-1">' + esc(U.rel(m.at)) + '</div></div></div>';
   }
 
@@ -92,7 +92,7 @@
         eyebrow: 'Workspace · AI Assistant',
         title: 'AI Assistant',
         desc: 'Menyusun rencana dari permintaan bebas. Asisten tidak pernah mengeksekusi; setiap tindakan berhenti di persetujuan manusia.',
-        actions: '<button class="btn btn--secondary" id="open-copilot"><span class="material-symbols-outlined">auto_awesome</span>Copilot di halaman ini</button>' +
+        actions: '<button class="btn btn--secondary" id="open-copilot"><span class="material-symbols-outlined">forum</span>Copilot di halaman ini</button>' +
           '<a class="btn btn--secondary" href="#/requests"><span class="material-symbols-outlined">send</span>Permintaan saya</a>'
       }) +
       ui.prototypeBanner('Balasan disusun oleh aturan lokal di peramban, bukan model AI. Pencarian penerima memakai <b>find_precedent</b> saat server MCP aktif; tanpa server, daftar kontak contoh yang dipakai. Tidak ada pesan, jadwal, atau data yang benar-benar dibuat.') +
@@ -160,7 +160,7 @@
       paint();
       input.value = '';
       var typing = U.h('div', { class: 'msg' });
-      typing.innerHTML = '<span class="spec-avatar avatar--xs"><span class="material-symbols-outlined fs-14">auto_awesome</span></span>' +
+      typing.innerHTML = '<span class="spec-avatar avatar--xs"><span class="material-symbols-outlined fs-14">forum</span></span>' +
         '<div class="msg__bubble"><span class="tiny muted">Menyusun rencana…</span></div>';
       chat.appendChild(typing);
       chat.scrollTop = chat.scrollHeight;

@@ -21,7 +21,7 @@
   var STATUS_TONE = { active: 'success', draft: 'outline', paused: 'warning', failed: 'danger', deprecated: 'danger' };
   var RUN_LABEL = { queued: 'Antre', running: 'Berjalan', waiting_approval: 'Menunggu approval', completed: 'Selesai', failed: 'Gagal', cancelled: 'Dibatalkan' };
   var RUN_TONE = { queued: 'outline', running: 'brand', waiting_approval: 'warning', completed: 'success', failed: 'danger', cancelled: 'outline' };
-  var STEP_ICON = { agent: 'smart_toy', human_approval: 'verified_user', tool: 'build', condition: 'rule', checkpoint: 'flag' };
+  var STEP_ICON = { agent: 'hub', human_approval: 'verified_user', tool: 'build', condition: 'rule', checkpoint: 'flag' };
 
   D.views.workflow = function (root) {
     var state = {

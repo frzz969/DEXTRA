@@ -115,7 +115,7 @@
         desc: 'Ubah notulen rapat menjadi ringkasan, daftar tindakan, dan rencana yang harus disetujui manusia sebelum apa pun dijalankan.',
         actions:
           '<button class="btn btn--secondary" data-oa="load-demo" id="oa-load-demo">' +
-            '<span class="material-symbols-outlined">auto_awesome</span>Muat contoh</button>' +
+            '<span class="material-symbols-outlined">note_add</span>Muat contoh</button>' +
           '<button class="btn btn--secondary" data-oa="new">' +
             '<span class="material-symbols-outlined">add</span>Mulai baru</button>'
       }) +

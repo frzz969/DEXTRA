@@ -20,7 +20,7 @@
         '<div class="small strong fs-135 u-mb-2 lh-14">' + esc(p.intent) + '</div>' +
         '<div class="row row--wrap u-gap-3 fs-115 text-muted">' +
           '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">person</span>' + esc(p.requester || 'tidak tersedia') + '</span>' +
-          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">smart_toy</span>' + esc((store.specialist(p.specialist) || {}).name || 'tidak tersedia') + '</span>' +
+          '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">badge</span>' + esc((store.specialist(p.specialist) || {}).name || 'tidak tersedia') + '</span>' +
           '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">mail</span>' + esc(first.target ? first.target.masked_address : 'tidak tersedia') + '</span>' +
           '<span class="row u-gap-1"><span class="material-symbols-outlined fs-14">layers</span>' + acts.length + ' tindakan</span>' +
         '</div>' +

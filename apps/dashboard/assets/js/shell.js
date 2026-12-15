@@ -24,7 +24,7 @@
       { path: '/assistant', title: 'AI Assistant', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
       { path: '/workflow', title: 'Workflow Orchestration', icon: 'account_tree', view: 'workflow', cap: 'view_all', desc: 'Katalog workflow, run, checkpoint, dan approval gate (DEMO)' },
       { path: '/skills', title: 'Skill Registry', icon: 'extension', view: 'skills', cap: 'view_all', desc: 'Katalog skill, review, schema, dan policy (DEMO)' },
-      { path: '/office-agent', title: 'Office Agent', icon: 'auto_awesome', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' }
+      { path: '/office-agent', title: 'Office Agent', icon: 'description', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' }
     ]},
     { group: 'Governance & Control', items: [
       { path: '/approvals', title: 'Approval Inbox', icon: 'assignment_turned_in', view: 'approvals', cap: 'approve', desc: 'Menunggu keputusan manusia', count: 'awaiting' },
@@ -42,7 +42,7 @@
       { path: '/permissions', title: 'Permissions', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Kapabilitas yang benar-benar dipegang token ini' },
       { path: '/access', title: 'Access Management', icon: 'admin_panel_settings', view: 'access', cap: 'manage_users', desc: 'Peran, anggota, dan matriks izin' },
       { path: '/tokens', title: 'API Tokens', icon: 'key', view: 'tokens', cap: 'manage_users', desc: 'Token API, scope, kedaluwarsa, dan rotasi' },
-      { path: '/service-identities', title: 'Service Identity', icon: 'smart_toy', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun layanan, kredensial, dan rotasi (DEMO)' },
+      { path: '/service-identities', title: 'Service Identity', icon: 'badge', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun layanan, kredensial, dan rotasi (DEMO)' },
       { path: '/settings', title: 'Settings', icon: 'settings', view: 'settings', cap: 'view_all', desc: 'Konfigurasi organisasi' }
     ]}
   ];
@@ -311,7 +311,7 @@
       '</div>' +
       '<div class="topbar__right">' +
         '<button class="copilot-trigger" id="copilot-trigger" title="Copilot (Ctrl+J)" aria-label="Buka Copilot">' +
-          '<span class="material-symbols-outlined">auto_awesome</span><span class="label">Copilot</span><kbd>⌘J</kbd></button>' +
+          '<span class="material-symbols-outlined">forum</span><span class="label">Copilot</span><kbd>⌘J</kbd></button>' +
         '<button class="search-trigger" id="search-trigger" aria-label="Pencarian global"><span class="material-symbols-outlined">search</span><span class="label">Cari work package, mandat, kebijakan…</span><kbd>⌘K</kbd></button>' +
         '<button class="icon-btn" id="theme-toggle" aria-label="Ganti tema" title="Ganti tema"><span class="material-symbols-outlined">' + (D.theme.get() === 'dark' ? 'light_mode' : 'dark_mode') + '</span></button>' +
         '<button class="icon-btn" id="notif-btn" aria-label="Notifikasi" title="Notifikasi"><span class="material-symbols-outlined">notifications</span>' +
@@ -479,8 +479,8 @@
       title: '', body: '',
       onMount: function (node, handle) {
         node.classList.remove('modal'); node.classList.add('cmdk', 'cmdk--wide');
-        node.innerHTML = '<input class="cmdk__input" placeholder="Cari halaman, work package, mandat, kebijakan…" id="cmdk-input">' +
-          '<div class="cmdk__list" id="cmdk-list"></div>' +
+        node.innerHTML = '<input class="cmdk__input" placeholder="Cari halaman, work package, mandat, kebijakan…" id="cmdk-input" role="combobox" aria-label="Cari halaman, work package, mandat, kebijakan" aria-expanded="true" aria-controls="cmdk-list" aria-activedescendant="cmdk-opt-0" aria-autocomplete="list" autocomplete="off" spellcheck="false">' +
+          '<div class="cmdk__list" id="cmdk-list" role="listbox" aria-label="Hasil pencarian"></div>' +
           '<div class="card__foot cmdk__foot">' +
           '<span class="tiny faint">↑↓ pilih · ↵ buka · esc tutup</span><div class="spacer"></div><span class="tiny faint">Pencarian lokal</span></div>';
         var input = node.querySelector('#cmdk-input');
@@ -488,12 +488,15 @@
         var active = 0;
         function paint() {
           var items = build(input.value);
-          if (!items.length) { list.innerHTML = '<div class="empty empty--pad-lg"><p class="small muted">Tidak ada hasil untuk "' + esc(input.value) + '".</p></div>'; return; }
+          if (!items.length) { input.removeAttribute('aria-activedescendant'); list.innerHTML = '<div class="empty empty--pad-lg" role="presentation"><p class="small muted">Tidak ada hasil untuk "' + esc(input.value) + '".</p></div>'; return; }
+          if (active >= items.length) active = items.length - 1;
+          if (active < 0) active = 0;
+          input.setAttribute('aria-activedescendant', 'cmdk-opt-' + active);
           var lastKind = null;
           list.innerHTML = items.map(function (it, i) {
-            var head = it.kind !== lastKind ? '<div class="cmdk__group">' + esc(it.kind) + '</div>' : '';
+            var head = it.kind !== lastKind ? '<div class="cmdk__group" role="presentation">' + esc(it.kind) + '</div>' : '';
             lastKind = it.kind;
-            return head + '<div class="cmdk__item' + (i === active ? ' is-active' : '') + '" data-i="' + i + '"><span class="material-symbols-outlined">' + it.icon + '</span>' + esc(it.title) + '<span class="path">' + esc(it.path) + '</span></div>';
+            return head + '<div class="cmdk__item' + (i === active ? ' is-active' : '') + '" data-i="' + i + '" id="cmdk-opt-' + i + '" role="option" aria-selected="' + (i === active ? 'true' : 'false') + '"><span class="material-symbols-outlined" aria-hidden="true">' + it.icon + '</span>' + esc(it.title) + '<span class="path" aria-hidden="true">' + esc(it.path) + '</span></div>';
           }).join('');
           list.querySelectorAll('[data-i]').forEach(function (el) {
             el.addEventListener('click', function () { go(items[parseInt(el.getAttribute('data-i'), 10)]); });

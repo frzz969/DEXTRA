@@ -57,7 +57,7 @@
     if (!host) return;
     if (!log.length) {
       host.innerHTML = '<div class="cp__empty">' +
-        '<span class="material-symbols-outlined">auto_awesome</span>' +
+        '<span class="material-symbols-outlined">forum</span>' +
         '<p class="small strong">Tanya apa saja tentang layar ini</p>' +
         '<p class="tiny muted">Saya membaca dari server yang sama dengan halaman ini. Saya tidak menyetujui, menerbitkan mandat, atau mengeksekusi tindakan.</p>' +
         '</div>';
@@ -214,7 +214,7 @@
     root.setAttribute('data-open', 'false');
     root.innerHTML =
       '<div class="cp__head">' +
-        '<div class="cp__brand"><span class="material-symbols-outlined">auto_awesome</span>' +
+        '<div class="cp__brand"><span class="material-symbols-outlined">forum</span>' +
           '<div class="minw-0"><div class="cp__name">Copilot</div>' +
           '<div class="cp__ctx"><span id="cp-ctx-label">tidak tersedia</span></div></div></div>' +
         '<div class="spacer"></div>' +
