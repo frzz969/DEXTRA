@@ -51,8 +51,7 @@ function ActivityChart({ daily }: { daily: AnalyticsDay[] }) {
           <p>Dihitung dari eksekusi nyata lewat /analytics/daily</p>
         </div>
         <span className="spacer" />
-          Sumber: /analytics/daily
-        </span>
+          <span className="tiny faint">Sumber: /analytics/daily</span>
       </div>
       <div className="card__body">
         <div className="chart-legend" style={{ marginBottom: 10 }}>
