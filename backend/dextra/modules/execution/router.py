@@ -37,6 +37,10 @@ def _execution_item(e: Execution) -> dict:
         "finished_at": e.finished_at.isoformat() if e.finished_at else None,
         "duration_ms": e.duration_ms,
         "correlation_id": e.correlation_id,
+        "agent_id": e.agent_id,
+        "error": e.error,
+        "created_at": e.created_at.isoformat() if e.created_at else None,
+        "updated_at": e.updated_at.isoformat() if e.updated_at else None,
         "result": e.result_json,
     }
 

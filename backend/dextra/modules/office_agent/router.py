@@ -78,7 +78,14 @@ def _serialize(row: OfficePlanRequest) -> dict:
         "actions": json.loads(row.actions_json or "[]"),
         "findings": json.loads(row.findings_json or "[]"),
         "validation": json.loads(row.validation_json or "{}"),
+        "source": json.loads(row.source_json or "{}"),
+        "document": json.loads(row.document_json or "{}"),
+        "created_by_user_id": row.created_by_user_id,
+        "created_by_service_account_id": row.created_by_service_account_id,
+        "created_by": row.created_by_user_id or row.created_by_service_account_id,
+        "requester": row.created_by_user_id or row.created_by_service_account_id,
         "created_at": row.created_at.isoformat(),
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
 
 

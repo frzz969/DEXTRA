@@ -22,11 +22,12 @@ _STATUSES = ("succeeded", "failed", "blocked", "pending", "running", "skipped")
 
 
 @router.get("/analytics/daily")
-def analytics_daily(db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
+def analytics_daily(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
     tenant_id = require_tenant(caller)
+    day_count = min(max(days, 1), 90)
     now = datetime.now(timezone.utc)
     today = now.date()
-    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    days = [today - timedelta(days=i) for i in range(day_count - 1, -1, -1)]
     buckets = {d.isoformat(): {"date": d.isoformat(), "total": 0, **{s: 0 for s in _STATUSES}} for d in days}
     start = datetime(days[0].year, days[0].month, days[0].day, tzinfo=timezone.utc)
     rows = db.scalars(
@@ -47,4 +48,4 @@ def analytics_daily(db: Session = Depends(get_db), caller: CallerContext = Depen
         bucket["total"] += 1
         if row.status in _STATUSES:
             bucket[row.status] += 1
-    return {"tenant_id": tenant_id, "items": [buckets[d.isoformat()] for d in days]}
+    return {"tenant_id": tenant_id, "days": day_count, "items": [buckets[d.isoformat()] for d in days]}

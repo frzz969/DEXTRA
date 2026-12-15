@@ -81,7 +81,11 @@ def _serialize_task(task: Task) -> dict:
         "work_package_id": task.work_package_id,
         "title": task.title,
         "status": task.status,
+        "description": task.description,
+        "sort_order": task.sort_order,
         "assigned_agent_id": task.assigned_agent_id,
+        "created_at": task.created_at.isoformat() if task.created_at else None,
+        "updated_at": task.updated_at.isoformat() if task.updated_at else None,
     }
 
 

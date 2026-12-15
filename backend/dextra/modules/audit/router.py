@@ -59,6 +59,7 @@ def list_audit_events(
                 "seq": e.seq,
                 "at": e.at.isoformat(),
                 "event_type": e.event_type,
+                "type": e.event_type,
                 "actor": e.actor,
                 "scope": e.scope,
                 "action": e.action,

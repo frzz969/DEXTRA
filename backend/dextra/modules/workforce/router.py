@@ -17,7 +17,7 @@ from ...core.security import CallerContext, get_caller, require_capability
 from ...database.base import new_id
 from ...database.session import get_db
 from ...models.tasks import Task
-from ...models.workforce import Agent, AgentAssignment
+from ...models.workforce import Agent, AgentAssignment, AgentCapability
 
 router = APIRouter(tags=["workforce"])
 
@@ -52,14 +52,20 @@ def _serialize(agent: Agent) -> dict:
     return {
         "id": agent.id,
         "slug": agent.slug,
+        "name": agent.display_name,
         "display_name": agent.display_name,
+        "role": agent.agent_type,
         "agent_type": agent.agent_type,
         "description": agent.description,
         "model_provider": agent.model_provider,
+        "provider": agent.model_provider,
         "status": agent.status,
         "is_enabled": agent.is_enabled,
         "capabilities": sorted(c.capability for c in agent.capabilities),
         "versions": len(agent.versions),
+        "tenant_id": agent.tenant_id,
+        "created_at": agent.created_at.isoformat() if agent.created_at else None,
+        "updated_at": agent.updated_at.isoformat() if agent.updated_at else None,
     }
 
 

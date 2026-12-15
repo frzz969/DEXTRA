@@ -59,6 +59,22 @@ def _resolve_policy(db: Session, slug: str, caller: CallerContext) -> Policy:
     return policy
 
 
+def _serialize_policy_list_item(p: Policy) -> dict:
+    latest = max(p.versions, key=lambda v: v.version) if p.versions else None
+    return {
+        "id": p.id,
+        "slug": p.slug,
+        "title": p.title,
+        "scope": p.scope,
+        "is_active": p.is_active,
+        "versions": len(p.versions),
+        "current_version": latest.version if latest is not None else None,
+        "rules_json": latest.rules_json if latest is not None else None,
+        "created_at": p.created_at.isoformat() if p.created_at else None,
+        "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+    }
+
+
 @router.get("/policies")
 def list_policies(
     db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)
@@ -67,17 +83,7 @@ def list_policies(
         scope_to_tenant(select(Policy), Policy, caller).order_by(Policy.slug)
     ).all()
     return {
-        "items": [
-            {
-                "id": p.id,
-                "slug": p.slug,
-                "title": p.title,
-                "scope": p.scope,
-                "is_active": p.is_active,
-                "versions": len(p.versions),
-            }
-            for p in rows
-        ],
+        "items": [_serialize_policy_list_item(p) for p in rows],
         #: Penulisan hanya lewat PATCH/DELETE dengan capability `edit_policy`.
         "writable": True,
     }

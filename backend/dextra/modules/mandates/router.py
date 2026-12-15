@@ -37,6 +37,11 @@ def _serialize(m: Mandate) -> dict:
         "issued_at": m.issued_at.isoformat(),
         "expires_at": m.expires_at.isoformat(),
         "revoked_at": m.revoked_at.isoformat() if m.revoked_at else None,
+        "agent_id": m.agent_id,
+        "plan_hash": m.plan_hash,
+        "revoke_reason": m.revoke_reason,
+        "created_at": m.created_at.isoformat() if m.created_at else None,
+        "updated_at": m.updated_at.isoformat() if m.updated_at else None,
         "usable": m.is_usable(),
     }
 

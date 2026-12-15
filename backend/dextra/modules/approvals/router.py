@@ -19,7 +19,7 @@ from ...database.session import get_db
 from ...governance import approval as approval_service
 from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
-from ...models.governance import Approval
+from ...models.governance import Approval, Mandate
 from ...models.office import OfficePlanRequest
 
 router = APIRouter(tags=["approvals"])
@@ -57,15 +57,29 @@ def list_approvals(
 ) -> dict:
     statement = scope_to_tenant(select(Approval), Approval, caller)
     rows = db.scalars(statement.order_by(Approval.decided_at.desc()).limit(200)).all()
+    # Approval has no action columns; action_id/action_type come from the
+    # linked Mandate row when one was issued (None for rejected/revision).
+    mandate_ids = [a.mandate_id for a in rows if a.mandate_id]
+    mandates = {}
+    if mandate_ids:
+        mandates = {
+            m.id: m
+            for m in db.scalars(select(Mandate).where(Mandate.id.in_(mandate_ids))).all()
+        }
     return {
         "items": [
             {
                 "id": a.id,
                 "plan_id": a.plan_id,
+                "action_id": mandates[a.mandate_id].action_id if a.mandate_id in mandates else None,
+                "action_type": mandates[a.mandate_id].action_type if a.mandate_id in mandates else None,
                 "approver_id": a.approver_id,
                 "decision": a.decision,
+                "status": a.decision,
                 "reason": a.reason,
                 "decided_at": a.decided_at.isoformat(),
+                "created_at": a.created_at.isoformat() if a.created_at else None,
+                "updated_at": a.updated_at.isoformat() if a.updated_at else None,
                 "mandate_id": a.mandate_id,
             }
             for a in rows
