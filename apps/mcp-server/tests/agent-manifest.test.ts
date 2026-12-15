@@ -1,10 +1,15 @@
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { AGENT_TOOLS } from '../src/auth.ts';
-import { getRepoRoot } from '../../../packages/store/src/index.ts';
+
+// Repo root is three levels above this tests/ directory
+// (apps/mcp-server/tests -> repo root). Derived locally instead of importing
+// the TS store package, which is being retired.
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 /*
  * The WorkBuddy manifest is a client-side allowlist. If it drifts from
@@ -13,7 +18,7 @@ import { getRepoRoot } from '../../../packages/store/src/index.ts';
  */
 
 async function manifestTools(): Promise<string[]> {
-  const raw = await readFile(join(getRepoRoot(), 'workbuddy', 'mcp.json'), 'utf8');
+  const raw = await readFile(join(repoRoot, 'workbuddy', 'mcp.json'), 'utf8');
   const config = JSON.parse(raw);
   return config.mcpServers.dextra.allowedTools as string[];
 }
