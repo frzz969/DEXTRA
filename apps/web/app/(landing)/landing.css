@@ -249,6 +249,9 @@
   color: var(--muted);
 }
 .lp-shot figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brand-700);
   font-weight: 700;
   text-decoration: underline;
@@ -341,8 +344,9 @@
   vertical-align: 2px;
 }
 
-/* Varian sebaris untuk daftar nilai: judul dan isi berdampingan. */
-.lp-row--compact { align-items: baseline; }
+/* Varian sebaris untuk daftar nilai: tanpa nomor, judul dan isi berdampingan
+   di satu kolom penuh supaya beda dari baris pilar governance yang bernomor. */
+.lp-row--compact { align-items: baseline; grid-template-columns: minmax(0, 1fr); }
 .lp-row__inline {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -360,6 +364,9 @@
 }
 .lp-values__cta strong { color: var(--text); }
 .lp-values__cta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brand-700);
   font-weight: 700;
   text-decoration: underline;
@@ -378,6 +385,35 @@
   overflow-x: auto;
   box-shadow: var(--shadow-sm);
 }
+
+/* Sel judul baris adalah th yang nyata, bukan td: kembalikan tampilannya
+   persis sel data (rule .table th di DS adalah gaya judul kolom), termasuk
+   judul dan subjudul di dalamnya yang di DS hanya diatur untuk td. */
+.lp-tablewrap th[scope="row"] {
+  position: static;
+  padding: 11px 14px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+  vertical-align: middle;
+}
+.lp-tablewrap th[scope="row"] .cell-title {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.lp-tablewrap th[scope="row"] .cell-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 1px;
+}
+.lp-tablewrap tbody tr:hover th[scope="row"] { background: var(--surface-2); }
 
 .lp-caps { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
 .lp-caps code {
@@ -699,7 +735,25 @@
 /* ============================ RESPONSIF ============================ */
 
 @media (max-width: 960px) {
-  .lp-nav { display: none; }
+  /* Nav tidak disembunyikan: turun ke baris kedua di dalam header sticky
+     dan bisa digeser horizontal. Tautan tetap native dan keyboard-operable,
+     id tujuan sama persis dengan nav desktop. */
+  .lp-header__inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 72px;
+    padding-top: var(--s-2);
+    padding-bottom: var(--s-2);
+  }
+  .lp-nav {
+    order: 3;
+    flex: 1 1 100%;
+    overflow-x: auto;
+    padding-bottom: var(--s-1);
+    scrollbar-width: thin;
+  }
+  .lp-nav a { flex: 0 0 auto; }
+  .lp section[id] { scroll-margin-top: 124px; }
   .lp-split { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
   .lp-split__head { position: static; }
   .lp-dash { grid-template-columns: minmax(0, 1fr); }

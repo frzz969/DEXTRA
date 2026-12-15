@@ -115,11 +115,11 @@ const INTEGRATIONS = [
 
 /* Perubahan cara kerja sehari-hari. Tanpa klaim angka. */
 const VALUES = [
-  { n: "01", title: "Reduced Manual Coordination", body: "Tidak perlu bolak-balik menanyakan status. Koordinasi antar-spesialis tercatat di satu alur." },
-  { n: "02", title: "Clear Operational Visibility", body: "Posisi setiap pekerjaan terlihat: sedang disusun, sedang ditinjau, atau menunggu persetujuan Anda." },
-  { n: "03", title: "Controlled AI Execution", body: "Aksi keluar tidak bergantung pada tebakan model. Validator memeriksa batas, manusia memegang keputusan." },
-  { n: "04", title: "Traceable Decisions", body: "Setiap persetujuan mencatat siapa yang memberi wewenang dan atas dasar rencana yang mana." },
-  { n: "05", title: "Centralized Governance", body: "Satu tempat untuk mengatur mandat, peran, dan batas tindakan di seluruh workforce." }
+  { title: "Reduced Manual Coordination", body: "Tidak perlu bolak-balik menanyakan status. Koordinasi antar-spesialis tercatat di satu alur." },
+  { title: "Clear Operational Visibility", body: "Posisi setiap pekerjaan terlihat: sedang disusun, sedang ditinjau, atau menunggu persetujuan Anda." },
+  { title: "Controlled AI Execution", body: "Aksi keluar tidak bergantung pada tebakan model. Validator memeriksa batas, manusia memegang keputusan." },
+  { title: "Traceable Decisions", body: "Setiap persetujuan mencatat siapa yang memberi wewenang dan atas dasar rencana yang mana." },
+  { title: "Centralized Governance", body: "Satu tempat untuk mengatur mandat, peran, dan batas tindakan di seluruh workforce." }
 ];
 
 const NAV = [
@@ -300,10 +300,10 @@ export default async function LandingPage() {
               <tbody>
                 {WORKERS.map((worker) => (
                   <tr key={worker.slug}>
-                    <td>
+                    <th scope="row">
                       <span className="cell-title">{worker.name}</span>
                       <span className="cell-sub">{worker.role} · {worker.type}</span>
-                    </td>
+                    </th>
                     <td>{t(worker.purpose)}</td>
                     <td>
                       <span className="lp-caps">
@@ -341,7 +341,6 @@ export default async function LandingPage() {
       <section className="lp-section" id="workflow">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("Operational Flow")}</span>
             <h2>{t("Request to audit, step by step")}</h2>
             <p>
               {t(
@@ -412,7 +411,6 @@ export default async function LandingPage() {
       <section className="lp-section" id="integrations">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("Connected surfaces")}</span>
             <h2>{t("Where the work enters and where it is checked")}</h2>
             <p>
               {t(
@@ -434,7 +432,7 @@ export default async function LandingPage() {
               <tbody>
                 {INTEGRATIONS.map((item) => (
                   <tr key={item.title}>
-                    <td><span className="cell-title">{item.title}</span></td>
+                    <th scope="row"><span className="cell-title">{item.title}</span></th>
                     <td>
                       <span className={`lp-status ${item.live ? "lp-status--live" : "lp-status--soon"}`}>
                         {item.live ? t("Tersedia") : t("Roadmap")}
@@ -461,7 +459,6 @@ export default async function LandingPage() {
       <section className="lp-section lp-section--tint" id="dashboard">
         <div className="lp-wrap">
           <div className="lp-sec-head">
-            <span className="lp-kicker">{t("Company dashboard")}</span>
             <h2>{t("Dashboard perusahaan dalam paket deployment yang sama")}</h2>
             <p>
               {t(
@@ -526,8 +523,7 @@ export default async function LandingPage() {
 
           <ol className="lp-rows">
             {VALUES.map((value) => (
-              <li className="lp-row lp-row--compact" key={value.n}>
-                <span className="lp-row__num" aria-hidden="true">{value.n}</span>
+              <li className="lp-row lp-row--compact" key={value.title}>
                 <div className="lp-row__inline">
                   <h3>{t(value.title)}</h3>
                   <p>{t(value.body)}</p>

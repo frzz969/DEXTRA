@@ -50,7 +50,12 @@
 
 /* Varian sempit: dipakai di topbar dan header ponsel. */
 .lang-switch--compact .lang-switch__opt {
-  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
   font-size: 10.5px;
   letter-spacing: .03em;
 }
