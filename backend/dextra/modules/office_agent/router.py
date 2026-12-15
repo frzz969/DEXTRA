@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -35,8 +36,10 @@ from ...core.security import CallerContext, require_capability
 from ...database.base import new_id
 from ...database.session import get_db
 from ...governance import approval as approval_service
-from ...governance.approval import PolicyDenied
+from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
+from ...models.governance import ApprovalChallenge
+from ...models.identity import Session as AuthSession
 from ...models.office import OfficeIntake, OfficePlanRequest
 from ...repositories import audit as audit_repo
 
@@ -66,6 +69,8 @@ class ApproveActionRequest(BaseModel):
     reason: str = Field(default="", max_length=500)
     ttl_minutes: int = Field(default=30, ge=1, le=1440)
     decision: str = Field(default="approved", pattern="^(approved|rejected)$")
+    agent_id: str | None = None
+    approval_token: str = ""
 
 
 def _serialize(row: OfficePlanRequest) -> dict:
@@ -274,6 +279,55 @@ def approve_action(
     if action is None:
         raise HTTPException(status_code=404, detail="Tindakan tidak ditemukan pada rencana ini.")
 
+    # Step-up identical to POST /approvals (1g/4a): this endpoint must not be
+    # a softer approve path than the approvals router.
+    if payload.approval_token:
+        try:
+            approval_service.consume_approval_challenge(
+                db, approval_token=payload.approval_token, tenant_id=tenant_id,
+                plan_id=row.plan_id, plan_hash=row.plan_hash,
+                approver_id=caller.principal_id or "",
+                actor=caller.principal_id or "", scope=caller.scope,
+            )
+        except ApprovalChallengeError as exc:
+            db.commit()  # deny audit must survive; no mandate is issued on this path
+            status = 409 if exc.code in ("APPROVAL_CHALLENGE_EXPIRED", "APPROVAL_CHALLENGE_CONSUMED") else 403
+            raise HTTPException(status_code=status, detail={"code": exc.code, "message": exc.message}) from exc
+        # Commit consumption before mandate issuance: a later failure must not un-burn a used challenge.
+        db.commit()
+    else:
+        if caller.auth_kind != "session":
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi untuk pemanggil non-sesi."},
+            )
+        if payload.decision == "approved":
+            session_row = db.get(AuthSession, caller.session_id) if caller.session_id else None
+            if session_row is None or not session_row.mfa_verified:
+                raise HTTPException(
+                    status_code=409,
+                    detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi: persetujuan sesi menuntut verifikasi MFA atau challenge."},
+                )
+        now = datetime.now(timezone.utc)
+        pending = db.scalars(
+            select(ApprovalChallenge).where(
+                ApprovalChallenge.tenant_id == tenant_id,
+                ApprovalChallenge.plan_id == row.plan_id,
+                ApprovalChallenge.approver_id == (caller.principal_id or ""),
+                ApprovalChallenge.consumed_at.is_(None),
+            )
+        ).all()
+        def _unexpired(row_) -> bool:
+            exp = row_.expires_at
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            return exp > now
+        if any(_unexpired(row_) for row_ in pending):
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi: challenge aktif untuk approver ini."},
+            )
+
     request = approval_service.DecisionRequest(
         plan_id=row.plan_id,
         action_id=action["action_id"],
@@ -287,6 +341,7 @@ def approve_action(
         reason=payload.reason,
         ttl_minutes=payload.ttl_minutes,
         tenant_id=tenant_id,
+        agent_id=payload.agent_id,
         findings=tuple(json.loads(row.findings_json or "[]")),
     )
     try:
@@ -297,7 +352,7 @@ def approve_action(
         db.commit()  # audit deny tidak boleh hilang oleh rollback
         raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
-        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION"):
+        if exc.code in ("AGENT_NOT_ACTIVE", "CAPABILITY_ESCALATION", "AGENT_NOT_FOUND"):
             db.commit()  # audit deny enforcement tidak boleh hilang oleh rollback
         else:
             db.rollback()

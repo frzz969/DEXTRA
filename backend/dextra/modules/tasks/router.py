@@ -25,7 +25,7 @@ from ...database.base import new_id
 from ...database.session import get_db
 from ...models.governance import Mandate
 from ...models.tasks import WORK_STATUSES, Task, WorkPackage
-from ...models.workforce import Agent, AgentAssignment
+from ...models.workforce import Agent, AgentAssignment, effective_lifecycle_status
 from ...repositories import audit as audit_repo
 
 router = APIRouter(tags=["tasks"])
@@ -71,20 +71,21 @@ _TASK_MANDATE_ACTIONS = frozenset({"create_task", "task"})
 
 def _require_mandate_for_nonhuman(
     db: Session, caller: CallerContext, mandate_id: str | None
-) -> None:
+) -> str | None:
     """Non-session callers need a usable, tenant-scoped, task-action mandate.
 
     Session (human) callers unchanged. Mandates are single-use by design:
     each nonhuman task write needs its own mandate. The nonce is consumed
     atomically (``nonce_used_at IS NULL`` guard, rowcount must be 1) so a
     mandate cannot be replayed across two writes, even concurrently.
-    Consumption and reuse-denial are audited (this module previously had
-    no audit-append pattern; pattern follows the mandates router: deny
-    events are committed before raising, allow events ride the caller's
-    business-write commit).
+    Consumption commits immediately, before the handler body runs: the
+    mandate burns on the attempted write and its allow audit survives a
+    downstream 404/422; downstream failure does not refund the mandate.
+    Reuse-denial likewise commits its audit before raising. Returns the
+    consumed mandate_id (None for session callers).
     """
     if caller.auth_kind == "session":
-        return
+        return None
     if not mandate_id:
         raise HTTPException(
             status_code=403,
@@ -140,7 +141,41 @@ def _require_mandate_for_nonhuman(
         tenant_id=caller.tenant_id,
         detail={"code": "MANDATE_CONSUMED"},
     )
-    db.flush()
+    db.commit()  # consume commits before handler body; no refund on downstream failure
+    return mandate.id
+
+
+def _audit_agent_write(
+    db: Session,
+    caller: CallerContext,
+    *,
+    mandate_id: str | None,
+    resource: str,
+    operation: str,
+    event_type: str,
+    detail: dict | None = None,
+) -> None:
+    """Audit a successful non-session write (3a). Session-human writes are
+    not audited here: this module historically did not audit those paths,
+    and adding noise there is out of scope."""
+    if caller.auth_kind == "session":
+        return
+    actor = caller.principal_id or caller.email or caller.scope
+    merged = {"mandate_id": mandate_id or "", "operation": operation}
+    if detail:
+        merged.update(detail)
+    audit_repo.append_event(
+        db,
+        event_type=event_type,
+        actor=actor,
+        scope=caller.scope,
+        action=operation,
+        resource=resource,
+        decision="allow",
+        mandate_id=mandate_id or "",
+        tenant_id=caller.tenant_id,
+        detail=merged,
+    )
 
 
 def _resolve_package(db: Session, package_id: str, caller: CallerContext) -> WorkPackage:
@@ -261,7 +296,7 @@ def update_work_package(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
     package = _resolve_package(db, package_id, caller)
 
     if payload.status is not None and payload.status not in WORK_STATUSES:
@@ -280,6 +315,8 @@ def update_work_package(
         if value is not None:
             setattr(package, name, value)
 
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=package.id,
+                       operation="update_work_package", event_type="work_package_written_by_agent")
     db.commit()
     return {
         "id": package.id,
@@ -297,10 +334,12 @@ def delete_work_package(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
     package = _resolve_package(db, package_id, caller)
     _drop_assignments(db, [task.id for task in package.tasks])
     db.delete(package)
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=package_id,
+                       operation="delete_work_package", event_type="work_package_written_by_agent")
     db.commit()
     return {"deleted": True, "id": package_id}
 
@@ -320,7 +359,7 @@ def create_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     tenant_id = require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
     #: Relasi lintas tenant ditolak 404 (bukan 403) agar keberadaan package
     #: tenant lain tidak terkonfirmasi. tenant_id selalu dari caller.
     package = _resolve_package(db, payload.work_package_id, caller)
@@ -332,6 +371,9 @@ def create_task(
         tenant_id=tenant_id,
     )
     db.add(task)
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=task.id,
+                       operation="create_task", event_type="task_written_by_agent",
+                       detail={"work_package_id": package.id})
     db.commit()
     return {"id": task.id, "status": task.status}
 
@@ -344,7 +386,7 @@ def update_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
     task = _resolve_task(db, task_id, caller)
 
     if payload.status is not None and payload.status not in WORK_STATUSES:
@@ -358,6 +400,8 @@ def update_task(
         if value is not None:
             setattr(task, name, value)
 
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=task.id,
+                       operation="update_task", event_type="task_written_by_agent")
     db.commit()
     return _serialize_task(task)
 
@@ -370,10 +414,12 @@ def delete_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
     task = _resolve_task(db, task_id, caller)
     _drop_assignments(db, [task.id])
     db.delete(task)
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=task_id,
+                       operation="delete_task", event_type="task_written_by_agent")
     db.commit()
     return {"deleted": True, "id": task_id}
 
@@ -407,13 +453,32 @@ def assign_agent(
     baris yang sudah ada, bukan menggandakannya.
     """
     tenant_id = require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
     task = _resolve_task(db, task_id, caller)
     agent = db.scalar(
         scope_to_tenant(select(Agent).where(Agent.slug == payload.agent_slug), Agent, caller)
     )
     if agent is None:
         raise HTTPException(status_code=404, detail="Agen tidak ditemukan.")
+    lifecycle = effective_lifecycle_status(agent.lifecycle_status)
+    if lifecycle != "ACTIVE":
+        audit_repo.append_event(
+            db,
+            event_type="agent_assignment_denied",
+            actor=caller.principal_id or caller.email or caller.scope,
+            scope=caller.scope,
+            action="assign_agent",
+            resource=task.id,
+            decision="deny",
+            mandate_id=consumed_mandate_id or "",
+            tenant_id=caller.tenant_id,
+            detail={"code": "AGENT_NOT_ACTIVE", "agent_id": agent.id, "lifecycle_status": lifecycle},
+        )
+        db.commit()  # deny audit must survive; no business write follows
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "AGENT_NOT_ACTIVE", "message": "Agen tidak berstatus ACTIVE efektif; penugasan ditolak."},
+        )
 
     existing = db.scalar(
         select(AgentAssignment).where(
@@ -442,6 +507,9 @@ def assign_agent(
     )
     db.add(assignment)
     task.assigned_agent_id = agent.id
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=assignment.id,
+                       operation="assign_agent", event_type="task_assignment_written_by_agent",
+                       detail={"task_id": task.id, "agent_id": agent.id, "role": payload.role})
     try:
         db.commit()
     except IntegrityError:
@@ -482,7 +550,7 @@ def unassign_agent(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, mandate_id)
     task = _resolve_task(db, task_id, caller)
     assignment = db.scalar(
         scope_to_tenant(
@@ -499,6 +567,9 @@ def unassign_agent(
     if task.assigned_agent_id == assignment.agent_id:
         task.assigned_agent_id = None
     db.delete(assignment)
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=assignment_id,
+                       operation="unassign_agent", event_type="task_assignment_written_by_agent",
+                       detail={"task_id": task.id, "agent_id": assignment.agent_id})
     db.commit()
     return {"deleted": True, "id": assignment_id}
 
@@ -519,7 +590,7 @@ def transition_task(
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
     require_tenant(caller)
-    _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
+    consumed_mandate_id = _require_mandate_for_nonhuman(db, caller, payload.mandate_id)
     task = _resolve_task(db, task_id, caller)
     if payload.to_status not in WORK_STATUSES:
         raise HTTPException(status_code=422, detail="Status tidak dikenal.")
@@ -527,5 +598,8 @@ def transition_task(
     if payload.to_status not in allowed:
         raise HTTPException(status_code=422, detail="Transisi tidak diizinkan.")
     task.status = payload.to_status
+    _audit_agent_write(db, caller, mandate_id=consumed_mandate_id, resource=task.id,
+                       operation="transition_task", event_type="task_written_by_agent",
+                       detail={"to_status": payload.to_status})
     db.commit()
     return _serialize_task(task)

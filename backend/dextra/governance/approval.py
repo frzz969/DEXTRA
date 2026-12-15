@@ -45,6 +45,7 @@ class DecisionRequest:
     reason: str = ""
     ttl_minutes: int = 30
     tenant_id: str | None = None
+    agent_id: str | None = None
     findings: tuple[dict, ...] = ()
 
 
@@ -367,6 +368,7 @@ def record_decision(
                     plan_hash=request.plan_hash,
                     ttl_minutes=request.ttl_minutes,
                     tenant_id=request.tenant_id,
+                    agent_id=request.agent_id,
                 ),
             )
         except MandateError:

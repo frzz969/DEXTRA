@@ -305,6 +305,27 @@ def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Ma
         )
 
     moment = now or datetime.now(timezone.utc)
+    # Fail closed (1d): an explicitly supplied agent_id must resolve to a
+    # tenant agent. Silently accepting an unknown/cross-tenant id would let
+    # a bogus mandate carry an unresolvable (unenforced) agent binding.
+    if request.agent_id:
+        explicit_agent = db.scalar(
+            select(Agent).where(
+                Agent.id == request.agent_id,
+                Agent.tenant_id == request.tenant_id,
+            )
+        )
+        if explicit_agent is None:
+            _audit_enforcement_denied(
+                db, code="AGENT_NOT_FOUND",
+                actor=_plan_creator(db, request.plan_id, request.tenant_id) or approval.approver_id or "",
+                tenant_id=request.tenant_id, plan_id=request.plan_id,
+                agent_id=request.agent_id, action_type=request.action_type,
+            )
+            raise MandateError(
+                "AGENT_NOT_FOUND",
+                "Agen yang diminta tidak ditemukan pada tenant ini.",
+            )
     # Delegation+lifecycle enforcement (S1/S2): a linked agent must be
     # effectively ACTIVE, and a delegated child needs an active grant for
     # this action_type. Unlinked/direct agents (legacy) skip the grant check.
@@ -403,20 +424,33 @@ def validate_for_execution(
         agent = db.scalar(
             select(Agent).where(Agent.id == mandate.agent_id, Agent.tenant_id == tenant_id)
         )
-        if agent is not None:
-            try:
-                check_agent_enforcement(
-                    db, agent=agent, action_type=mandate.action_type,
-                    tenant_id=tenant_id, now=now or datetime.now(timezone.utc),
-                )
-            except MandateError as exc:
-                _audit_enforcement_denied(
-                    db, code=exc.code, actor=mandate.owner_principal_id or agent.id,
-                    tenant_id=tenant_id, plan_id=mandate.plan_id,
-                    agent_id=agent.id, action_type=mandate.action_type,
-                    mandate_id=mandate.id,
-                )
-                raise
+        if agent is None:
+            # Fail closed (1d): mandate names an agent that no longer exists
+            # in this tenant (or was always bogus/cross-tenant); never skip.
+            _audit_enforcement_denied(
+                db, code="AGENT_NOT_FOUND",
+                actor=mandate.owner_principal_id or mandate.agent_id,
+                tenant_id=tenant_id, plan_id=mandate.plan_id,
+                agent_id=mandate.agent_id, action_type=mandate.action_type,
+                mandate_id=mandate.id,
+            )
+            raise MandateError(
+                "AGENT_NOT_FOUND",
+                "Agen pada mandate tidak ditemukan pada tenant ini.",
+            )
+        try:
+            check_agent_enforcement(
+                db, agent=agent, action_type=mandate.action_type,
+                tenant_id=tenant_id, now=now or datetime.now(timezone.utc),
+            )
+        except MandateError as exc:
+            _audit_enforcement_denied(
+                db, code=exc.code, actor=mandate.owner_principal_id or agent.id,
+                tenant_id=tenant_id, plan_id=mandate.plan_id,
+                agent_id=agent.id, action_type=mandate.action_type,
+                mandate_id=mandate.id,
+            )
+            raise
     mandate.nonce_used_at = now or datetime.now(timezone.utc)
     mandate.consumed_by_execution_id = execution_id
     db.flush()
