@@ -84,16 +84,21 @@ def _adapter_task(params: dict) -> tuple[str, Path]:
     return rid, path
 
 
+ACTION_ADAPTERS = {
+    "send_email": _adapter_email,
+    "email": _adapter_email,
+    "create_calendar_event": _adapter_calendar,
+    "calendar": _adapter_calendar,
+    "create_task": _adapter_task,
+    "task": _adapter_task,
+}
+
+
 def _dispatch(action_type: str, params: dict) -> tuple[str, Path]:
-    at = (action_type or "").lower()
-    if at == "email":
-        return _adapter_email(params)
-    if at == "calendar":
-        return _adapter_calendar(params)
-    if at == "task":
-        return _adapter_task(params)
-    # default treat as task
-    return _adapter_task(params)
+    adapter = ACTION_ADAPTERS.get((action_type or "").lower())
+    if adapter is None:
+        raise ExecutionError("UNSUPPORTED_ACTION_TYPE", f"Jenis aksi tidak didukung: {action_type}")
+    return adapter(params)
 
 
 def execute(
@@ -107,35 +112,33 @@ def execute(
     correlation_id: str = "",
     tenant_id: str | None = None,
 ) -> Execution:
+    if not tenant_id:
+        raise ExecutionError("TENANT_REQUIRED", "Tenant wajib diisi untuk eksekusi.")
+    if (action_type or "").lower() not in ACTION_ADAPTERS:
+        raise ExecutionError("UNSUPPORTED_ACTION_TYPE", f"Jenis aksi tidak didukung: {action_type}")
     params_digest = mandate_service.params_digest(params)
     key = f"{mandate_id}:{action_id}:{params_digest}"
     existing = db.scalar(select(Execution).where(Execution.idempotency_key == key))
     if existing is not None:
-        if tenant_id is not None and existing.tenant_id != tenant_id:
+        if existing.tenant_id != tenant_id:
             raise ExecutionError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
         return existing
 
-    if tenant_id is not None:
-        owned = db.get(Mandate, mandate_id)
-        if owned is None or owned.tenant_id != tenant_id:
-            raise ExecutionError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
-
-    # explicit mandate tenant mismatch check
-    if tenant_id is not None:
-        m = db.get(Mandate, mandate_id)
-        if m is not None and m.tenant_id != tenant_id:
-            audit_repo.append_event(
-                db, event_type="action_blocked", actor=actor, scope="ops",
-                action=action_type, resource=mandate_id, decision="deny",
-                mandate_id=mandate_id, tenant_id=tenant_id, correlation_id=correlation_id,
-                detail={"code": "MANDATE_TENANT_MISMATCH", "message": "tenant mismatch"},
-            )
-            db.commit()
-            raise ExecutionError("MANDATE_TENANT_MISMATCH", "Mandate tenant mismatch.")
+    owned = db.get(Mandate, mandate_id)
+    if owned is None or owned.tenant_id != tenant_id:
+        audit_repo.append_event(
+            db, event_type="action_blocked", actor=actor, scope="ops",
+            action=action_type, resource=mandate_id, decision="deny",
+            mandate_id=mandate_id, tenant_id=tenant_id, correlation_id=correlation_id,
+            detail={"code": "MANDATE_TENANT_MISMATCH", "message": "tenant mismatch"},
+        )
+        db.commit()
+        raise ExecutionError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
 
     try:
         mandate = mandate_service.validate_for_execution(
-            db, mandate_id=mandate_id, action_id=action_id, params=params
+            db, mandate_id=mandate_id, action_id=action_id, params=params,
+            tenant_id=tenant_id, action_type=action_type,
         )
     except MandateError as exc:
         audit_repo.append_event(

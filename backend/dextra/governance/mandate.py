@@ -53,9 +53,11 @@ def issue(db: Session, request: IssueRequest, now: datetime | None = None) -> Ma
     approval = db.get(Approval, request.approval_id)
     if approval is None:
         raise MandateError("APPROVAL_NOT_FOUND", "Approval tidak ditemukan.")
+    if not request.tenant_id:
+        raise MandateError("TENANT_REQUIRED", "Tenant wajib diisi untuk menerbitkan mandate.")
     # Approval dan mandate harus berada di tenant yang sama. Approval tanpa
     # tenant (baris lama) tidak boleh menerbitkan mandate bertuan.
-    if request.tenant_id is not None and approval.tenant_id != request.tenant_id:
+    if approval.tenant_id != request.tenant_id:
         raise MandateError(
             "APPROVAL_TENANT_MISMATCH",
             "Approval ini bukan milik tenant pemanggil.",
@@ -107,11 +109,20 @@ def validate_for_execution(
     mandate_id: str,
     action_id: str,
     params: dict,
+    tenant_id: str | None = None,
+    action_type: str | None = None,
+    execution_id: str | None = None,
     now: datetime | None = None,
 ) -> Mandate:
-    """Dipanggil tepat sebelum aksi dijalankan, bukan hanya saat approval."""
+    """Dipanggil tepat sebelum aksi dijalankan, bukan hanya saat approval.
+
+    Nonce dikonsumsi di sini; pemanggil memeriksa idempotency key sebelumnya,
+    jadi retry identik mengembalikan eksekusi lama tanpa validasi ulang.
+    """
+    if not tenant_id:
+        raise MandateError("TENANT_REQUIRED", "Tenant wajib diisi untuk validasi mandate.")
     mandate = db.get(Mandate, mandate_id)
-    if mandate is None:
+    if mandate is None or mandate.tenant_id != tenant_id:
         raise MandateError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
     if mandate.revoked_at is not None:
         raise MandateError("MANDATE_REVOKED", "Mandate sudah dicabut.")
@@ -123,15 +134,28 @@ def validate_for_execution(
             "ACTION_NOT_IN_MANDATE",
             f"Mandate mengikat aksi {mandate.action_id}, bukan {action_id}.",
         )
+    if action_type is not None and mandate.action_type != action_type:
+        raise MandateError(
+            "ACTION_TYPE_MISMATCH",
+            f"Mandate mengikat action_type {mandate.action_type}, bukan {action_type}.",
+        )
     if mandate.params_hash != params_digest(params):
         raise MandateError(
             "PARAMS_CHANGED",
             "Parameter aksi berubah sejak disetujui; mandate tidak berlaku.",
         )
+    if mandate.nonce_used_at is not None:
+        raise MandateError(
+            "NONCE_ALREADY_USED",
+            "Nonce mandate sudah dipakai; mandate tidak dapat dieksekusi lagi.",
+        )
     if mandate.status in ("expired", "completed", "cancelled", "rejected"):
         raise MandateError("MANDATE_NOT_USABLE", f"Mandate berstatus {mandate.status}.")
     if not mandate.is_usable(now):
         raise MandateError("MANDATE_EXPIRED", "Mandate sudah kedaluwarsa.")
+    mandate.nonce_used_at = now or datetime.now(timezone.utc)
+    mandate.consumed_by_execution_id = execution_id
+    db.flush()
     return mandate
 
 

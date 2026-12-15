@@ -54,6 +54,20 @@ def _as_utc(value: datetime | None) -> datetime | None:
     return value.astimezone(timezone.utc)
 
 
+#: Capability tata kelola yang tidak boleh dipegang identitas mesin agent/worker.
+RESERVED_SERVICE_CAPABILITIES = ("approve", "issue_mandate", "revoke_mandate")
+RESERVED_SERVICE_KINDS = ("agent", "worker")
+
+
+def _reject_reserved_service_scopes(kind: str, scopes) -> None:
+    if kind in RESERVED_SERVICE_KINDS:
+        bad = [s for s in scopes if s in RESERVED_SERVICE_CAPABILITIES]
+        if bad:
+            raise CredentialError(
+                "Service account agent/worker tidak boleh memegang capability: " + ", ".join(sorted(bad))
+            )
+
+
 def _normalise_scopes(scopes: list[str] | tuple[str, ...]) -> tuple[str, ...]:
     unknown = [s for s in scopes if s not in CAPABILITIES]
     if unknown:
@@ -76,6 +90,7 @@ def create_service_account(
 
     if kind not in SERVICE_ACCOUNT_KINDS:
         raise CredentialError("Jenis service account tidak dikenal.")
+    _reject_reserved_service_scopes(kind, scopes)
     if not name.strip():
         raise CredentialError("Nama service account wajib diisi.")
     if tenant_repo.get_tenant(db, tenant_id) is None:
@@ -169,6 +184,7 @@ def issue_token(
         )
         if account is None or not account.is_active():
             raise CredentialError("Service account tidak aktif.")
+        _reject_reserved_service_scopes(account.kind, requested)
         allowed = set(json.loads(account.scopes_json or "[]"))
 
     # Scope token tidak boleh melebihi wewenang pemiliknya.

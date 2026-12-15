@@ -34,6 +34,7 @@ from ...core.security import CallerContext, require_capability
 from ...database.base import new_id
 from ...database.session import get_db
 from ...governance import approval as approval_service
+from ...governance.approval import PolicyDenied
 from ...governance.mandate import MandateError
 from ...models.office import OfficePlanRequest
 from ...repositories import audit as audit_repo
@@ -104,6 +105,9 @@ def submit_plan(
         return _serialize(existing)
 
     actions = [action.model_dump() for action in payload.actions]
+    computed = _hash_actions(actions)
+    if payload.plan_hash and payload.plan_hash != computed:
+        raise HTTPException(status_code=422, detail={"code": "PLAN_HASH_MISMATCH", "message": "plan_hash mismatch"})
     seen = set()
     for action in actions:
         if action["action_id"] in seen:
@@ -117,7 +121,7 @@ def submit_plan(
         tenant_id=tenant_id,
         request_id=payload.request_id,
         plan_id=payload.plan_id,
-        plan_hash=payload.plan_hash or _hash_actions(actions),
+        plan_hash=computed,
         source_json=json.dumps(payload.source, sort_keys=True),
         document_json=json.dumps(payload.document, sort_keys=True),
         actions_json=json.dumps(actions, sort_keys=True),
@@ -217,11 +221,15 @@ def approve_action(
         reason=payload.reason,
         ttl_minutes=payload.ttl_minutes,
         tenant_id=tenant_id,
+        findings=tuple(json.loads(row.findings_json or "[]")),
     )
     try:
         approval, mandate = approval_service.record_decision(
             db, request, actor="office_agent", scope=caller.scope
         )
+    except PolicyDenied as exc:
+        db.commit()  # audit deny tidak boleh hilang oleh rollback
+        raise HTTPException(status_code=409, detail={"code": exc.evaluation.reason_code, "message": exc.evaluation.detail}) from exc
     except MandateError as exc:
         db.rollback()
         raise HTTPException(

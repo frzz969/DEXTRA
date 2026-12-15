@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...core.authz import scope_to_tenant
+from ...core.authz import require_tenant, scope_to_tenant
 from ...core.security import CallerContext, get_caller, require_capability
 from ...database.session import get_db
 from ...models.execution import Execution
@@ -65,7 +65,7 @@ def create_execution(
             action_type=payload.action_type,
             params=payload.params,
             correlation_id=payload.correlation_id,
-            tenant_id=caller.tenant_id,
+            tenant_id=require_tenant(caller),
         )
     except ExecutionError as exc:
         # 409: permintaan sah tetapi ditolak aturan, bukan kesalahan klien.
