@@ -251,6 +251,10 @@
                     '</div>' +
                     '<div class="tiny muted u-mb-1">Isi persis</div>' +
                     '<pre class="code-block code-block--tall">' + esc(a.content.body) + '</pre>' +
+                    (a.params && Object.keys(a.params).length
+                      ? '<div class="tiny muted u-mb-1 u-mt-3">Parameter</div>' +
+                        '<pre class="code-block">' + esc(JSON.stringify(a.params, null, 2)) + '</pre>'
+                      : '') +
                   '</div></div>';
               }).join('') +
             '</div></div>' +
@@ -313,12 +317,41 @@
         '<div class="u-mt-1">' + (p.mandate_id ? 'Mandat ' + esc(p.mandate_id) : 'Keputusan tercatat di audit trail.') + '</div></div></div>' +
         '<a class="btn btn--secondary btn--block u-mt-3" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">Lihat detail</a></div>';
     }
+    /* Decision context built only from fields present on this plan object.
+     * Rows with no source value are omitted, never filled in. */
+    var ctxActs = p.actions || [];
+    var ctxTargets = [];
+    ctxActs.forEach(function (a) {
+      if (a.target && a.target.masked_address && ctxTargets.indexOf(a.target.masked_address) < 0) ctxTargets.push(a.target.masked_address);
+    });
+    var ctxSpec = p.specialist ? (store.specialist(p.specialist) || {}).name : null;
+    var ctxRows = '';
+    if (p.requester) ctxRows += '<dt>Peminta</dt><dd>' + esc(p.requester) + '</dd>';
+    if (ctxSpec) ctxRows += '<dt>Spesialis</dt><dd>' + esc(ctxSpec) + '</dd>';
+    if (p.intent) ctxRows += '<dt>Tujuan</dt><dd>' + esc(p.intent) + '</dd>';
+    if (ctxTargets.length) ctxRows += '<dt>Target</dt><dd class="mono tiny">' + esc(ctxTargets.join(', ')) + '</dd>';
+    if (p.risk) ctxRows += '<dt>Risiko</dt><dd>' + D.riskBadge(p.risk) + '</dd>';
+    if ((p.findings || []).length) {
+      ctxRows += '<dt>Temuan</dt><dd>' + p.findings.map(function (f) {
+        return '<span class="badge badge--' + (f.severity === 'blocking' ? 'danger' : f.severity === 'warning' ? 'warning' : 'outline') + '">' + esc(f.code) + '</span>';
+      }).join(' ') + '</dd>';
+    }
+    if (p.plan_hash) ctxRows += '<dt>Sidik rencana</dt><dd class="mono tiny">' + esc(String(p.plan_hash).slice(0, 16)) + '…</dd>';
+    var ctxBlock = ctxRows
+      ? '<div class="u-mb-3"><div class="tiny muted u-mb-1">Konteks keputusan</div><dl class="def-list">' + ctxRows + '</dl></div>'
+      : '';
+    var ctxConsequence = '<div class="tiny muted lh-15 u-mb-3">Konsekuensi menurut data saat ini: ' +
+      ctxActs.length + ' tindakan terikat keputusan ini' +
+      (p.mandate_id ? ' · mandat <span class="mono">' + esc(p.mandate_id) + '</span> sudah terbit' : ' · mandat belum terbit') +
+      ' · status <span class="mono">' + esc(store.displayStatus ? store.displayStatus(p) : (p.status || '')) + '</span>.</div>';
+
     return '<div class="card__head"><div><h2>Keputusan Anda</h2><p>Setiap keputusan tercatat atas nama Anda</p></div></div>' +
       '<div class="card__body">' +
         (o.isBlocked
           ? '<div class="banner banner--danger u-mb-3"><span class="material-symbols-outlined">block</span>' +
             '<div><b>Persetujuan dinonaktifkan.</b> Kebijakan memblokir rencana ini. Perbaiki temuan lebih dulu, atau tolak dengan alasan.</div></div>'
           : '<p class="small muted u-mb-3 lh-15">Dengan menyetujui, Anda menerbitkan mandat untuk tindakan persis di samping. Mandat terikat pada sidik rencana dan tidak dapat dipakai untuk versi lain.</p>') +
+        ctxBlock + ctxConsequence +
         '<div class="field u-mb-3"><label class="field__label" for="note">Catatan (opsional)</label>' +
           '<textarea class="textarea" id="note" placeholder="Alasan keputusan, konteks tambahan…" style="min-height:72px"></textarea>' +
           '<div class="field__hint">Catatan tersimpan di audit trail bersama keputusan.</div></div>' +

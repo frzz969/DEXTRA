@@ -15,13 +15,59 @@
   var D = window.DEXTRA, U = D.util, ui = D.ui, esc = U.esc;
   var store = D.store;
 
+  /* Only fields the data actually carries are rendered. The live roster
+   * (core.js) keeps exactly id/name/role/limits/tools; demo rows may also
+   * carry status/capabilities/etc. Absent field means absent section. */
+  function asList(v) {
+    if (!v) return [];
+    return Array.isArray(v) ? v.filter(Boolean) : [v];
+  }
+  function modelOf(s) { return s.model || s.provider || s.model_provider || null; }
+  function statusBadge(s) {
+    if (!s.status) return '';
+    var tone = { active: 'success', suspended: 'danger', revoked: 'danger', deprecated: 'warning', offline: 'warning', registered: 'info', verified: 'info' }[String(s.status).toLowerCase()] || 'outline';
+    return '<span class="badge badge--' + tone + '">' + esc(s.status) + '</span>';
+  }
+  function plansFor(s) {
+    return (store.plans || []).filter(function (p) { return p.specialist && p.specialist === s.id; });
+  }
+  function tagSection(title, items) {
+    if (!items.length) return '';
+    return '<div class="divider"></div><h3 class="u-mb-2">' + title + '</h3>' +
+      '<div class="tag-row">' + items.map(function (t) { return '<span class="tag mono">' + esc(t) + '</span>'; }).join('') + '</div>';
+  }
+
   function openSpecialist(s) {
+    var relatedPlans = plansFor(s);
+    var relatedAudit = (store.audit || []).filter(function (e) {
+      return e.actor === s.id || e.actor === s.name;
+    }).slice(0, 5);
     ui.drawer({
       eyebrow: 'Spesialis AI',
       title: s.name,
       subtitle: 'workbuddy/agents/' + s.id + '.md',
       body:
-        '<p class="small text-2" style="line-height:1.65">' + esc(s.role) + '</p>' +
+        '<div class="row u-gap-2 u-mb-2">' + statusBadge(s) +
+          (modelOf(s) ? '<span class="badge badge--outline mono">' + esc(modelOf(s)) + '</span>' : '') + '</div>' +
+        '<p class="small text-2 lh-16">' + esc(s.role) + '</p>' +
+        (s.desc ? '<p class="small muted lh-16 u-mt-2">' + esc(s.desc) + '</p>' : '') +
+        tagSection('Capabilities', asList(s.capabilities)) +
+        tagSection('Skills', asList(s.skills)) +
+        (s.mandates ? '<div class="divider"></div><h3 class="u-mb-2">Mandat</h3><p class="small muted lh-16">' + esc(s.mandates) + '</p>' : '') +
+        (relatedPlans.length
+          ? '<div class="divider"></div><h3 class="u-mb-2">Work package terkait</h3><div class="stack u-gap-1">' +
+            relatedPlans.slice(0, 5).map(function (p) {
+              return '<div class="row u-gap-2"><a class="mono tiny text-brand" href="#/work-packages/' + encodeURIComponent(p.plan_id) + '">' + esc(p.plan_id) + '</a>' +
+                '<span class="tiny muted">' + esc(store.displayStatus ? store.displayStatus(p) : (p.status || '')) + '</span></div>';
+            }).join('') + '</div>'
+          : '') +
+        (relatedAudit.length
+          ? '<div class="divider"></div><h3 class="u-mb-2">Audit terkait</h3><div class="stack u-gap-1">' +
+            relatedAudit.map(function (e) {
+              return '<div class="row u-gap-2"><span class="tiny mono">' + esc(String(e.type || '').replace(/_/g, ' ')) + '</span>' +
+                '<span class="tiny muted">' + esc(U.rel(e.at)) + '</span></div>';
+            }).join('') + '</div>'
+          : '') +
         '<div class="divider"></div>' +
         '<h3 class="u-mb-2">Batas yang dinyatakan</h3>' +
         (s.limits.length
@@ -93,8 +139,17 @@
               '<span class="spec-avatar"><span class="material-symbols-outlined">smart_toy</span></span>' +
               '<div class="fill minw-0"><h3>' + esc(s.name) + '</h3>' +
               '<div class="role">' + esc(s.id) + '</div></div>' +
+              statusBadge(s) +
             '</div>' +
             '<p class="spec-card__desc">' + esc(s.role) + '</p>' +
+            (modelOf(s) ? '<div class="tiny muted u-mt-1">Model/provider <span class="mono">' + esc(modelOf(s)) + '</span></div>' : '') +
+            (plansFor(s).length ? '<div class="u-mt-2"><span class="badge badge--outline">' + plansFor(s).length + ' work package terkait</span></div>' : '') +
+            (asList(s.capabilities).length
+              ? '<div class="tag-row u-mt-2">' + asList(s.capabilities).slice(0, 3).map(function (c) { return '<span class="tag mono">' + esc(c) + '</span>'; }).join('') + '</div>'
+              : '') +
+            (asList(s.skills).length
+              ? '<div class="tag-row u-mt-2">' + asList(s.skills).slice(0, 3).map(function (c) { return '<span class="tag mono">' + esc(c) + '</span>'; }).join('') + '</div>'
+              : '') +
             '<div class="stack u-gap-1 u-mt-1">' +
               s.limits.slice(0, 3).map(function (l) {
                 return '<div class="row u-gap-2 items-start">' +

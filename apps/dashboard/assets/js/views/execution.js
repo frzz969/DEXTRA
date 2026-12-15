@@ -18,9 +18,13 @@
     var derived = store.executions.filter(function (e) { return e.source === 'audit'; });
     var recorded = store.executions.filter(function (e) { return e.source !== 'audit'; });
 
+    /* Status buckets come only from result values the store actually carries
+     * (sent/failed/blocked, plus null for audit-derived rows). There is no
+     * running/queued/rejected execution state in this data, so no such tab. */
+    function bucket(r) { return r ? r : 'unrecorded'; }
     function rows() {
       return store.executions.filter(function (e) {
-        if (filter.result !== 'all' && e.result !== filter.result) return false;
+        if (filter.result !== 'all' && bucket(e.result) !== filter.result) return false;
         if (filter.q && ((e.execution_id || '') + ' ' + (e.plan_id || '') + ' ' + (e.mandate_id || '')).toLowerCase().indexOf(filter.q.toLowerCase()) < 0) return false;
         return true;
       }).slice().sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
@@ -30,10 +34,24 @@
     var fail = recorded.filter(function (e) { return e.result === 'failed'; }).length;
     var avg = Math.round(recorded.reduce(function (a, e) { return a + (e.duration_ms || 0); }, 0) / (recorded.length || 1));
 
+    function countBucket(key) {
+      return store.executions.filter(function (e) { return bucket(e.result) === key; }).length;
+    }
+    var tabsHtml =
+      '<div class="segmented" id="result-tabs">' +
+        [['all', 'Semua', store.executions.length],
+         ['sent', RESULT.sent.label, countBucket('sent')],
+         ['failed', RESULT.failed.label, countBucket('failed')],
+         ['blocked', RESULT.blocked.label, countBucket('blocked')],
+         ['unrecorded', 'Tidak tercatat', countBucket('unrecorded')]].map(function (t) {
+          return '<button data-r="' + t[0] + '"' + (filter.result === t[0] ? ' class="is-active"' : '') + '>' + t[1] + ' <span class="faint">' + t[2] + '</span></button>';
+        }).join('') +
+      '</div>';
+
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Work Management · Execution History',
-        title: 'Execution History',
+        eyebrow: 'Work Management · Execution Center',
+        title: 'Execution Center',
         desc: 'Setiap baris berasal dari rekaman executor. Tidak ada eksekusi tanpa mandat aktif yang hash-nya cocok.',
         actions: '<button class="btn btn--secondary" id="export"><span class="material-symbols-outlined">download</span>Ekspor</button>' +
           '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit trail</a>'
@@ -50,10 +68,10 @@
         ui.kpi({ label: 'Durasi rata-rata', value: recorded.length ? avg : '—', unit: recorded.length ? 'ms' : '', icon: 'timer', foot: '<span class="material-symbols-outlined">bolt</span>Adapter mock' }) +
       '</div>' +
       '<div class="card">' +
-        '<div class="card__head"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
+        '<div class="card__head flex-wrap u-gap-2"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
+          tabsHtml +
           '<div class="input-wrap search-grow"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari ID…"></div>' +
-          ui.select('result', [{ value: 'all', label: 'Semua hasil' }, { value: 'sent', label: 'Berhasil' }, { value: 'failed', label: 'Gagal' }], 'all', 'class="select-sm"') +
         '</div>' +
         '<div id="host"></div>' +
       '</div>';
@@ -79,6 +97,7 @@
               '<div class="cell-sub truncate cell-truncate">' + esc(p ? p.intent : '—') + '</div>';
           }},
           { key: 'mandate_id', label: 'Mandat', width: '110px', render: function (e) { return '<span class="mono tiny">' + esc(e.mandate_id || '—') + '</span>'; } },
+          { key: 'action_id', label: 'Tindakan', width: '120px', render: function (e) { return e.action_id ? '<span class="mono tiny">' + esc(e.action_id) + '</span>' : '<span class="faint tiny">tidak tercatat</span>'; } },
           { key: 'adapter', label: 'Adapter', width: '130px', render: function (e) { return '<span class="badge badge--outline">' + esc(e.adapter) + '</span>'; } },
           { key: 'result', label: 'Hasil', width: '118px', render: function (e) {
             if (!e.result) {
@@ -133,7 +152,14 @@
     }
 
     root.querySelector('#q').addEventListener('input', U.debounce(function (e) { filter.q = e.target.value; paint(); }, 180));
-    root.querySelector('#result').addEventListener('change', function (e) { filter.result = e.target.value; paint(); });
+    root.querySelectorAll('#result-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.querySelectorAll('#result-tabs button').forEach(function (x) { x.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        filter.result = b.getAttribute('data-r');
+        paint();
+      });
+    });
     root.querySelector('#export').addEventListener('click', function () {
       var data = [['Eksekusi', 'Work package', 'Mandat', 'Adapter', 'Hasil', 'Durasi (ms)', 'Waktu']];
       store.executions.forEach(function (e) { data.push([e.execution_id, e.plan_id, e.mandate_id || '', e.adapter, e.result, e.duration_ms, e.at]); });

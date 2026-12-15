@@ -148,6 +148,12 @@
     var expired = expiredMandates();
     var soon = expiringSoon();
     var failed = failedExecutions();
+    /* Authentication events exist only if the audit log carries them. The
+     * store holds no session/token/service-identity records for this view,
+     * so those sections are omitted rather than sourced from elsewhere. */
+    var authEvents = eventsInWindow().filter(function (e) {
+      return /login|logout|auth|session|mfa|token/.test(e.type || '');
+    }).slice(0, 5);
 
     root.innerHTML =
       ui.pageHead({
@@ -161,6 +167,7 @@
         'Tidak ada sensor yang menunggu kejadian di latar belakang, jadi jangan menganggapnya sebagai peringatan langsung.' +
       '</div></div>' +
 
+      '<h2 class="u-mb-2">Ikhtisar</h2>' +
       '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({
           label: 'Penolakan', value: String(d.length), icon: 'block',
@@ -184,6 +191,7 @@
         }) +
       '</div>' +
 
+      '<h2 class="u-mb-2">Integritas audit dan mandat</h2>' +
       '<div class="grid grid--2 u-gap-4 u-mb-4">' +
         integrityCard() +
         ui.card({
@@ -204,6 +212,19 @@
         }) +
       '</div>' +
 
+      (authEvents.length
+        ? '<h2 class="u-mb-2">Peristiwa autentikasi</h2>' +
+          ui.card({
+            title: 'Peristiwa autentikasi',
+            desc: 'Dari audit log pada rentang waktu terpilih',
+            body: '<dl class="def-list">' + authEvents.map(function (e) {
+              return '<dt class="mono tiny">' + esc(String(e.type).replace(/_/g, ' ')) + '</dt><dd><span class="tiny muted">' +
+                esc(U.actorName(e.actor)) + ' · ' + esc(U.fmtDate(e.at)) + '</span></dd>';
+            }).join('') + '</dl>'
+          }) + '<div class="u-mb-4"></div>'
+        : '') +
+
+      '<h2 class="u-mb-2">Peristiwa keamanan</h2>' +
       '<div class="card"><div class="card__head flex-wrap u-gap-2">' +
         '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
           '<input class="input input--icon" id="q" placeholder="Cari aktor, plan, reason code…"></div>' +
