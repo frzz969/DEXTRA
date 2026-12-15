@@ -158,7 +158,7 @@ export default function ChallengePanel() {
           <span className="material-symbols-outlined" aria-hidden="true">error</span>
           <span>
             <strong>Gagal mengirim.</strong> {result.error}
-            {result.status === 409 && " (konflik mandat — periksa status mandat aktif)."}
+            {result.status === 409 && " (konflik mandat, periksa status mandat aktif)."}
           </span>
         </div>
       )}

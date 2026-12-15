@@ -44,7 +44,7 @@ export default async function DataManagementPage() {
           (<code className="mono">GET /data/export</code>,{" "}
           <code className="mono">POST /data/reset</code>), tetapi masing-masing menuntut capability
           berbeda. Di sana tombol ditampilkan mati beserta alasannya bila token Anda tidak
-          memilikinya — bukan disembunyikan, dan bukan dibuat seolah berhasil.
+          memilikinya, bukan disembunyikan, dan bukan dibuat seolah berhasil.
         </span>
       </div>
 
@@ -55,7 +55,7 @@ export default async function DataManagementPage() {
             {verify.data.ok ? "verified_user" : "gpp_bad"}
           </span>
           <span>
-            Rantai audit {verify.data.ok ? "utuh" : "RUSAK"} — {verify.data.checked ?? 0} entri diperiksa
+            Rantai audit {verify.data.ok ? "utuh" : "RUSAK"}, {verify.data.checked ?? 0} entri diperiksa
             {verify.data.broken_at_seq !== undefined && <> · terputus di seq #{verify.data.broken_at_seq}</>}.
           </span>
         </div>

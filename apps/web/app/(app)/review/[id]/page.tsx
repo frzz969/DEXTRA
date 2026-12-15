@@ -20,7 +20,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  return { title: `Review ${id} — DEXTRA` };
+  return { title: `Review ${id} · DEXTRA` };
 }
 
 function str(value: unknown): string {
@@ -28,7 +28,7 @@ function str(value: unknown): string {
 }
 
 function fmtAt(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? iso
@@ -175,14 +175,14 @@ export default async function ReviewDetailPage({
             <span className="tiny" style={{ display: "block", marginTop: 4 }}>
               {forbidden ? (
                 <>
-                  Server menolak atas nama peran Anda — lihat{" "}
+                  Server menolak atas nama peran Anda, lihat{" "}
                   <Link href="/forbidden?need=view_own">halaman wewenang</Link>.
                 </>
               ) : (
                 <>
                   Endpoint <code className="mono">GET /office-agent/plans/{"{id}"}</code>{" "}
                   membutuhkan identitas yang terikat tenant. Bila pesannya menyebut tenant,
-                  itu sebabnya — bukan plan yang hilang.
+                  itu sebabnya, bukan plan yang hilang.
                 </>
               )}
             </span>
@@ -263,7 +263,7 @@ export default async function ReviewDetailPage({
                     : `${Object.keys(plan.validation).length} kunci dilaporkan`}
                 </dd>
                 <dt>Sidik rencana</dt>
-                <dd className="mono tiny">{plan.plan_hash || "—"}</dd>
+                <dd className="mono tiny">{plan.plan_hash || "tidak tersedia"}</dd>
               </dl>
             </div>
           </section>
@@ -558,7 +558,7 @@ export default async function ReviewDetailPage({
                         </td>
                         <td className="mono tiny">
                           {matched.length === 0
-                            ? "—"
+                            ? "tidak tersedia"
                             : matched.map((finding) => str(finding.code) || "?").join(", ")}
                         </td>
                       </tr>

@@ -139,7 +139,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
             {/* Judul ini menyatakan arti angkanya. DEXTRA belum menyimpan
              * status baca, jadi "belum dibaca" akan menjadi klaim palsu. */}
             <div className="tiny muted">
-              Bukan status &quot;belum dibaca&quot; — DEXTRA belum menyimpan
+              Bukan status &quot;belum dibaca&quot; · DEXTRA belum menyimpan
               status baca. Angka ini menghitung hal yang menunggu tindakan.
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function NotificationBellClient({ feed }: { feed: NotificationFee
                 })}
               </ul>
               <div className="nb-unavailable__hint">
-                Bagian yang gagal tidak dihitung sebagai nol — jumlah di atas
+                Bagian yang gagal tidak dihitung sebagai nol, jumlah di atas
                 hanya mencakup sumber yang benar-benar terbaca.
               </div>
             </div>

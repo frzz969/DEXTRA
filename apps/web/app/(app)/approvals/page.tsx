@@ -27,13 +27,13 @@ const DECISION_TONE: Record<string, string> = {
 };
 
 function fmtAt(at: string | null): string {
-  if (!at) return "—";
+  if (!at) return "tidak tersedia";
   const d = new Date(at);
   return Number.isNaN(d.getTime()) ? at : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "medium" });
 }
 
 function fmtParams(params?: Record<string, unknown>): string {
-  if (!params || Object.keys(params).length === 0) return "—";
+  if (!params || Object.keys(params).length === 0) return "tidak tersedia";
   return JSON.stringify(params);
 }
 
@@ -86,7 +86,7 @@ export default async function ApprovalsPage({
               <span className="badge badge--warning">{plan.status}</span>
             </div>
             <p className="field__hint" style={{ margin: "var(--s-2) 0" }}>
-              Hash: <span className="mono">{plan.plan_hash ?? "—"}</span> · {plan.actions.length} aksi
+              Hash: <span className="mono">{plan.plan_hash ?? "tidak tersedia"}</span> · {plan.actions.length} aksi
             </p>
             <div className="table-wrap">
               <table className="table table--compact">
@@ -127,9 +127,9 @@ export default async function ApprovalsPage({
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(item.decided_at)}</td>
                     <td><span className={`badge ${DECISION_TONE[item.decision?.toLowerCase()] ?? "badge--outline"}`}>{item.decision}</span></td>
                     <td className="mono truncate" style={{ maxWidth: 160 }} title={item.plan_id}>{item.plan_id}</td>
-                    <td className="truncate" style={{ maxWidth: 140 }} title={item.approver_id ?? ""}>{item.approver_id ?? "—"}</td>
-                    <td className="truncate" style={{ maxWidth: 280 }} title={item.reason ?? ""}>{item.reason ?? "—"}</td>
-                    <td className="mono truncate" style={{ maxWidth: 160 }} title={item.mandate_id ?? ""}>{item.mandate_id ?? "—"}</td>
+                    <td className="truncate" style={{ maxWidth: 140 }} title={item.approver_id ?? ""}>{item.approver_id ?? "tidak tersedia"}</td>
+                    <td className="truncate" style={{ maxWidth: 280 }} title={item.reason ?? ""}>{item.reason ?? "tidak tersedia"}</td>
+                    <td className="mono truncate" style={{ maxWidth: 160 }} title={item.mandate_id ?? ""}>{item.mandate_id ?? "tidak tersedia"}</td>
                   </tr>
                 ))}
               </tbody>

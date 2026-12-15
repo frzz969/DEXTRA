@@ -7,7 +7,7 @@ export const metadata = { title: "Service Identity" };
 export const dynamic = "force-dynamic";
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -37,7 +37,7 @@ export default async function ServiceIdentitiesPage({
       <header className="page-head">
         <div className="page-head__text">
           <h1>Service Identity</h1>
-          <p>Service account untuk integrasi mesin-ke-mesin. Secret token tidak pernah ditampilkan — hanya prefix dan status token.</p>
+          <p>Service account untuk integrasi mesin-ke-mesin. Secret token tidak pernah ditampilkan, hanya prefix dan status token.</p>
         </div>
       </header>
 
@@ -95,7 +95,7 @@ export default async function ServiceIdentitiesPage({
                   </td>
                   <td className="mono">{a.kind}</td>
                   <td><span className={`badge ${a.status === "revoked" ? "badge--danger" : "badge--success"}`}>{a.status}</span></td>
-                  <td><span className="tiny muted">{(a.scopes ?? []).join(", ") || "—"}</span></td>
+                  <td><span className="tiny muted">{(a.scopes ?? []).join(", ") || "tidak tersedia"}</span></td>
                   <td className="num">{a.token_count ?? 0}</td>
                   <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtDate(a.created_at)}</td>
                 </tr>

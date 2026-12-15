@@ -89,7 +89,7 @@ export default function PolicyEvaluatePanel() {
           <span className="material-symbols-outlined" aria-hidden="true">verified</span>
           <span>
             Keputusan: <strong>{result.decision}</strong> · Kode: <span className="mono">{result.reason_code}</span>
-            {result.detail ? ` — ${result.detail}` : ""}
+            {result.detail ? `, ${result.detail}` : ""}
           </span>
         </div>
       )}

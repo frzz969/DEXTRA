@@ -55,7 +55,7 @@ export default function CopyExportButtons({
         Ekspor JSON
       </button>
       <span role="status" aria-live="polite" className="field__hint" style={{ alignSelf: "center" }}>
-        {copied === "ok" ? "ID disalin." : copied === "fail" ? "Clipboard ditolak browser — salin manual dari ID di bawah." : ""}
+        {copied === "ok" ? "ID disalin." : copied === "fail" ? "Clipboard ditolak browser, salin manual dari ID di bawah." : ""}
       </span>
     </div>
   );

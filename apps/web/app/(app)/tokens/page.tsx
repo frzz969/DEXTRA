@@ -45,7 +45,7 @@ function SectionUnavailable({ title, error }: { title: string; error: string }) 
 }
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("id-ID", { dateStyle: "medium" });
 }
@@ -154,7 +154,7 @@ export default async function TokensPage() {
         <div className="banner banner--warning" role="status" style={{ marginTop: "var(--s-3)" }}>
           <span className="material-symbols-outlined" aria-hidden="true">info</span>
           <span>
-            Membuat token butuh sesi login manusia{meta.ok ? <> — jalur masuk saat ini <span className="mono">{meta.data.auth_kind}</span></> : null}.
+            Membuat token butuh sesi login manusia{meta.ok ? <>, jalur masuk saat ini <span className="mono">{meta.data.auth_kind}</span></> : null}.
             Masuk lewat halaman login, lalu kembali ke sini.
           </span>
         </div>
@@ -199,7 +199,7 @@ export default async function TokensPage() {
                       {account.status === "active" ? (
                         <ServiceAccountRevokeButton accountId={account.id} />
                       ) : (
-                        <span className="cell-sub">—</span>
+                        <span className="cell-sub">tidak tersedia</span>
                       )}
                     </td>
                   </tr>

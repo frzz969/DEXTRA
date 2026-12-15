@@ -2,17 +2,17 @@ import Link from "next/link";
 import { Unavailable } from "@/components/states";
 
 export function fmtDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("id-ID", { dateStyle: "medium" });
 }
 export function fmtDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 }
 export function fmtDuration(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+  if (ms == null) return "tidak tersedia";
   if (ms < 1000) return `${ms} ms`;
   const s = ms / 1000;
   if (s < 60) return `${s.toFixed(1)} dtk`;

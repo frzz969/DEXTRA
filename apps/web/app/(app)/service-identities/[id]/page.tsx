@@ -7,7 +7,7 @@ export const metadata = { title: "Detail service account" };
 export const dynamic = "force-dynamic";
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -48,10 +48,10 @@ export default async function ServiceIdentityDetailPage({ params }: { params: Pr
             </div>
             <dl className="card__body" style={{ display: "grid", gap: "var(--s-3)", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
               <div><dt className="field__label">Kind</dt><dd className="mono" style={{ margin: "4px 0 0" }}>{result.data.kind}</dd></div>
-              <div><dt className="field__label">Deskripsi</dt><dd style={{ margin: "4px 0 0" }}>{result.data.description || "—"}</dd></div>
+              <div><dt className="field__label">Deskripsi</dt><dd style={{ margin: "4px 0 0" }}>{result.data.description || "tidak tersedia"}</dd></div>
               <div><dt className="field__label">Dibuat</dt><dd style={{ margin: "4px 0 0" }}>{fmtDate(result.data.created_at)}</dd></div>
               <div><dt className="field__label">Dicabut</dt><dd style={{ margin: "4px 0 0" }}>{fmtDate(result.data.revoked_at)}{result.data.revoke_reason ? ` (${result.data.revoke_reason})` : ""}</dd></div>
-              <div><dt className="field__label">Scopes</dt><dd style={{ margin: "4px 0 0" }}>{(result.data.scopes ?? []).join(", ") || "—"}</dd></div>
+              <div><dt className="field__label">Scopes</dt><dd style={{ margin: "4px 0 0" }}>{(result.data.scopes ?? []).join(", ") || "tidak tersedia"}</dd></div>
             </dl>
           </section>
 

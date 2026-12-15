@@ -53,8 +53,8 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
           <div className="card">
             <div className="empty">
               <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">search_off</span></div>
-              <h3>ID <span className="mono">{id}</span> tidak ada</h3>
-              <p>Work package mungkin belum dibuat, atau ID tidak sesuai. Backend membalas 404 — bukan data kosong.</p>
+              <h2>ID <span className="mono">{id}</span> tidak ada</h2>
+              <p>Work package mungkin belum dibuat, atau ID tidak sesuai. Backend membalas 404, bukan data kosong.</p>
               <Link href="/work-packages" className="btn btn--primary">Kembali ke daftar</Link>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
             <div className="card__head">
               <div>
                 <h2>Tugas ({tasks.length})</h2>
-                <p>Dari <code className="mono">GET /api/v1/work-packages/{"{id}"}</code> — field <code className="mono">tasks[]</code>.</p>
+                <p>Dari <code className="mono">GET /api/v1/work-packages/{"{id}"}</code>, field <code className="mono">tasks[]</code>.</p>
               </div>
               <div className="spacer" />
               <Link className="btn btn--ghost btn--sm" href={`/board?wp=${encodeURIComponent(pkg.id)}`}>Papan</Link>
@@ -192,12 +192,12 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
                             </td>
                             <td>
                               {roles.length === 0 ? (
-                                <span className="faint tiny">—</span>
+                                <span className="faint tiny">tidak tersedia</span>
                               ) : (
                                 <span className="small">{roles.join(", ")}</span>
                               )}
                             </td>
-                            <td className="num">{task.sort_order ?? "—"}</td>
+                            <td className="num">{task.sort_order ?? "tidak tersedia"}</td>
                             <td>
                               <Link href={`/board?task=${encodeURIComponent(task.id)}`} className="btn btn--soft btn--sm" style={{ minHeight: 44 }}>
                                 Papan
@@ -222,7 +222,7 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
           <section className="card" aria-label="Panel tata kelola">
             <div className="card__head">
               <div>
-                <h2>Panel tata kelola — tidak tersedia</h2>
+                <h2>Panel tata kelola, tidak tersedia</h2>
                 <p>Panel ini ada pada acuan, tetapi work package tidak menyimpan datanya.</p>
               </div>
             </div>
@@ -232,23 +232,23 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
                 <span>
                   <strong>Bukan kegagalan koneksi.</strong> Work package dan <em>plan</em> adalah dua entitas berbeda di
                   backend. Tabel <code className="mono">work_packages</code> hanya punya{" "}
-                  <code className="mono">title, org_id, status, priority, due_at</code> — tidak ada kolom plan, mandat,
+                  <code className="mono">title, org_id, status, priority, due_at</code>, tidak ada kolom plan, mandat,
                   temuan, atau audit.
                 </span>
               </div>
               <dl className="def-list">
                 <dt>Lingkup tindakan</dt>
-                <dd>Tidak tersedia — work package tidak menyimpan <code className="mono">actions[]</code> (penerima ter-mask, kanal, jadwal, subjek, isi persis).</dd>
+                <dd>Tidak tersedia, work package tidak menyimpan <code className="mono">actions[]</code> (penerima ter-mask, kanal, jadwal, subjek, isi persis).</dd>
                 <dt>Temuan validasi</dt>
-                <dd>Tidak tersedia — tidak ada <code className="mono">findings[]</code> pada work package.</dd>
+                <dd>Tidak tersedia, tidak ada <code className="mono">findings[]</code> pada work package.</dd>
                 <dt>Bukti eksekusi</dt>
-                <dd>Tidak tersedia — <code className="mono">executions</code> terhubung lewat <code className="mono">plan_id</code> / <code className="mono">mandate_id</code>, bukan <code className="mono">work_package_id</code>.</dd>
+                <dd>Tidak tersedia, <code className="mono">executions</code> terhubung lewat <code className="mono">plan_id</code> / <code className="mono">mandate_id</code>, bukan <code className="mono">work_package_id</code>.</dd>
                 <dt>Jejak audit</dt>
-                <dd>Tidak tersedia — operasi tulis work package tidak menulis event audit, dan <code className="mono">audit_events</code> berkunci <code className="mono">plan_id</code>, bukan <code className="mono">work_package_id</code>.</dd>
+                <dd>Tidak tersedia, operasi tulis work package tidak menulis event audit, dan <code className="mono">audit_events</code> berkunci <code className="mono">plan_id</code>, bukan <code className="mono">work_package_id</code>.</dd>
                 <dt>Mandat</dt>
-                <dd>Tidak tersedia — <code className="mono">mandates</code> terbit per <code className="mono">plan_id</code> + <code className="mono">action_id</code>.</dd>
+                <dd>Tidak tersedia, <code className="mono">mandates</code> terbit per <code className="mono">plan_id</code> + <code className="mono">action_id</code>.</dd>
                 <dt>Sidik rencana</dt>
-                <dd>Tidak tersedia — tidak ada <code className="mono">plan_hash</code> pada work package.</dd>
+                <dd>Tidak tersedia, tidak ada <code className="mono">plan_hash</code> pada work package.</dd>
               </dl>
               <div className="banner banner--demo">
                 <span className="material-symbols-outlined" aria-hidden="true">assignment</span>
@@ -288,7 +288,7 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
                     <div className="tl-dot"><span className="material-symbols-outlined" aria-hidden="true">block</span></div>
                     <div className="tl-body">
                       <div className="tl-title">{statusLabel(pkg.status)}</div>
-                      <div className="tl-meta">status akhir — paket berhenti di sini</div>
+                      <div className="tl-meta">status akhir, paket berhenti di sini</div>
                     </div>
                   </div>
                 ) : null}
@@ -315,9 +315,9 @@ export default async function WorkPackageDetailPage({ params }: { params: Promis
                 <dt>Prioritas</dt>
                 <dd>{PRIORITY_LABEL[pkg.priority] ?? pkg.priority}</dd>
                 <dt>Organisasi</dt>
-                <dd className="mono mono--wrap">{pkg.org_id ?? "—"}</dd>
+                <dd className="mono mono--wrap">{pkg.org_id ?? "tidak tersedia"}</dd>
                 <dt>Tenant</dt>
-                <dd className="mono mono--wrap">{pkg.tenant_id ?? "—"}</dd>
+                <dd className="mono mono--wrap">{pkg.tenant_id ?? "tidak tersedia"}</dd>
                 <dt>Tenggat</dt>
                 <dd>{fmtDate(pkg.due_at)}</dd>
                 <dt>Dibuat</dt>

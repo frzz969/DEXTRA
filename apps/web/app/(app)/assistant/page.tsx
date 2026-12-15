@@ -35,8 +35,8 @@ export default async function AssistantPage({
           <h1>AI Assistant</h1>
           <p>
             {worker
-              ? `${worker.name} (${worker.role}) memimpin percakapan ini. Ia menyusun draf dan menilai risiko — tidak mengirim, tidak menyetujui, tidak mengeksekusi.`
-              : "Asisten menyusun draf dan menjelaskan alur governance. Tidak mengirim, tidak menyetujui, tidak mengeksekusi — semua berhenti di manusia."}
+              ? `${worker.name} (${worker.role}) memimpin percakapan ini. Ia menyusun draf dan menilai risiko, tidak mengirim, tidak menyetujui, tidak mengeksekusi.`
+              : "Asisten menyusun draf dan menjelaskan alur governance. Tidak mengirim, tidak menyetujui, tidak mengeksekusi, semua berhenti di manusia."}
           </p>
         </div>
         <div className="page-head__actions">
@@ -93,7 +93,7 @@ export default async function AssistantPage({
             })}
           </div>
           <p className="field__hint" style={{ margin: 0 }}>
-            Keempat worker berjalan di <strong>model AI yang sama</strong> — yang berbeda hanya instruksi perannya.
+            Keempat worker berjalan di <strong>model AI yang sama</strong>, yang berbeda hanya instruksi perannya.
             Tidak ada worker yang boleh bertindak tanpa mandat dan persetujuan manusia.
           </p>
         </div>

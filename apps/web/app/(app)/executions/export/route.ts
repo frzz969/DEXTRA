@@ -90,7 +90,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const rows = items.filter((item) => {
     if (status && item.status !== status) return false;
-    if (adapter && (item.adapter ?? "—") !== adapter) return false;
+    if (adapter && (item.adapter ?? "tidak tersedia") !== adapter) return false;
     if (!q) return true;
     return [item.id, item.status, item.adapter, item.plan_id, item.mandate_id, item.action_id, item.result]
       .filter(Boolean)

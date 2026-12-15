@@ -24,11 +24,11 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const result = await getExecutions(200);
   const statuses = result.ok ? [...new Set(result.data.items.map((e) => e.status))] : [];
-  const adapters = result.ok ? [...new Set(result.data.items.map((e) => e.adapter ?? "—"))] : [];
+  const adapters = result.ok ? [...new Set(result.data.items.map((e) => e.adapter ?? "tidak tersedia"))] : [];
   const q = (sp.q ?? "").trim().toLowerCase();
   let items = result.ok ? result.data.items : [];
   if (sp.status) items = items.filter((e) => e.status === sp.status);
-  if (sp.adapter) items = items.filter((e) => (e.adapter ?? "—") === sp.adapter);
+  if (sp.adapter) items = items.filter((e) => (e.adapter ?? "tidak tersedia") === sp.adapter);
   if (q) {
     items = items.filter((e) =>
       [e.id, e.status, e.adapter, e.plan_id, e.mandate_id, e.action_id, e.result]
@@ -96,12 +96,12 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
               <h2 id="exec-detail-h">Detail <span className="mono">{detail.id}</span></h2>
               <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "var(--s-3)", marginTop: "var(--s-3)" }}>
                 <div><dt className="field__hint">Status</dt><dd><Badge value={detail.status} /></dd></div>
-                <div><dt className="field__hint">Adapter</dt><dd>{detail.adapter ?? "—"}</dd></div>
+                <div><dt className="field__hint">Adapter</dt><dd>{detail.adapter ?? "tidak tersedia"}</dd></div>
                 <div><dt className="field__hint">Mulai</dt><dd className="mono">{fmtDateTime(detail.started_at)}</dd></div>
                 <div><dt className="field__hint">Durasi</dt><dd>{fmtDuration(detail.duration_ms)}</dd></div>
-                <div><dt className="field__hint">Plan</dt><dd className="mono">{detail.plan_id ?? "—"}</dd></div>
-                <div><dt className="field__hint">Mandate</dt><dd className="mono">{detail.mandate_id ?? "—"}</dd></div>
-                <div><dt className="field__hint">Action</dt><dd className="mono">{detail.action_id ?? "—"}</dd></div>
+                <div><dt className="field__hint">Plan</dt><dd className="mono">{detail.plan_id ?? "tidak tersedia"}</dd></div>
+                <div><dt className="field__hint">Mandate</dt><dd className="mono">{detail.mandate_id ?? "tidak tersedia"}</dd></div>
+                <div><dt className="field__hint">Action</dt><dd className="mono">{detail.action_id ?? "tidak tersedia"}</dd></div>
               </dl>
               {detail.result && <pre className="mono" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: "var(--s-3)", fontSize: 12 }}>{detail.result}</pre>}
               <p style={{ marginTop: "var(--s-3)" }}><Link href="/executions">Tutup detail</Link></p>
@@ -118,10 +118,10 @@ export default async function ExecutionsPage({ searchParams }: { searchParams: P
                   {items.map((ex) => (
                     <tr key={ex.id}>
                       <td><Badge value={ex.status} /></td>
-                      <td>{ex.adapter ?? "—"}</td>
+                      <td>{ex.adapter ?? "tidak tersedia"}</td>
                       <td>{fmtDateTime(ex.started_at)}</td>
                       <td className="num">{fmtDuration(ex.duration_ms)}</td>
-                      <td><span className="truncate" title={ex.result ?? ""} style={{ display: "inline-block", maxWidth: 280 }}>{ex.result ?? "—"}</span></td>
+                      <td><span className="truncate" title={ex.result ?? ""} style={{ display: "inline-block", maxWidth: 280 }}>{ex.result ?? "tidak tersedia"}</span></td>
                       <td className="mono truncate" style={{ maxWidth: 150 }} title={ex.id}>{ex.id}</td>
                       <td className="col-actions"><Link href={`/executions?id=${ex.id}`} className="btn btn--soft btn--sm" style={{ minHeight: 44 }}>Detail</Link></td>
                     </tr>

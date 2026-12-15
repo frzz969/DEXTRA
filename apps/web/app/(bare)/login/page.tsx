@@ -8,7 +8,7 @@ import "./login.css";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Sign in — DEXTRA"
+  title: "Sign in · DEXTRA"
 };
 
 /* Layar masuk bare: tanpa sidebar, topbar, atau footer pemasaran.
@@ -92,6 +92,7 @@ export default async function LoginPage() {
               <LoginForm />
             </div>
 
+            {process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "1" && (
             <div className="lg-demo">
               <div className="lg-demo__head">
                 <span className="material-symbols-outlined" aria-hidden="true">
@@ -114,6 +115,7 @@ export default async function LoginPage() {
                 </div>
               </dl>
             </div>
+            )}
 
             <p className="lg-legal">
               {t(

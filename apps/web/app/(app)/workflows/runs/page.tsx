@@ -45,7 +45,7 @@ function str(value: string | string[] | undefined): string {
 }
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -189,13 +189,13 @@ export default async function WorkflowRunsPage({
                             </td>
                             <td className="num">{step.attempts}</td>
                             <td className="truncate" style={{ maxWidth: 240 }} title={step.error ?? ""}>
-                              {step.error ?? "—"}
+                              {step.error ?? "tidak tersedia"}
                             </td>
                             <td>
                               {step.status === "waiting_approval" ? (
                                 <GateButton runId={run.id} stepId={step.step_id} />
                               ) : (
-                                "—"
+                                "tidak tersedia"
                               )}
                             </td>
                           </tr>

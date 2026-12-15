@@ -60,7 +60,7 @@ export default function MfaPanel({ mfaEnabled, email }: { mfaEnabled: boolean | 
         tone: "success",
         text: result.sessionRotated
           ? "MFA aktif. Server merotasi sesi dan cookie baru sudah disimpan."
-          : "MFA aktif. Server merotasi sesi — bila halaman ini menolak permintaan berikutnya, masuk ulang lewat /login."
+          : "MFA aktif. Server merotasi sesi, bila halaman ini menolak permintaan berikutnya, masuk ulang lewat /login."
       });
       router.refresh();
     });
@@ -108,7 +108,7 @@ export default function MfaPanel({ mfaEnabled, email }: { mfaEnabled: boolean | 
         </span>
         <span>
           <strong>{mfaEnabled ? "MFA aktif" : "MFA belum aktif"}</strong>
-          {email ? ` — ${email}` : ""}. Metode: TOTP (aplikasi authenticator). Status dibaca dari{" "}
+          {email ? `, ${email}` : ""}. Metode: TOTP (aplikasi authenticator). Status dibaca dari{" "}
           <code className="mono">GET /api/v1/auth/session</code>.
         </span>
       </div>

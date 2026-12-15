@@ -11,13 +11,13 @@ type Finding = { code?: string; message?: string; [k: string]: unknown };
 type Plan = OfficePlanType;
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
 
 function findingText(f: Finding): string {
-  return [f.code, f.message].filter(Boolean).join(" — ") || JSON.stringify(f);
+  return [f.code, f.message].filter(Boolean).join(", ") || JSON.stringify(f);
 }
 
 function isPendingStatus(status: string): boolean {
@@ -78,17 +78,17 @@ export default async function ReviewPage({
                   <td><span className="badge badge--outline">{p.status}</span></td>
                   <td>
                     <span className="cell-title">{p.actions.length} aksi</span>
-                    <div className="cell-sub">{p.actions.map((a) => a.action_type).slice(0, 3).join(", ") || "—"}</div>
+                    <div className="cell-sub">{p.actions.map((a) => a.action_type).slice(0, 3).join(", ") || "tidak tersedia"}</div>
                   </td>
                   <td style={{ maxWidth: 300 }}>
-                    {p.findings.length === 0 ? <span className="cell-sub">—</span> : (
+                    {p.findings.length === 0 ? <span className="cell-sub">tidak tersedia</span> : (
                       <ul style={{ margin: 0, paddingLeft: "1em" }}>
                         {p.findings.slice(0, 3).map((f, i) => <li key={i} className="cell-sub">{findingText(f)}</li>)}
                       </ul>
                     )}
                   </td>
                   <td className="truncate" style={{ maxWidth: 240 }} title={JSON.stringify(p.validation)}>
-                    {Object.keys(p.validation ?? {}).length ? JSON.stringify(p.validation) : "—"}
+                    {Object.keys(p.validation ?? {}).length ? JSON.stringify(p.validation) : "tidak tersedia"}
                   </td>
                   <td>
                     <Link className="btn btn--sm" href={`/approvals?plan=${encodeURIComponent(p.plan_id)}`} style={{ minHeight: 44 }}>
@@ -100,7 +100,7 @@ export default async function ReviewPage({
             </tbody>
           </table>
           <p className="field__hint" style={{ marginTop: "var(--s-2)" }}>
-            Menampilkan {filtered.length} dari {pending.length} plan menunggu. Hash: <span className="mono">{filtered[0]?.plan_hash ?? "—"}</span>
+            Menampilkan {filtered.length} dari {pending.length} plan menunggu. Hash: <span className="mono">{filtered[0]?.plan_hash ?? "tidak tersedia"}</span>
           </p>
         </div>
       )}

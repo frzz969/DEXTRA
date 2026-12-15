@@ -71,7 +71,7 @@ function TeamBrief() {
           <span className="material-symbols-outlined" aria-hidden="true">verified_user</span>
           <span>
             <strong>Policy Validator bukan agent kelima.</strong> Ia mesin governance deterministik yang memeriksa
-            izin, kebijakan, dan kelayakan tindakan — bukan AI yang menilai sendiri.
+            izin, kebijakan, dan kelayakan tindakan, bukan AI yang menilai sendiri.
           </span>
         </div>
       </section>

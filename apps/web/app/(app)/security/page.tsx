@@ -50,7 +50,7 @@ const SEVERITY_TONE: Record<string, string> = {
 };
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -155,9 +155,9 @@ export default async function SecurityPage() {
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(event.at)}</td>
                     <td><span className="badge badge--outline">{event.event_type}</span></td>
                     <td><span className={`badge ${SEVERITY_TONE[event.severity] ?? "badge--outline"}`}>{event.severity}</span></td>
-                    <td>{event.outcome ?? "—"}</td>
-                    <td className="truncate" style={{ maxWidth: 160 }} title={event.actor_label ?? ""}>{event.actor_label ?? "—"}</td>
-                    <td className="mono">{event.ip_address ?? "—"}</td>
+                    <td>{event.outcome ?? "tidak tersedia"}</td>
+                    <td className="truncate" style={{ maxWidth: 160 }} title={event.actor_label ?? ""}>{event.actor_label ?? "tidak tersedia"}</td>
+                    <td className="mono">{event.ip_address ?? "tidak tersedia"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -195,10 +195,10 @@ export default async function SecurityPage() {
               <tbody>
                 {sessions.data.items.map((s) => (
                   <tr key={s.id}>
-                    <td className="truncate" title={s.user_email ?? ""} style={{ maxWidth: 200 }}>{s.user_email ?? "—"}</td>
+                    <td className="truncate" title={s.user_email ?? ""} style={{ maxWidth: 200 }}>{s.user_email ?? "tidak tersedia"}</td>
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(s.issued_at)}</td>
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(s.last_seen_at)}</td>
-                    <td className="mono">{s.ip_address ?? "—"}</td>
+                    <td className="mono">{s.ip_address ?? "tidak tersedia"}</td>
                     <td>
                       <span className={`badge ${s.mfa_verified ? "badge--success" : "badge--outline"}`}>
                         {s.mfa_verified ? "verified" : "belum"}

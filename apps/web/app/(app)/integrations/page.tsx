@@ -64,7 +64,7 @@ const CHANNELS: ChannelCard[] = [
 ];
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -91,9 +91,9 @@ export default async function IntegrationsPage() {
               {status.data.items.map((it) => (
                 <tr key={it.channel}>
                   <td>{it.channel}</td>
-                  <td className="mono">{it.adapter ?? "—"}</td>
+                  <td className="mono">{it.adapter ?? "tidak tersedia"}</td>
                   <td><span className={`badge ${it.configured ? "badge--success" : "badge--outline"}`}>{it.status}</span></td>
-                  <td>{it.evidence ?? "—"}</td>
+                  <td>{it.evidence ?? "tidak tersedia"}</td>
                 </tr>
               ))}
             </tbody>
@@ -151,7 +151,7 @@ export default async function IntegrationsPage() {
               <span className="material-symbols-outlined" aria-hidden="true">verified_user</span>
               <span>
                 {recent.length} eksekusi terakhir dari <code className="mono">GET /executions</code>, adapter{" "}
-                <span className="mono">{recent[0]?.adapter ?? "—"}</span>. {succeeded} selesai.
+                <span className="mono">{recent[0]?.adapter ?? "tidak tersedia"}</span>. {succeeded} selesai.
               </span>
             </div>
             <div className="table-wrap">
@@ -176,7 +176,7 @@ export default async function IntegrationsPage() {
                       <td>
                         <span className="badge badge--outline">{item.status}</span>
                       </td>
-                      <td className="mono">{item.adapter ?? "—"}</td>
+                      <td className="mono">{item.adapter ?? "tidak tersedia"}</td>
                       <td className="mono">{fmtAt(item.started_at)}</td>
                     </tr>
                   ))}

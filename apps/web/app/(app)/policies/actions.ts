@@ -31,8 +31,8 @@ export async function evaluatePolicy(input: {
   if (!result.ok) return { ok: false, error: result.error, status: result.status };
   return {
     ok: true,
-    decision: result.data?.decision ?? "—",
-    reason_code: result.data?.reason_code ?? "—",
+    decision: result.data?.decision ?? "tidak tersedia",
+    reason_code: result.data?.reason_code ?? "tidak tersedia",
     detail: result.data?.detail ?? "",
   };
 }

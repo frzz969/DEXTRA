@@ -112,7 +112,7 @@ function NeedsSession({ what, endpoint, error }: { what: string; endpoint: strin
       <span>
         <strong>{what} memerlukan sesi pengguna.</strong> Endpoint <code className="mono">{endpoint}</code> hanya
         melayani pemanggil dengan <code className="mono">auth_kind=session</code> (cookie httpOnly); pemanggil sekarang
-        memakai token gateway, jadi server menolaknya{error ? ` — ${error}` : ""}. Masuk lewat{" "}
+        memakai token gateway, jadi server menolaknya{error ? `, ${error}` : ""}. Masuk lewat{" "}
         <Link href="/login">halaman masuk</Link> untuk memakai bagian ini.
       </span>
     </div>
@@ -219,7 +219,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </dd>
             <dt>Password diganti</dt>
             <dd>
-              <span className="cell-sub">tidak tersedia — tidak ada endpoint yang mengembalikan tanggalnya</span>
+              <span className="cell-sub">tidak tersedia, tidak ada endpoint yang mengembalikan tanggalnya</span>
             </dd>
             <dt>Scope</dt>
             <dd className="mono">{permissions.ok ? permissions.data.scope : "tidak tersedia"}</dd>
@@ -241,7 +241,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </h3>
               <Chips items={permissions.data.unbacked_capabilities} tone="badge--warning" />
               <p className="field__hint" style={{ marginTop: "var(--s-3)" }}>
-                Capability ini dikenal kontrak tapi belum dijaga endpoint mana pun — tidak diberikan ke scope mana pun
+                Capability ini dikenal kontrak tapi belum dijaga endpoint mana pun, tidak diberikan ke scope mana pun
                 secara efektif.
               </p>
               {permissions.data.note ? (
@@ -328,9 +328,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                     {sessions.map((item) => (
                       <tr key={item.id}>
                         <td className="truncate" style={{ maxWidth: 220 }} title={item.user_agent ?? ""}>
-                          {item.user_agent ?? "—"}
+                          {item.user_agent ?? "tidak tersedia"}
                         </td>
-                        <td className="mono">{item.ip_address ?? "—"}</td>
+                        <td className="mono">{item.ip_address ?? "tidak tersedia"}</td>
                         <td className="mono" style={{ whiteSpace: "nowrap" }}>
                           {fmtDateTime(item.last_seen_at)}
                         </td>
@@ -366,7 +366,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <div className="card__foot">
               <span className="field__hint" style={{ flex: 1 }}>
                 Pencabutan memanggil <code className="mono">POST /api/v1/auth/sessions/&#123;id&#125;/revoke</code> satu
-                per satu — tidak ada endpoint borongan. Sesi yang sedang dipakai tidak ditawari tombol cabut; keluar
+                per satu, tidak ada endpoint borongan. Sesi yang sedang dipakai tidak ditawari tombol cabut; keluar
                 lewat tombol Keluar di atas.
               </span>
               <RevokeOthersButton ids={otherSessionIds} />
@@ -453,11 +453,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                           <span className="badge badge--outline">{event.event_type}</span>
                         </td>
                         <td className="truncate" style={{ maxWidth: 180 }} title={event.actor_label ?? ""}>
-                          {event.actor_label ?? "—"}
+                          {event.actor_label ?? "tidak tersedia"}
                         </td>
-                        <td className="mono">{event.ip_address ?? "—"}</td>
+                        <td className="mono">{event.ip_address ?? "tidak tersedia"}</td>
                         <td className="truncate" style={{ maxWidth: 220 }} title={event.user_agent ?? ""}>
-                          {event.user_agent ?? "—"}
+                          {event.user_agent ?? "tidak tersedia"}
                         </td>
                         <td>{outcomeBadge(event.outcome)}</td>
                       </tr>
@@ -469,7 +469,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </div>
           <div className="card__foot">
             <span className="field__hint">
-              Sumber: <code className="mono">GET /api/v1/security/login-history?limit=20</code> — dibaca dari tabel
+              Sumber: <code className="mono">GET /api/v1/security/login-history?limit=20</code>, dibaca dari tabel
               security_events, bukan tabel terpisah. Butuh capability <code className="mono">view_audit</code>.
             </span>
           </div>

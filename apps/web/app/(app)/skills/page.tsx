@@ -59,7 +59,7 @@ export default async function SkillsPage({
         <div className="page-head__text">
           <h1>Skill Registry</h1>
           <p>
-            Katalog skill: sistem dan milik tenant. Hanya konfigurasi penuh yang berubah di sini —
+            Katalog skill: sistem dan milik tenant. Hanya konfigurasi penuh yang berubah di sini,
             mengubahnya butuh capability manajemen.
           </p>
         </div>
@@ -158,7 +158,7 @@ export default async function SkillsPage({
                           {skill.status}
                         </span>
                       </td>
-                      <td className="mono">{skill.latest_version ?? "—"}</td>
+                      <td className="mono">{skill.latest_version ?? "tidak tersedia"}</td>
                       <td>
                         <span className="badge badge--outline">{skill.is_system ? "system" : "tenant"}</span>
                       </td>

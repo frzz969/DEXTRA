@@ -265,7 +265,7 @@ export default async function AccessPage({
                   {role.is_system && <span className="badge badge--outline">system</span>}
                 </div>
                 <p className="field__hint" style={{ marginTop: 4 }}>
-                  {role.description || "—"}
+                  {role.description || "tidak tersedia"}
                 </p>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: "var(--s-3)" }}>
                   {role.capabilities.map((cap) => (

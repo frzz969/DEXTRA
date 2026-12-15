@@ -332,7 +332,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </header>
 
       {/* Tab sebagai tautan GET biasa: tetap bekerja tanpa hidrasi dan bisa
-          di-bookmark — pola yang sama dengan filter di /work-packages. */}
+          di-bookmark, pola yang sama dengan filter di /work-packages. */}
       <form
         method="get"
         action="/settings"
@@ -570,7 +570,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 </dd>
                 <dt>Jam kerja di engine</dt>
                 <dd>
-                  default kode <code className="mono">(8, 18)</code> — <strong>tidak</strong> dibaca dari settings
+                  default kode <code className="mono">(8, 18)</code>, <strong>tidak</strong> dibaca dari settings
                   tenant
                 </dd>
                 <dt>Masukan evaluasi</dt>
@@ -701,7 +701,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         <div className="tiny muted" style={{ lineHeight: 1.5 }}>
                           24 jam terakhir: {security.data.last_24h.failed_logins} login gagal/ditahan dan{" "}
                           {security.data.last_24h.denied} permintaan ditolak. Angka nol berarti tidak ada peristiwa
-                          tercatat — bukan berarti tidak ada percobaan. Diambil {fmtDateTime(security.data.generated_at)}.
+                          tercatat, bukan berarti tidak ada percobaan. Diambil {fmtDateTime(security.data.generated_at)}.
                         </div>
                       </div>
                     </div>
@@ -848,7 +848,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
               <p className="tiny muted" style={{ marginTop: 10, lineHeight: 1.5 }}>
                 Reset hanya menghapus conversation dan pesannya. Governance, audit, identitas, dan tenant tidak pernah
-                disentuh endpoint itu — karena itu ia tidak bisa dipakai menghancurkan data demo inti.
+                disentuh endpoint itu, karena itu ia tidak bisa dipakai menghancurkan data demo inti.
               </p>
             </div>
           </section>

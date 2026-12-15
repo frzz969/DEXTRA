@@ -167,7 +167,7 @@ export default async function WorkPackagesPage({ searchParams }: { searchParams:
             </div>
           </section>
 
-          {/* Chip status: acuan workpackages.js:36-45. Tautan biasa, bukan JS —
+          {/* Chip status: acuan workpackages.js:36-45. Tautan biasa, bukan JS,
               filter tetap bekerja tanpa hidrasi dan bisa di-bookmark. */}
           <div
             className="card card--pad"
@@ -318,7 +318,7 @@ export default async function WorkPackagesPage({ searchParams }: { searchParams:
                             <td><Badge value={PRIORITY_LABEL[pkg.priority] ?? pkg.priority} tone={PRIORITY_TONE[pkg.priority]} /></td>
                             <td>
                               {names.length === 0 ? (
-                                <span className="faint tiny">—</span>
+                                <span className="faint tiny">tidak tersedia</span>
                               ) : (
                                 <span className="small">{names.join(", ")}</span>
                               )}

@@ -330,7 +330,6 @@ export default async function LandingPage() {
             <Link className="lp-signin" href="/login">{t("Masuk")}</Link>
             <Link className="lp-btn lp-btn--grad" href="/overview">
               <span>{t("Buka Dashboard")}</span>
-              <span className="lp-btn__arrow">{icon.arrowRight}</span>
             </Link>
           </div>
         </div>
@@ -627,7 +626,6 @@ export default async function LandingPage() {
                   gateway statis di luar router Next.js, bukan rute app. */}
               <a className="lp-btn lp-btn--dark lp-dash__cta" href="/dashboard/">
                 <span>{t("Buka dashboard perusahaan di /dashboard/")}</span>
-                <span className="lp-btn__arrow">{icon.arrowLong}</span>
               </a>
             </div>
             <div className="lp-dash__shot">
@@ -696,7 +694,6 @@ export default async function LandingPage() {
           <div className="lp-final__cta">
             <Link className="lp-btn lp-btn--white" href="/login">
               <span>{t("Masuk dan buka overview")}</span>
-              {icon.arrowRight}
             </Link>
             <Link className="lp-btn lp-btn--outline" href="/office-agent">{t("Buka Office Agent")}</Link>
           </div>

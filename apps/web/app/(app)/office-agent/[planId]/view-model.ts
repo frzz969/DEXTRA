@@ -36,7 +36,7 @@ function truncate(value: string, max: number): string {
 /** Ringkasan satu nilai untuk tempat sempit. String dipakai apa adanya. */
 export function compact(value: unknown, max = 120): string {
   if (typeof value === "string") return truncate(value, max);
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "tidak tersedia";
   try {
     const json = JSON.stringify(value);
     return json === undefined ? String(value) : truncate(json, max);
@@ -333,7 +333,7 @@ export function timelineIcon(tone: TimelineTone): string {
 
 export function shortHash(hash: string | null | undefined, length = 10): string {
   const value = text(hash);
-  if (!value) return "—";
+  if (!value) return "tidak tersedia";
   return value.length > length ? `${value.slice(0, length)}…` : value;
 }
 

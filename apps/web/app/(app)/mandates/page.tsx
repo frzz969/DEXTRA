@@ -32,7 +32,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -101,7 +101,7 @@ export default async function MandatesPage() {
                       {m.plan_id}
                     </td>
                     <td className="truncate" title={m.approver_id ?? ""} style={{ maxWidth: 140 }}>
-                      {m.approver_id ?? "—"}
+                      {m.approver_id ?? "tidak tersedia"}
                     </td>
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(m.issued_at)}</td>
                     <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(m.expires_at)}</td>

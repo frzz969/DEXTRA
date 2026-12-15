@@ -2,7 +2,7 @@ import Link from "next/link";
 import BareScreen from "@/components/BareScreen";
 
 export const metadata = {
-  title: "Halaman tidak ditemukan — DEXTRA",
+  title: "Halaman tidak ditemukan · DEXTRA",
 };
 
 /** Tautan yang benar-benar ada di sidebar — bukan daftar harapan. */
@@ -30,7 +30,7 @@ export default function NotFound() {
             <h1 style={{ fontSize: 22 }}>Halaman tidak ditemukan</h1>
             <p className="small muted" style={{ margin: "8px 0 20px" }}>
               Alamat ini tidak cocok dengan layar mana pun di DEXTRA. Tidak ada data yang
-              hilang — hanya tidak ada halaman di sini.
+              hilang, hanya tidak ada halaman di sini.
             </p>
 
             <div className="row" style={{ justifyContent: "center", gap: 8, marginBottom: 24 }}>

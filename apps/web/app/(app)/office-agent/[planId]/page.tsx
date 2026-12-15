@@ -107,7 +107,7 @@ function RegionFailure({
   if (status === undefined) return <UnavailableBanner title={title} error={error} />;
   const explanation =
     status === 400
-      ? "Endpoint ini menuntut identitas yang terikat tenant. Token gateway tanpa DEXTRA_LEGACY_TENANT ditolak — bukan datanya yang hilang."
+      ? "Endpoint ini menuntut identitas yang terikat tenant. Token gateway tanpa DEXTRA_LEGACY_TENANT ditolak, bukan datanya yang hilang."
       : status === 403
         ? "Sesi ini tidak memegang capability yang dibutuhkan endpoint tersebut."
         : status === 404
@@ -158,7 +158,7 @@ function MandateCard({
         <dd className="mono">{mandate.action_id}</dd>
         <dt>Lingkup</dt>
         <dd>
-          {mandate.resource_scope?.trim() ? mandate.resource_scope : "—"}
+          {mandate.resource_scope?.trim() ? mandate.resource_scope : "tidak tersedia"}
           {mandate.recipient_scope?.trim() ? ` · penerima: ${mandate.recipient_scope}` : ""}
         </dd>
         <dt>Diterbitkan</dt>
@@ -279,7 +279,7 @@ export default async function OfficePlanDetailPage({
             {plan.plan_id}
           </h1>
           <p style={{ marginTop: 4 }}>
-            Tinjau tindakan yang diusulkan. Persetujuan manusia menerbitkan mandat lewat engine —
+            Tinjau tindakan yang diusulkan. Persetujuan manusia menerbitkan mandat lewat engine,
             tidak ada tindakan yang berjalan tanpa itu.
           </p>
         </div>
@@ -399,7 +399,7 @@ export default async function OfficePlanDetailPage({
               </div>
             )}
             <p className="field__hint" style={{ marginTop: "var(--s-3)" }}>
-              Penerima ditampilkan apa adanya seperti yang dikirim API — bentuk tersamarkan tidak
+              Penerima ditampilkan apa adanya seperti yang dikirim API, bentuk tersamarkan tidak
               dibuka di sini.
             </p>
           </Panel>
@@ -494,7 +494,7 @@ export default async function OfficePlanDetailPage({
                         <strong className="mono">{execution.id}</strong>{" "}
                         <span className="badge badge--outline">{execution.status}</span>
                         <span className="tiny" style={{ display: "block", marginTop: 2 }}>
-                          adapter {execution.adapter ?? "—"} · {fmtDateTime(execution.started_at)}
+                          adapter {execution.adapter ?? "tidak tersedia"} · {fmtDateTime(execution.started_at)}
                           {execution.duration_ms !== null
                             ? ` · ${execution.duration_ms} ms`
                             : ""}
@@ -623,7 +623,7 @@ export default async function OfficePlanDetailPage({
               <dt>Plan ID</dt>
               <dd className="mono mono--wrap">{plan.plan_id}</dd>
               <dt>Plan hash</dt>
-              <dd className="mono mono--wrap">{plan.plan_hash || "—"}</dd>
+              <dd className="mono mono--wrap">{plan.plan_hash || "tidak tersedia"}</dd>
               <dt>Dibuat</dt>
               <dd>{fmtDateTime(plan.created_at)}</dd>
               <dt>Request ID</dt>

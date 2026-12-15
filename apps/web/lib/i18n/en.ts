@@ -134,7 +134,7 @@ export const en = {
   "Email atau password salah.": "Incorrect email or password.",
 
   /* ---------- Landing: navigasi & header ---------- */
-  "DEXTRA — beranda": "DEXTRA — home",
+  "DEXTRA, beranda": "DEXTRA, home",
   Tentang: "About",
   "Cara Kerja": "How It Works",
   "Kontrol & Audit": "Controls & Audit",
@@ -208,8 +208,8 @@ export const en = {
     "Key Architecture: the Policy Validator Is NOT an AI Worker",
   "Policy Validator adalah mesin aturan yang": "The Policy Validator is a rules engine that",
   "tidak memakai LLM": "does not use an LLM",
-  "Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum instruksi mencapai sistem produksi — sehingga hasilnya bisa diulang dan tidak bergantung pada tebakan model.":
-    "It checks permissions, policies, and whether an action is admissible before the instruction reaches a production system — so results are repeatable and never depend on a model's guess.",
+  "Ia memeriksa izin, kebijakan, dan kelayakan tindakan sebelum instruksi mencapai sistem produksi, sehingga hasilnya bisa diulang dan tidak bergantung pada tebakan model.":
+    "It checks permissions, policies, and whether an action is admissible before the instruction reaches a production system, so results are repeatable and never depend on a model's guess.",
   "non-LLM · hasil dapat diulang": "non-LLM · repeatable results",
 
   /* ---------- Landing: alur kerja ---------- */
@@ -235,8 +235,8 @@ export const en = {
 
   /* ---------- Landing: pusat kendali ---------- */
   "Everything Under Your Control.": "Everything Under Your Control.",
-  "Enam instrumen kendali utama untuk kepatuhan, mitigasi risiko, dan audit — semuanya ada di dalam aplikasi yang sama.":
-    "Six core control instruments for compliance, risk mitigation, and audit — all inside the same application.",
+  "Enam instrumen kendali utama untuk kepatuhan, mitigasi risiko, dan audit, semuanya ada di dalam aplikasi yang sama.":
+    "Six core control instruments for compliance, risk mitigation, and audit, all inside the same application.",
   "Antrean persetujuan berjenjang: rencana dan tindakannya ditampilkan berdampingan sebelum Anda menandatangani.":
     "A tiered approval queue: the plan and its actions sit side by side before you sign.",
   "Perbandingan konfigurasi antara dasar yang berlaku dan usulan perubahan, sebelum perubahan itu diterapkan.":

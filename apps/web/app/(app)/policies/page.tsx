@@ -6,7 +6,7 @@ export const metadata = { title: "Kebijakan" };
 export const dynamic = "force-dynamic";
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -82,7 +82,7 @@ export default async function PoliciesPage() {
                         {vres.data.items.map((v) => (
                           <tr key={v.id}>
                             <td className="num mono">v{v.version}</td>
-                            <td>{v.change_note || "—"}</td>
+                            <td>{v.change_note || "tidak tersedia"}</td>
                             <td className="mono">{fmtAt(v.created_at)}</td>
                           </tr>
                         ))}

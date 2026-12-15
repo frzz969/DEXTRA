@@ -32,7 +32,7 @@ function systemPromptFor(worker: Worker | undefined): string {
   return [
     SYSTEM_PROMPT,
     "",
-    `PERAN AKTIF: ${worker.name} — ${worker.role}.`,
+    `PERAN AKTIF: ${worker.name}, ${worker.role}.`,
     worker.instruction,
     "",
     "Aturan dasar di atas tetap berlaku penuh. Peran ini hanya mengubah fokus dan bentuk jawaban, bukan wewenang.",

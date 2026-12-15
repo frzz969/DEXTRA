@@ -8,7 +8,7 @@ export const metadata = { title: "Detail Mandate" };
 export const dynamic = "force-dynamic";
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "medium" });
 }
@@ -56,10 +56,10 @@ export default async function MandateDetailPage({
           <div className="grid grid--3">
             <Row label="Aksi" value={`${result.data.action_type} / ${result.data.action_id}`} />
             <Row label="Plan" value={result.data.plan_id} />
-            <Row label="Approval" value={result.data.approval_id ?? "—"} />
-            <Row label="Approver" value={result.data.approver_id ?? "—"} />
-            <Row label="Resource scope" value={result.data.resource_scope ?? "—"} />
-            <Row label="Recipient scope" value={result.data.recipient_scope ?? "—"} />
+            <Row label="Approval" value={result.data.approval_id ?? "tidak tersedia"} />
+            <Row label="Approver" value={result.data.approver_id ?? "tidak tersedia"} />
+            <Row label="Resource scope" value={result.data.resource_scope ?? "tidak tersedia"} />
+            <Row label="Recipient scope" value={result.data.recipient_scope ?? "tidak tersedia"} />
             <Row label="Terbit" value={fmtAt(result.data.issued_at)} />
             <Row label="Kedaluwarsa" value={fmtAt(result.data.expires_at)} />
             <Row label="Dicabut" value={fmtAt(result.data.revoked_at)} />

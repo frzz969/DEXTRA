@@ -39,7 +39,7 @@ function fmtAt(at: string): string {
 }
 
 function fmtDetail(detail: unknown): string {
-  if (detail == null) return "—";
+  if (detail == null) return "tidak tersedia";
   if (typeof detail === "string") return detail;
   try {
     return JSON.stringify(detail);
@@ -224,15 +224,15 @@ export default async function AuditPage({
                       <td className="num mono">{ev.seq}</td>
                       <td className="mono" style={{ whiteSpace: "nowrap" }}>{fmtAt(ev.at)}</td>
                       <td><span className="badge badge--outline">{ev.event_type}</span></td>
-                      <td className="truncate" style={{ maxWidth: 160 }} title={ev.actor ?? ""}>{ev.actor ?? "—"}</td>
-                      <td>{ev.action ?? "—"}</td>
-                      <td className="truncate" style={{ maxWidth: 150 }} title={ev.resource ?? ""}>{ev.resource ?? "—"}</td>
+                      <td className="truncate" style={{ maxWidth: 160 }} title={ev.actor ?? ""}>{ev.actor ?? "tidak tersedia"}</td>
+                      <td>{ev.action ?? "tidak tersedia"}</td>
+                      <td className="truncate" style={{ maxWidth: 150 }} title={ev.resource ?? ""}>{ev.resource ?? "tidak tersedia"}</td>
                       <td>
                         {ev.decision ? (
                           <span className={`badge ${DECISION_TONE[ev.decision.toLowerCase()] ?? "badge--outline"}`}>
                             {ev.decision}
                           </span>
-                        ) : "—"}
+                        ) : "tidak tersedia"}
                       </td>
                       <td className="truncate" style={{ maxWidth: 175 }} title={fmtDetail(ev.detail)}>
                         {fmtDetail(ev.detail)}

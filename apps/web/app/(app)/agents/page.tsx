@@ -54,7 +54,7 @@ export default async function AgentsPage({
           <h1>Workforce</h1>
           <p>
             Kenali agen yang bekerja di workspace ini: tipe, deskripsi, kapabilitas yang tercatat, dan
-            status terkininya. Semua dibaca dari registri agen — tidak ada agen contoh.
+            status terkininya. Semua dibaca dari registri agen, tidak ada agen contoh.
           </p>
         </div>
       </header>

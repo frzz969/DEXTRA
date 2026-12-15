@@ -171,7 +171,7 @@ export default async function AnalyticsPage() {
               <h2 style={{ fontSize: 14, margin: 0 }}>Eksekusi 7 hari terakhir</h2>
               <p className="cell-sub" style={{ marginTop: 4 }}>
                 Dari <code className="mono">GET /analytics/daily</code> (server-side, 7 hari UTC).
-                {daily.ok ? "" : " Gagal dimuat — chart tidak dihitung dari sumber lain."}
+                {daily.ok ? "" : " Gagal dimuat, chart tidak dihitung dari sumber lain."}
               </p>
 
               <figure
@@ -302,7 +302,7 @@ export default async function AnalyticsPage() {
                 <dt>Median</dt>
                 <dd>{fmtMs(median(durations))}</dd>
                 <dt>Token &amp; biaya</dt>
-                <dd>belum tersedia — API :8000 belum mengirim kolom ini</dd>
+                <dd>belum tersedia, API :8000 belum mengirim kolom ini</dd>
               </dl>
             </div>
           </div>

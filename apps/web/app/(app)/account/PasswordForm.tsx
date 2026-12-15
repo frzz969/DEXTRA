@@ -48,7 +48,7 @@ export default function PasswordForm() {
         `Password diubah. ${result.sessionsRevoked} sesi lain dicabut. ` +
           (result.sessionRotated
             ? "Server merotasi sesi ini dan cookie baru sudah disimpan."
-            : "Server merotasi sesi ini tetapi cookie baru tidak diterima — masuk ulang lewat /login bila halaman berikutnya menolak.")
+            : "Server merotasi sesi ini tetapi cookie baru tidak diterima, masuk ulang lewat /login bila halaman berikutnya menolak.")
       );
       router.refresh();
     });

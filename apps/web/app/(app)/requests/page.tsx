@@ -12,7 +12,7 @@ type SP = { status?: string; q?: string; id?: string };
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const plans = await getOfficePlans();
-  const statuses = plans.ok ? [...new Set(plans.data.items.map((p) => p.status ?? "—"))] : [];
+  const statuses = plans.ok ? [...new Set(plans.data.items.map((p) => p.status ?? "tidak tersedia"))] : [];
   let items = plans.ok ? plans.data.items : [];
   if (sp.status) items = items.filter((p) => p.status === sp.status);
   if (sp.q) { const q = sp.q.toLowerCase(); items = items.filter((p) => p.plan_id.toLowerCase().includes(q) || p.id?.toLowerCase().includes(q)); }
@@ -69,7 +69,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                     <tr key={pid}>
                       <td className="mono">{pid}</td>
                       <td className="cell-title">{(p as { title?: string }).title ?? (p as { summary?: string }).summary ?? pid}</td>
-                      <td><Badge value={p.status ?? "—"} /></td>
+                      <td><Badge value={p.status ?? "tidak tersedia"} /></td>
                       <td className="mono">{fmtDateTime(p.created_at as string | undefined)}</td>
                       <td><Link href={`/requests?id=${pid}`} className="btn btn--soft btn--sm" style={{ minHeight: 44 }}>Detail</Link></td>
                     </tr>

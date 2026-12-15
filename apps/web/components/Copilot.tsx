@@ -113,14 +113,14 @@ export default function Copilot({ aiConfigured }: { aiConfigured: boolean }) {
                 <span>
                   <strong>AI belum dikonfigurasi.</strong>
                   <br />
-                  Isi <code className="mono">DEXTRA_AI_API_KEY</code> (opsional <code className="mono">DEXTRA_AI_BASE_URL</code>, <code className="mono">DEXTRA_AI_MODEL</code>) di .env lalu restart. Assistant &amp; Copilot sama-sama memakai socket itu — tidak ada jawaban pura-pura.
+                  Isi <code className="mono">DEXTRA_AI_API_KEY</code> (opsional <code className="mono">DEXTRA_AI_BASE_URL</code>, <code className="mono">DEXTRA_AI_MODEL</code>) di .env lalu restart. Assistant &amp; Copilot sama-sama memakai socket itu, tidak ada jawaban pura-pura.
                 </span>
               </div>
             ) : messages.length === 0 ? (
               <div className="empty" style={{ padding: "var(--s-5) var(--s-3)" }}>
                 <div className="empty__icon"><span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span></div>
                 <h3>Tanya apa pun</h3>
-                <p>Draf pesan, alur governance, kebijakan — tanpa meninggalkan halaman Anda.</p>
+                <p>Draf pesan, alur governance, kebijakan, tanpa meninggalkan halaman Anda.</p>
               </div>
             ) : (
               messages.map((msg) =>

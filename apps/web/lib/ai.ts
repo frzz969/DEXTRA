@@ -53,7 +53,7 @@ export async function aiChat(messages: AiChatMessage[]): Promise<AiResult> {
       return { ok: false, error: body?.error?.message ?? `AI provider menolak permintaan (HTTP ${response.status}).` };
     }
     const text = body?.choices?.[0]?.message?.content?.trim();
-    if (!text) return { ok: false, error: "Respon AI kosong — provider tidak mengembalikan teks." };
+    if (!text) return { ok: false, error: "Respon AI kosong, provider tidak mengembalikan teks." };
     return { ok: true, text, model: MODEL };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "gagal menghubungi AI provider" };

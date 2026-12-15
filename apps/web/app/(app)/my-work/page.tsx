@@ -61,7 +61,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
                       <td className="cell-title">{t.title}</td>
                       <td><Badge value={t.status} /></td>
                       <td>{wpTitle.get(t.work_package_id) ?? t.work_package_id}</td>
-                      <td className="mono">{t.assigned_agent_id ?? "—"}</td>
+                      <td className="mono">{t.assigned_agent_id ?? "tidak tersedia"}</td>
                       <td><Link href={`/my-work?id=${t.id}`} className="btn btn--soft btn--sm" style={{ minHeight: 44 }}>Detail</Link></td>
                     </tr>
                   ))}

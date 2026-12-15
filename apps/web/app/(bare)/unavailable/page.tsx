@@ -4,7 +4,7 @@ import BareScreen from "@/components/BareScreen";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Belum tersedia — DEXTRA",
+  title: "Belum tersedia · DEXTRA",
 };
 
 /**
@@ -68,7 +68,7 @@ export default async function UnavailablePage({
               ) : (
                 "API backend"
               )}
-              . Tidak ada data yang ditampilkan karena tidak ada data yang diterima — halaman ini
+              . Tidak ada data yang ditampilkan karena tidak ada data yang diterima, halaman ini
               tidak mengarang isi.
             </p>
 

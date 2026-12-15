@@ -4,7 +4,7 @@ import BareScreen from "@/components/BareScreen";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Akses ditolak — DEXTRA",
+  title: "Akses ditolak · DEXTRA",
 };
 
 /**
@@ -46,7 +46,7 @@ export default async function ForbiddenPage({
 
             <h1 style={{ fontSize: 22 }}>Anda tidak punya wewenang</h1>
             <p className="small muted" style={{ margin: "8px 0 14px" }}>
-              Server menolak permintaan ini atas nama peran Anda. Halaman tetap ada — hanya
+              Server menolak permintaan ini atas nama peran Anda. Halaman tetap ada, hanya
               terkunci untuk pemanggil ini.
             </p>
 

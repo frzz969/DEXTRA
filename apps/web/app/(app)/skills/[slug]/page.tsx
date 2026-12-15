@@ -11,7 +11,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 function fmtAt(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "tidak tersedia";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 }
@@ -73,7 +73,7 @@ export default async function SkillDetailPage({
               <span className={`badge ${STATUS_TONE[result.data.status] ?? "badge--outline"}`}>
                 {result.data.status}
               </span>{" "}
-              v{result.data.latest_version ?? "—"} ·{" "}
+              v{result.data.latest_version ?? "tidak tersedia"} ·{" "}
               {result.data.is_system ? "Skill sistem (tidak bisa diubah tenant)" : "Skill milik tenant"}
             </span>
           </div>
@@ -119,11 +119,11 @@ export default async function SkillDetailPage({
                         </span>
                       </td>
                       <td className="truncate" style={{ maxWidth: 220 }} title={version.required_capabilities.join(", ")}>
-                        {version.required_capabilities.join(", ") || "—"}
+                        {version.required_capabilities.join(", ") || "tidak tersedia"}
                       </td>
                       <td>
                         <span className="truncate" style={{ maxWidth: 240 }} title={version.notes}>
-                          {version.notes || "—"}
+                          {version.notes || "tidak tersedia"}
                         </span>
                         <SchemaBlock title="Input schema" schema={version.input_schema} />
                         <SchemaBlock title="Output schema" schema={version.output_schema} />

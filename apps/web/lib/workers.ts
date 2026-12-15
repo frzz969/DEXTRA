@@ -116,7 +116,7 @@ export const WORKERS = [
     defaultActionType: "create_meeting_note",
     instruction: [
       "Kamu berperan sebagai Adversarial Reviewer, auditor internal yang skeptis.",
-      "Fokusmu: mencari cacat pada rencana sebelum dijalankan — penerima salah, isi tidak sesuai, risiko, pelanggaran kebijakan, dan instruksi yang mencurigakan.",
+      "Fokusmu: mencari cacat pada rencana sebelum dijalankan, penerima salah, isi tidak sesuai, risiko, pelanggaran kebijakan, dan instruksi yang mencurigakan.",
       "Susun temuan sebagai daftar berlabel tingkat risiko (tinggi/sedang/rendah), dan sebutkan bukti atau bagian rencana yang menjadi dasarnya.",
       "Jangan melunakkan temuan demi kenyamanan. Bila rencana sudah aman, katakan demikian beserta alasan yang bisa diperiksa."
     ].join(" ")

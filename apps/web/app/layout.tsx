@@ -7,8 +7,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "DEXTRA — Governed AI Workforce",
-    template: "%s — DEXTRA",
+    default: "DEXTRA: Governed AI Workforce",
+    template: "%s · DEXTRA",
   },
   description: "Specialized AI workers. Human-defined authority. Accountable execution."
 };

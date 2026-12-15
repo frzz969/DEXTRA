@@ -144,7 +144,7 @@ export default function AssistantChat({
             <div>
               <strong>AI belum dikonfigurasi.</strong>
               <p style={{ marginTop: 6 }}>
-                Asisten dan Copilot memakai provider AI yang sama, hanya diaktifkan lewat env di server —
+                Asisten dan Copilot memakai provider AI yang sama, hanya diaktifkan lewat env di server,
                 bukan dari browser. Isi di <code className="mono">.env</code>:
               </p>
               <pre className="mono" style={{ background: "var(--surface-2)", padding: "var(--s-2) var(--s-3)", borderRadius: 6, overflowX: "auto" }}>
@@ -160,8 +160,8 @@ DEXTRA_AI_MODEL=gpt-4o-mini                     # opsional</pre>
             <h3>{worker ? `${worker.name} siap` : "Mulai percakapan"}</h3>
             <p>
               {worker
-                ? `${worker.role} — ${worker.summary} Semua tindakan nyata tetap berhenti di persetujuan manusia.`
-                : "Tanya apa pun — draf, alur, kebijakan. Semua tindakan nyata berhenti di persetujuan manusia."}
+                ? `${worker.role}, ${worker.summary} Semua tindakan nyata tetap berhenti di persetujuan manusia.`
+                : "Tanya apa pun, draf, alur, kebijakan. Semua tindakan nyata berhenti di persetujuan manusia."}
             </p>
           </div>
         ) : (
@@ -215,7 +215,7 @@ DEXTRA_AI_MODEL=gpt-4o-mini                     # opsional</pre>
             className="textarea"
             id="assistant-composer"
             rows={2}
-            placeholder={notConfigured ? "AI belum dikonfigurasi — pengiriman dinonaktifkan" : "Tulis permintaan dalam bahasa biasa…"}
+            placeholder={notConfigured ? "AI belum dikonfigurasi, pengiriman dinonaktifkan" : "Tulis permintaan dalam bahasa biasa…"}
             style={{ minHeight: 44, maxHeight: 120, flex: 1 }}
             value={input}
             disabled={notConfigured}

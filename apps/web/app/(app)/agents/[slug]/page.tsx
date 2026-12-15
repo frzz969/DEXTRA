@@ -160,7 +160,7 @@ export default async function AgentDetailPage({
           <div className="card__head">
             <div>
               <h2 id="agent-examples">Contoh penggunaan</h2>
-              <p>Contoh bentuk permintaan — bukan daftar kemampuan tambahan.</p>
+              <p>Contoh bentuk permintaan, bukan daftar kemampuan tambahan.</p>
             </div>
           </div>
           <div className="card__body">
@@ -184,7 +184,7 @@ export default async function AgentDetailPage({
                 </ol>
                 <p className="field__hint" style={{ marginTop: "var(--s-3)" }}>
                   Kalimat di atas disusun dari kapabilitas yang tercatat di halaman ini. Agen tetap
-                  hanya boleh melakukan apa yang diizinkan mandat dan persetujuan manusia — kapabilitas
+                  hanya boleh melakukan apa yang diizinkan mandat dan persetujuan manusia, kapabilitas
                   bukan izin eksekusi.
                 </p>
               </>

@@ -159,7 +159,7 @@ export default async function WorkflowsPage({
                     <tr key={workflow.id}>
                       <td>
                         <div className="cell-title">{workflow.name}</div>
-                        <div className="cell-sub">{workflow.description || "—"}</div>
+                        <div className="cell-sub">{workflow.description || "tidak tersedia"}</div>
                         <details style={{ marginTop: 4 }}>
                           <summary
                             style={{
