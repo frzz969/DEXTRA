@@ -266,7 +266,8 @@ const NAV = [
   { href: "#workforce", label: "AI Workforce" },
   { href: "#workflow", label: "Cara Kerja" },
   { href: "#features", label: "Kontrol & Audit" },
-  { href: "#integrations", label: "Integrasi" }
+  { href: "#integrations", label: "Integrasi" },
+  { href: "#dashboard", label: "Dashboard" }
 ];
 
 const FOOTER_COLS = [
@@ -576,6 +577,69 @@ export default async function LandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== G2. DASHBOARD PERUSAHAAN ==================== */}
+      {/* href="/dashboard/" valid hanya pada deployment satu origin sesuai
+          infra/docker/nginx/default.conf (landing di /, dashboard statis di
+          /dashboard/, API di /api/v1). Pada deployment demo yang hanya
+          menjalankan landing Next.js, path tersebut belum ada rute yang
+          melayaninya (FUTURE sampai gateway satu origin dipasang), karena
+          itu kalimat jujur di seksi ini wajib tampil dan tidak boleh
+          dihapus: dashboard termasuk dalam paket deployment perusahaan,
+          bukan live di situs demo ini. */}
+      <section className="lp-section lp-section--tint" id="dashboard">
+        <div className="lp-wrap">
+          <div className="lp-sec-head">
+            <span className="lp-kicker">{t("Company dashboard")}</span>
+            <h2>{t("Dashboard perusahaan dalam paket deployment yang sama")}</h2>
+            <p>
+              {t(
+                "Dashboard statis DEXTRA ikut dalam paket deployment yang sama dengan landing page ini. Saat dipasang di server perusahaan, dashboard melayani mode live yang terhubung ke API perusahaan pada origin yang sama, bukan mode demo."
+              )}
+            </p>
+          </div>
+
+          <div className="lp-dash">
+            <div className="lp-dash__body">
+              <ul className="lp-dash__points">
+                <li>
+                  <strong>{t("Satu origin")}</strong>
+                  <span>{t("Landing di /, dashboard statis di /dashboard/, dan API di /api/v1. Tiga path itu satu paket deployment, bukan tiga situs terpisah.")}</span>
+                </li>
+                <li>
+                  <strong>{t("Mode live mengikuti API perusahaan")}</strong>
+                  <span>{t("Dashboard membaca data dari API perusahaan yang sama dengan landing. Tanpa sesi atau token yang sah, dashboard menyatakan mode demo di layar dan tidak menampilkan data perusahaan.")}</span>
+                </li>
+                <li>
+                  <strong>{t("Batas mandat tetap berlaku")}</strong>
+                  <span>{t("Baca boleh otomatis. Tulis dan kirim keluar tetap harus lewat mandat dari persetujuan manusia, sama seperti di aplikasi web.")}</span>
+                </li>
+              </ul>
+              <p className="lp-dash__note">
+                {t(
+                  "Catatan jujur: dashboard termasuk dalam paket deployment perusahaan dan tidak live di situs demo ini. Tautan di bawah hanya berfungsi pada deployment satu origin yang memasang gateway /dashboard/."
+                )}
+              </p>
+              {/* Elemen <a> biasa, bukan Next Link: /dashboard/ dilayani
+                  gateway statis di luar router Next.js, bukan rute app. */}
+              <a className="lp-btn lp-btn--dark lp-dash__cta" href="/dashboard/">
+                <span>{t("Buka dashboard perusahaan di /dashboard/")}</span>
+                <span className="lp-btn__arrow">{icon.arrowLong}</span>
+              </a>
+            </div>
+            <div className="lp-dash__shot">
+              <img
+                src="/landing/approval-inbox.png"
+                width={1440}
+                height={900}
+                loading="lazy"
+                alt={t("Approval Inbox DEXTRA: daftar rencana menunggu keputusan dengan hash rencana. Tangkapan layar yang sama dipakai kecil di seksi dashboard agar tidak menduplikasi gambar besar di hero.")}
+              />
+              <p>{t("Tangkapan layar Approval Inbox yang sama dengan hero, ditampilkan kecil sebagai bukti tampilan produk. ID rencana dan alamat contoh di dalamnya adalah data uji.")}</p>
+            </div>
           </div>
         </div>
       </section>

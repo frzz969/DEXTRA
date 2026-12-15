@@ -828,6 +828,57 @@
 .lp-integration p { font-size: 12px; line-height: 1.65; color: var(--lp-slate-600); }
 .lp-integration--soon p { color: var(--lp-slate-500); }
 
+/* =================== G2. DASHBOARD PERUSAHAAN =================== */
+
+/* Dua kolom: teks dan CTA di kiri, tangkapan layar kecil di kanan.
+   Teks dulu karena seksi ini membawa batas deployment yang jujur;
+   gambar hanya bukti tampilan, bukan fokus utama. */
+.lp-dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.lp-dash__body { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.lp-dash__points { display: grid; gap: 16px; }
+.lp-dash__points li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--lp-slate-600);
+}
+.lp-dash__points strong { color: var(--lp-slate-900); font-size: 15px; }
+.lp-dash__note {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--lp-slate-700);
+  background: #fff;
+  border: 1px solid var(--lp-slate-200);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.lp-dash__cta { align-self: flex-start; }
+.lp-dash__shot {
+  border: 1px solid var(--lp-slate-200);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.lp-dash__shot img { display: block; width: 100%; height: auto; }
+.lp-dash__shot p {
+  padding: 10px 14px;
+  border-top: 1px solid var(--lp-slate-200);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--lp-slate-600);
+}
+
+@media (max-width: 960px) {
+  .lp-dash { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ========================= H. DAMPAK ========================= */
 
 .lp-value {
@@ -1088,6 +1139,7 @@
   .lp-btn--ghost,
   .lp-btn--white,
   .lp-btn--outline { padding: 13px 22px; font-size: 15px; width: 100%; }
+  .lp-dash__cta { width: 100%; white-space: normal; text-align: center; }
   .lp-hero__cta,
   .lp-final__cta { flex-direction: column; width: 100%; }
   .lp-footer__bottom { text-align: center; }
