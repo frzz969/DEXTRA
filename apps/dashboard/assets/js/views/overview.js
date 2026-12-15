@@ -1,8 +1,12 @@
-/* View — Overview dashboard. */
+/* View - Overview dashboard: Hybrid Enterprise Command Center.
+   Hierarchy: mode status, real KPIs, human attention, recent agent activity,
+   execution overview, work packages, quick actions, system health, workforce.
+   Every number comes from the store. Where the store records no field, the
+   card says "Tidak tersedia" instead of inventing a value. */
 (function () {
   'use strict';
   var D = window.DEXTRA, U = D.util, ui = D.ui, esc = U.esc;
-  var store = D.store;
+  var store = D.store, session = D.session;
 
   function daysBack(n) {
     var out = [];
@@ -13,52 +17,167 @@
     }
     return out;
   }
-  function dayKey(d) { return d.toISOString().slice(0, 10); }
   function sameDay(iso, d) {
     if (!iso) return false;
     var x = new Date(iso);
     return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth() && x.getDate() === d.getDate();
   }
   function series(type, days) {
+    var audit = Array.isArray(store.audit) ? store.audit : [];
     return days.map(function (d) {
-      return store.audit.filter(function (e) { return e.type === type && sameDay(e.at, d); }).length;
+      return audit.filter(function (e) { return e.type === type && sameDay(e.at, d); }).length;
     });
+  }
+
+  /* Sesi REST aktif tanpa token ops: store v1 dikosongkan oleh core, jadi angka
+     nol berarti "tidak terbaca", bukan "tidak ada". Di keadaan itu KPI v1
+     tampil "Tidak tersedia", bukan nol. */
+  function v1Readable() {
+    return !(store.mode === 'live' && store.transport !== 'mcp');
+  }
+
+  function modeText() {
+    if (D.authRejected) return 'Mode live gagal: token ditolak server. Masuk kembali untuk data nyata.';
+    if (store.mode === 'demo') return 'Mode demo. Semua angka di layar ini adalah data contoh, bukan keadaan nyata.';
+    if (store.transport === 'mcp') return 'Mode live via gateway MCP lokal. Angka dibaca dari store. Modul berlabel DEMO tetap memakai data contoh di halamannya.';
+    return 'Mode live sebagian: sesi API aktif, gateway MCP belum terhubung. Data v1 tidak terbaca.';
   }
 
   function kpis() {
     var c = store.counts();
+    var readable = v1Readable();
     var days = daysBack(7);
-    var execSeries = series('action_executed', days);
-    var apprSeries = series('approval_granted', days);
-    var exec7 = execSeries.reduce(function (a, b) { return a + b; }, 0);
-    var blockedReasons = {};
-    store.plans.filter(function (p) { return p.status === 'BLOCKED'; }).forEach(function (p) {
-      (p.findings || []).forEach(function (f) { if (f.severity === 'blocking') blockedReasons[f.code] = 1; });
-    });
-    var reasons = Object.keys(blockedReasons).slice(0, 3).join(' · ');
+    var apprSeries = readable ? series('approval_granted', days) : null;
+
+    /* Roster hanya nyata di live. Di demo store memuat fixture roster, tetapi
+       kartu workforce yang ada sudah menetapkan roster demo tidak ditampilkan
+       seolah roster server, jadi KPI mengikuti aturan yang sama. Store juga
+       tidak melaporkan status aktif per agen, jadi nilai ini adalah jumlah
+       agen terdaftar di roster, bukan klaim status per agen. */
+    var roster = (store.mode === 'live' && Array.isArray(store.specialists)) ? store.specialists : [];
+    var agentsOk = readable && store.mode === 'live' && roster.length > 0;
+
+    /* Kontrak plan tidak punya status atau field "running". Hitung hanya bila
+       store benar-benar membawa penanda itu pada plan mana pun. */
+    var plans = Array.isArray(store.plans) ? store.plans : [];
+    var hasRunning = plans.some(function (p) { return p.status === 'RUNNING' || p.running === true; });
+    var runningCount = plans.filter(function (p) { return p.status === 'RUNNING' || p.running === true; }).length;
+
+    var mandatesActive = (Array.isArray(store.mandates) ? store.mandates : []).filter(function (m) { return m.status === 'active'; }).length;
 
     return '<div class="grid grid--4">' +
       ui.kpi({
-        label: 'Work package aktif', value: c.total, icon: 'layers', tone: 'accent',
-        foot: '<span class="material-symbols-outlined">schedule</span>' + (c.awaiting + c.draft) + ' masih dalam proses',
-        spark: ui.spark([3, 5, 4, 7, 6, 9, c.total], 'var(--brand-500)')
+        label: 'Active Agents', value: agentsOk ? roster.length : 'Tidak tersedia', icon: 'groups', tone: 'accent',
+        foot: agentsOk
+          ? '<span class="material-symbols-outlined">info</span> Agen terdaftar di roster server. Status aktif per agen tidak dilaporkan store.'
+          : '<span class="material-symbols-outlined">info</span> Roster dibaca dari server. ' + (store.mode === 'live' ? 'Server belum mengembalikan roster.' : 'Mode demo tidak menampilkan roster contoh.') + ' <a href="#/workforce">Buka Workforce</a>'
       }) +
       ui.kpi({
-        label: 'Menunggu persetujuan', value: c.awaiting, icon: 'pending_actions', tone: 'warn',
-        foot: '<span class="material-symbols-outlined">person</span>Butuh keputusan manusia',
-        spark: ui.spark(apprSeries, 'var(--warning-600)')
+        label: 'Running Tasks', value: (readable && hasRunning) ? runningCount : 'Tidak tersedia', icon: 'play_circle', tone: 'accent',
+        foot: (readable && hasRunning)
+          ? '<span class="material-symbols-outlined">schedule</span> Work package berstatus berjalan di store.'
+          : '<span class="material-symbols-outlined">info</span> Store tidak mencatat status berjalan untuk work package. <a href="#/board">Lihat posisi tiap item di Task Board</a>'
       }) +
       ui.kpi({
-        label: 'Diblokir kebijakan', value: c.blocked, icon: 'block', tone: 'danger',
-        foot: '<span class="material-symbols-outlined">policy</span>' + (reasons || 'Tidak ada temuan') ,
-        spark: ui.spark([1, 0, 2, 1, 2, 2, c.blocked], 'var(--danger-600)')
+        label: 'Pending Approvals', value: readable ? c.awaiting : 'Tidak tersedia', icon: 'pending_actions', tone: 'warn',
+        foot: readable
+          ? '<span class="material-symbols-outlined">person</span>Butuh keputusan manusia'
+          : '<span class="material-symbols-outlined">link_off</span>Gateway MCP belum terhubung, angka ini tidak terbaca.',
+        spark: apprSeries ? ui.spark(apprSeries, 'var(--warning-600)') : ''
       }) +
       ui.kpi({
-        label: 'Dieksekusi 7 hari', value: exec7, icon: 'task_alt', tone: 'success',
-        foot: '<span class="material-symbols-outlined">verified_user</span>Seluruhnya dengan mandat',
-        spark: ui.spark(execSeries, 'var(--success-600)')
+        label: 'Active Mandates', value: readable ? mandatesActive : 'Tidak tersedia', icon: 'verified_user', tone: 'success',
+        foot: readable
+          ? '<span class="material-symbols-outlined">shield</span>Terikat plan_hash, satu kali pakai'
+          : '<span class="material-symbols-outlined">link_off</span>Gateway MCP belum terhubung, mandat tidak terbaca.'
       }) +
       '</div>';
+  }
+
+  function attentionCard() {
+    var readable = v1Readable();
+    var body;
+    if (!readable) {
+      body = ui.empty({
+        icon: 'link_off', title: 'Persetujuan tidak dapat dibaca',
+        body: 'Sesi API aktif, tetapi gateway MCP belum menerima token ops, jadi daftar persetujuan dari server tidak terbaca. Langkah berikut: pasang token ops di halaman masuk, lalu muat ulang.'
+      }) + '<div class="card__foot" style="border-top:0"><a class="btn btn--primary btn--block" href="#/login"><span class="material-symbols-outlined">login</span>Ke halaman masuk</a></div>';
+      return ui.card({
+        title: 'Human Attention Required', desc: 'Keputusan manusia yang menunggu dari store',
+        actions: '<span class="badge badge--outline">Tidak terbaca</span>',
+        flush: true, body: body
+      });
+    }
+
+    var awaiting = (typeof store.awaitingDecision === 'function')
+      ? store.awaitingDecision()
+      : store.plans.filter(function (p) { return p.status === 'READY' || p.status === 'NEEDS_REVIEW'; });
+    var blocked = store.plans.filter(function (p) { return p.status === 'BLOCKED' && !p.approved && !p.executed; });
+    var items = awaiting.slice(0, 6).map(function (p) { return { p: p, kind: 'approval' }; })
+      .concat(blocked.slice(0, Math.max(0, 6 - awaiting.length)).map(function (p) { return { p: p, kind: 'blocked' }; }));
+
+    if (!items.length) {
+      body = ui.empty({
+        icon: 'done_all', title: 'Tidak ada yang menunggu keputusan',
+        body: 'Tidak ada work package berstatus READY atau NEEDS_REVIEW yang belum disetujui, dan tidak ada yang diblokir. Langkah berikut: buat permintaan baru bila ada pekerjaan baru.'
+      }) + '<div class="card__foot" style="border-top:0"><a class="btn btn--secondary btn--block" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a></div>';
+    } else {
+      body = items.map(function (it) {
+        var p = it.p;
+        var f = (p.findings || []).filter(function (x) { return x.severity === 'blocking'; })[0];
+        var sub = it.kind === 'blocked'
+          ? esc(f ? f.message : 'Diblokir kebijakan.')
+          : esc(p.intent || '-') + ' · ' + esc(U.rel(p.created_at));
+        return '<a class="plan-row" href="#/approvals" style="display:block;padding:12px 16px;border-bottom:1px solid var(--border)" aria-label="Tinjau persetujuan ' + esc(p.plan_id) + ' di Approval Inbox">' +
+          '<div class="row items-start u-gap-3">' +
+            '<div class="fill minw-0">' +
+              '<div class="row u-gap-2 u-mb-1"><span class="mono faint fs-105">' + esc(p.plan_id) + '</span>' +
+                (it.kind === 'blocked' ? '<span class="badge badge--danger">Diblokir</span>' : D.planStatusBadge(p)) +
+              '</div>' +
+              '<div class="tiny muted lh-145">' + sub + '</div>' +
+            '</div>' +
+            '<span class="tiny strong nowrap">Approval Inbox</span>' +
+            '<span class="material-symbols-outlined text-faint u-mt-1 fs-17">chevron_right</span>' +
+          '</div></a>';
+      }).join('');
+    }
+
+    return ui.card({
+      title: 'Human Attention Required',
+      desc: awaiting.length + ' menunggu keputusan manusia' + (blocked.length ? ', ' + blocked.length + ' diblokir kebijakan' : ''),
+      actions: '<span class="badge badge--warning">' + awaiting.length + '</span>',
+      flush: true,
+      body: body,
+      foot: items.length ? '<a class="btn btn--primary btn--sm btn--block" href="#/approvals"><span class="material-symbols-outlined">assignment_turned_in</span>Buka Approval Inbox</a>' : ''
+    });
+  }
+
+  function recentActivityCard() {
+    var readable = v1Readable();
+    var audit = Array.isArray(store.audit) ? store.audit.slice() : [];
+    audit.sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); });
+    var rows = audit.slice(0, 8).map(function (e) {
+      return '<div class="row items-start u-gap-2 u-py-2" style="border-bottom:1px solid var(--border)">' +
+        '<span class="tl-dot shrink-0" style="width:18px;height:18px"><span class="material-symbols-outlined fs-11">' +
+        (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
+        '<div class="fill minw-0"><div class="tiny strong">' + esc(U.eventLabel(e.type)) + '</div>' +
+        '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + esc(e.plan_id || '-') + (e.reason_code ? ' · ' + esc(e.reason_code) : '') + '</div></div>' +
+        '<span class="tiny faint nowrap">' + esc(U.rel(e.at)) + '</span></div>';
+    }).join('');
+
+    var body = rows || ui.empty({
+      icon: readable ? 'receipt_long' : 'link_off',
+      title: readable ? 'Belum ada aktivitas agen' : 'Aktivitas tidak dapat dibaca',
+      body: readable
+        ? 'Store audit kosong, jadi belum ada event yang tercatat. Langkah berikut: buat permintaan baru, lalu aktivitasnya akan muncul di sini setelah tercatat di audit.'
+        : 'Sesi API aktif, tetapi gateway MCP belum menerima token ops, jadi audit dari server tidak terbaca. Langkah berikut: pasang token ops di halaman masuk, lalu muat ulang.'
+    });
+
+    return ui.card({
+      title: 'Recent Agent Activity', desc: 'Delapan event audit terakhir, append-only',
+      actions: '<a class="btn btn--ghost btn--sm" href="#/audit">Semua<span class="material-symbols-outlined">arrow_forward</span></a>',
+      body: body
+    });
   }
 
   function activityCard() {
@@ -68,7 +187,7 @@
     var appr = series('approval_granted', days);
     var blocked = series('policy_blocked', days);
     return ui.card({
-      title: 'Aktivitas eksekusi &amp; keputusan',
+      title: 'Execution overview',
       desc: 'Tujuh hari terakhir, dihitung dari audit log',
       actions: '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">receipt_long</span>Sumber: audit trail</span>',
       body: '<div class="chart-legend u-mb-3">' +
@@ -92,7 +211,8 @@
           '<div><div class="tiny muted">Diblokir kebijakan</div><div class="strong fs-16">' + blocked.reduce(function (a, b) { return a + b; }, 0) + '</div></div>' +
           '<div class="spacer"></div>' +
           '<a class="btn btn--ghost btn--sm" href="#/audit">Buka audit trail<span class="material-symbols-outlined">arrow_forward</span></a>' +
-        '</div>'
+        '</div>' +
+        (v1Readable() ? '' : '<p class="tiny muted u-mt-2">Audit tidak terbaca di mode ini, jadi ketiga total di atas nol karena sumbernya kosong, bukan karena tidak ada aktivitas. Pasang token ops di halaman masuk untuk membaca data nyata.</p>')
     });
   }
 
@@ -103,7 +223,7 @@
         { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
         { key: 'intent', label: 'Work package', render: function (p) {
           return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
-            '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '—') + ' · ' + esc(p.requester || '—') + '</div>';
+            '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '-') + ' - ' + esc(p.requester || '-') + '</div>';
         }},
         { key: 'risk', label: 'Risiko', width: '116px', render: function (p) { return D.riskBadge(p.risk); } },
         { key: 'status', label: 'Status', width: '132px', render: function (p) { return D.planStatusBadge(p); } },
@@ -117,54 +237,90 @@
   }
 
   function packagesCard() {
+    var readable = v1Readable();
     return ui.card({
       title: 'Work package terbaru',
-      desc: 'Enam pembaruan terakhir di seluruh workspace',
+      desc: readable ? 'Enam pembaruan terakhir dari ' + store.plans.length + ' work package di store' : 'Sumber data tidak terbaca di mode ini',
       actions: '<a class="btn btn--secondary btn--sm" href="#/work-packages">Lihat semua</a>',
       flush: true, body: '<div id="wp-table-host"></div>'
     });
   }
 
-  function queueCard() {
-    var awaiting = store.plans.filter(function (p) { return p.status === 'READY' || p.status === 'NEEDS_REVIEW'; });
-    var body = awaiting.length
-      ? awaiting.slice(0, 4).map(function (p) { return ui.planRow(p); }).join('')
-      : ui.empty({ icon: 'done_all', title: 'Antrean bersih', body: 'Tidak ada work package yang menunggu keputusan Anda.' });
+  function quickActionsCard() {
+    var actions = [
+      { href: '#/board', icon: 'add_task', title: 'Buat tugas', desc: 'Buka Task Board untuk menyusun pekerjaan baru' },
+      { href: '#/workforce', icon: 'person_add', title: 'Register Agent', desc: 'Buka daftar agen di Workforce' },
+      { href: '#/approvals', icon: 'assignment_turned_in', title: 'Review Approvals', desc: 'Buka Approval Inbox untuk keputusan yang menunggu' },
+      { href: '#/workflow', icon: 'account_tree', title: 'Create Workflow', desc: 'Buka Workflow Orchestration' }
+    ];
+    var body = actions.map(function (a) {
+      return '<a href="' + a.href + '" class="row items-start u-gap-3 u-mb-2 u-p-3 cmd-quick-action">' +
+        '<span class="cmd-quick-action__icon"><span class="material-symbols-outlined fs-18">' + a.icon + '</span></span>' +
+        '<div class="fill minw-0"><div class="small strong">' + esc(a.title) + '</div>' +
+        '<div class="tiny muted lh-145">' + esc(a.desc) + '</div></div>' +
+        '<span class="material-symbols-outlined text-faint fs-17 u-mt-1">chevron_right</span></a>';
+    }).join('');
     return ui.card({
-      title: 'Antrean persetujuan',
-      desc: awaiting.length + ' menunggu keputusan manusia',
-      actions: '<span class="badge badge--warning">' + awaiting.length + '</span>',
-      flush: true,
-      body: body,
-      foot: '<a class="btn btn--primary btn--sm btn--block" href="#/approvals"><span class="material-symbols-outlined">assignment_turned_in</span>Buka approval inbox</a>'
+      title: 'Quick actions', desc: 'Jalan pintas ke halaman yang sudah ada',
+      body: body
     });
   }
 
-  function governanceCard() {
-    var active = store.policies.filter(function (p) { return p.active; }).length;
-    var mandatesActive = store.mandates.filter(function (m) { return m.status === 'active'; }).length;
-    var c = store.counts();
+  function healthRow(icon, toneClass, title, sub, valueHtml) {
+    return '<div class="row items-start u-gap-3 u-py-2" style="border-bottom:1px solid var(--border)">' +
+      '<span class="material-symbols-outlined fs-18 ' + toneClass + ' u-mt-1">' + icon + '</span>' +
+      '<div class="fill minw-0"><div class="small strong">' + esc(title) + '</div>' +
+      '<div class="tiny muted lh-145">' + sub + '</div></div>' +
+      '<span class="shrink-0">' + valueHtml + '</span></div>';
+  }
+
+  function healthCard() {
+    var simulated = session.simulated();
+    var caps = session.serverCapabilities;
+    var integ = store.auditIntegrity;
+    var integValue, integSub;
+    if (!integ) {
+      integValue = '<span class="badge badge--outline">Tidak diperiksa</span>';
+      integSub = 'Pemeriksaan rantai audit tidak tersedia di layar ini. <a href="#/security">Buka Security Center</a>.';
+    } else if (integ.ok) {
+      integValue = '<span class="badge badge--success">Utuh</span>';
+      integSub = esc(integ.verified) + ' event terverifikasi server.';
+    } else {
+      integValue = '<span class="badge badge--danger">Perlu diperiksa</span>';
+      integSub = 'Server melaporkan masalah pada rantai audit. <a href="#/security">Buka Security Center</a>.';
+    }
+
+    var policies = Array.isArray(store.policies) ? store.policies : [];
+    var policiesActive = policies.filter(function (p) { return p.active; }).length;
+    var policyValue = v1Readable()
+      ? '<span class="strong">' + policiesActive + '/' + policies.length + '</span>'
+      : '<span class="badge badge--outline">Tidak tersedia</span>';
+    var policySub = v1Readable()
+      ? 'Kebijakan aktif dari ' + policies.length + ' kebijakan di store.'
+      : 'Kebijakan tidak terbaca karena gateway MCP belum terhubung.';
+
+    var principalSub = session.hasPrincipal()
+      ? esc(session.principal.display_name || '-') + ' terikat ke token sesi ini.'
+      : (store.mode === 'live' ? 'Token sesi tidak terikat ke orang tertentu.' : 'Tidak tersedia di mode demo.');
+
+    var body =
+      '<div class="stack--sm" style="display:flex;flex-direction:column">' +
+      healthRow('science', 'text-brand', 'Mode data', esc(modeText()), '<span class="badge badge--outline">' + esc(store.transport) + '</span>') +
+      healthRow('person', 'text-brand', 'Sesi', esc(session.roleLabel()), '<span class="strong">' + esc(session.displayName()) + '</span>') +
+      healthRow('badge', 'text-brand', 'Principal', principalSub, session.hasPrincipal() ? '<span class="badge badge--success">Terikat</span>' : '<span class="badge badge--outline">Tidak terikat</span>') +
+      healthRow('key', 'text-success', 'Permissions', simulated
+        ? 'Matriks izin simulasi untuk peran demo ini. Bukan kapabilitas server.'
+        : esc((caps || []).length) + ' kapabilitas dilaporkan server untuk token ini.', '<span class="strong">' + (simulated ? 'Simulasi' : (caps || []).length) + '</span>') +
+      healthRow('policy', 'text-brand', 'Kebijakan aktif', policySub, policyValue) +
+      healthRow('verified_user', integ && integ.ok ? 'text-success' : 'text-warning', 'Integritas audit', integSub, integValue) +
+      '</div>' +
+      '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">info</span>' +
+      '<div>Status database, MCP di luar transport sesi, dan layanan backend lain tidak diperiksa dari kartu ini. Yang ditampilkan hanya sesi, permissions, dan integritas audit yang sudah ada di store.</div></div>';
+
     return ui.card({
-      title: 'Status tata kelola',
-      desc: 'Batas wewenang yang sedang berlaku',
-      body:
-        '<div class="stack u-gap-3">' +
-          '<div class="row"><span class="material-symbols-outlined fs-18 text-success">verified_user</span>' +
-            '<div class="fill"><div class="small strong">Mandat aktif</div><div class="tiny muted">Terikat plan_hash, satu kali pakai</div></div>' +
-            '<span class="strong">' + mandatesActive + '</span></div>' +
-          '<div class="row"><span class="material-symbols-outlined fs-18 text-brand">policy</span>' +
-            '<div class="fill"><div class="small strong">Kebijakan aktif</div><div class="tiny muted">' + (store.policies.length - active) + ' nonaktif dalam uji coba</div></div>' +
-            '<span class="strong">' + active + '/' + store.policies.length + '</span></div>' +
-          '<div class="row"><span class="material-symbols-outlined fs-18 text-warning">schedule</span>' +
-            '<div class="fill"><div class="small strong">Jendela terlindungi</div><div class="tiny muted">Salat Jumat 11:30–13:00 WIB</div></div>' +
-            '<span class="badge badge--success">Aktif</span></div>' +
-          '<div class="divider u-my-1"></div>' +
-          '<div class="row"><span class="material-symbols-outlined fs-18 text-danger">report</span>' +
-            '<div class="fill"><div class="small strong">Diblokir</div><div class="tiny muted">Tidak ada eksekusi tanpa mandat</div></div>' +
-            '<span class="strong">' + c.blocked + '</span></div>' +
-        '</div>' +
-        '<div class="banner banner--info u-mt-3"><span class="material-symbols-outlined">shield_lock</span>' +
-        '<div>Local-only service exposure · scoped execution authorization</div></div>'
+      title: 'System health', desc: 'Yang diketahui store, dinyatakan apa adanya',
+      actions: '<a class="icon-btn" href="#/security" title="Buka Security Center" aria-label="Buka Security Center"><span class="material-symbols-outlined">arrow_outward</span></a>',
+      body: body
     });
   }
 
@@ -195,52 +351,6 @@
     });
   }
 
-  function attentionCard() {
-    var items = [];
-    store.plans.forEach(function (p) {
-      if (p.status === 'BLOCKED') {
-        var f = (p.findings || []).filter(function (x) { return x.severity === 'blocking'; })[0];
-        items.push({ icon: 'block', tone: 'danger', title: p.plan_id + ' diblokir', body: f ? f.message : 'Diblokir kebijakan.', href: '#/work-packages/' + p.plan_id });
-      } else if (p.status === 'NEEDS_REVIEW') {
-        var f2 = (p.findings || []).filter(function (x) { return x.severity === 'blocking'; })[0];
-        items.push({ icon: 'help', tone: 'warning', title: p.plan_id + ' butuh klarifikasi', body: f2 ? f2.message : 'Perlu keputusan manusia.', href: '#/review/' + p.plan_id });
-      }
-    });
-    var revoked = store.mandates.filter(function (m) { return m.status === 'revoked'; })[0];
-    if (revoked) items.push({ icon: 'undo', tone: 'warning', title: revoked.mandate_id + ' dicabut', body: revoked.revoke_reason, href: '#/mandates' });
-    items = items.slice(0, 3);
-
-    var body = items.map(function (it) {
-      var color = it.tone === 'danger' ? 'var(--danger-600)' : 'var(--warning-600)';
-      var bg = it.tone === 'danger' ? 'var(--danger-100)' : 'var(--warning-100)';
-      return '<a href="' + it.href + '" class="row items-start u-gap-3 u-mb-2 u-p-3" style="border-radius:9px;border:1px solid var(--border)">' +
-        '<span style="width:26px;height:26px;border-radius:7px;background:' + bg + ';color:' + color + ';display:grid;place-items:center;flex:0 0 auto">' +
-        '<span class="material-symbols-outlined fs-15">' + it.icon + '</span></span>' +
-        '<div class="minw-0"><div class="small strong">' + esc(it.title) + '</div>' +
-        '<div class="tiny muted lh-145">' + esc(it.body) + '</div></div></a>';
-    }).join('');
-    return ui.card({
-      title: 'Perlu perhatian', desc: 'Hal yang tidak dapat diselesaikan sistem sendiri',
-      body: body || ui.empty({ icon: 'check_circle', title: 'Tidak ada yang mendesak', body: 'Semua item berada dalam alur normal.' })
-    });
-  }
-
-  function auditCard() {
-    var rows = store.audit.slice(0, 5).map(function (e) {
-      return '<div class="row items-start u-gap-2 u-py-2" style="border-bottom:1px solid var(--border)">' +
-        '<span class="tl-dot shrink-0" style="width:18px;height:18px"><span class="material-symbols-outlined fs-11">' +
-        (e.type === 'action_executed' ? 'check' : e.type === 'policy_blocked' ? 'block' : e.type === 'approval_granted' ? 'verified' : 'history') + '</span></span>' +
-        '<div class="fill minw-0"><div class="tiny strong">' + esc(e.type.replace(/_/g, ' ')) + '</div>' +
-        '<div class="tiny muted truncate">' + esc(U.actorName(e.actor)) + ' · ' + esc(e.plan_id || '—') + (e.reason_code ? ' · ' + esc(e.reason_code) : '') + '</div></div>' +
-        '<span class="tiny faint nowrap">' + U.rel(e.at) + '</span></div>';
-    }).join('');
-    return ui.card({
-      title: 'Audit terakhir', desc: 'Append-only, tidak dapat diubah',
-      actions: '<a class="btn btn--ghost btn--sm" href="#/audit">Semua</a>',
-      body: rows
-    });
-  }
-
   D.views.overview = function (root) {
     var c = store.counts();
     var greeting = (function () {
@@ -251,12 +361,16 @@
       return 'Selamat malam';
     })();
 
+    var statusLine = greeting + (session.simulated() ? ', ' + esc(session.user.name.split(' ')[0]) : '') + '. ' + esc(modeText());
+    if (v1Readable() && c.awaiting) {
+      statusLine += ' <b>' + c.awaiting + ' work package menunggu keputusan Anda</b> dan ' + c.blocked + ' diblokir kebijakan.';
+    }
+
     root.innerHTML =
       ui.pageHead({
-        eyebrow: 'Workspace · Overview',
+        eyebrow: 'Command Center - Overview',
         title: 'Overview',
-        desc: greeting + (D.session.simulated() ? ', ' + esc(D.session.user.name.split(' ')[0]) : '') + '. ' +
-          (c.awaiting ? '<b>' + c.awaiting + ' work package menunggu keputusan Anda</b> dan ' + c.blocked + ' diblokir kebijakan.' : 'Tidak ada keputusan yang menunggu.'),
+        desc: statusLine,
         actions:
           '<a class="btn btn--secondary" href="#/board"><span class="material-symbols-outlined">view_kanban</span>Task board</a>' +
           '<a class="btn btn--primary" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a>'
@@ -264,10 +378,9 @@
       ui.demoBanner() +
       kpis() +
       '<div class="grid grid--sidebar u-mt-4">' +
-        '<div class="stack">' + activityCard() + packagesCard() +
-          '<div class="grid grid--2">' + auditCard() + attentionCard() + '</div>' +
+        '<div class="stack">' + attentionCard() + recentActivityCard() + activityCard() + packagesCard() +
         '</div>' +
-        '<div class="stack">' + queueCard() + governanceCard() + workforceCard() + '</div>' +
+        '<div class="stack">' + quickActionsCard() + healthCard() + workforceCard() + '</div>' +
       '</div>';
 
     ui.mount(root, '#wp-table-host', packagesTable());

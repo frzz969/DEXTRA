@@ -5,40 +5,41 @@
   var U = D.util, ui = D.ui, esc = U.esc;
   var store = D.store, session = D.session;
 
+  /* Hybrid Enterprise Command Center: the same 26 nav items, regrouped into
+     Command / AI Workforce / Governance & Control / Platform. Blueprint names
+     without a real route (a distinct Operations, Agent Registry, Orchestration,
+     Execution Center, or Enterprise & Tenants page) are not given dead links;
+     the closest existing item carries the work. */
   var NAV = [
-    { group: 'Workspace', items: [
+    { group: 'Command', items: [
       { path: '/overview', title: 'Overview', icon: 'space_dashboard', view: 'overview', cap: 'view_all', desc: 'Ringkasan operasi, persetujuan, dan tata kelola' },
-      { path: '/assistant', title: 'AI Assistant', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
-      { path: '/office-agent', title: 'Office Agent', icon: 'auto_awesome', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' },
-      { path: '/requests', title: 'My Requests', icon: 'send', view: 'requests', cap: 'view_own', desc: 'Permintaan yang saya kirim' },
-      { path: '/my-work', title: 'My Work', icon: 'assignment_ind', view: 'myWork', cap: 'view_own', desc: 'Pekerjaan yang menunggu saya' }
-    ]},
-    { group: 'Work Management', items: [
-      { path: '/work-packages', title: 'Work Packages', icon: 'layers', view: 'workPackages', cap: 'view_all', desc: 'Seluruh work package' },
       { path: '/board', title: 'Task Board', icon: 'view_kanban', view: 'board', cap: 'view_all', desc: 'Papan kerja per tahap' },
-      { path: '/execution', title: 'Execution History', icon: 'play_circle', view: 'execution', cap: 'view_all', desc: 'Rekaman eksekusi' }
+      { path: '/work-packages', title: 'Work Packages', icon: 'layers', view: 'workPackages', cap: 'view_all', desc: 'Seluruh work package' },
+      { path: '/my-work', title: 'My Work', icon: 'assignment_ind', view: 'myWork', cap: 'view_own', desc: 'Pekerjaan yang menunggu saya' },
+      { path: '/requests', title: 'My Requests', icon: 'send', view: 'requests', cap: 'view_own', desc: 'Permintaan yang saya kirim' },
+      { path: '/analytics', title: 'Analytics', icon: 'query_stats', view: 'analytics', cap: 'view_all', desc: 'Ringkasan eksekusi yang benar-benar terukur' }
     ]},
-    { group: 'Workforce', items: [
-      { path: '/workforce', title: 'Workforce', icon: 'groups', view: 'workforce', cap: 'view_all', desc: 'Roster spesialis dari berkas definisi agen' }
-    ]},
-    { group: 'Intelligence', items: [
-      { path: '/analytics', title: 'Analytics', icon: 'query_stats', view: 'analytics', cap: 'view_all', desc: 'Ringkasan eksekusi yang benar-benar terukur' },
-      { path: '/explorer', title: 'Data Explorer', icon: 'travel_explore', view: 'explorer', cap: 'view_all', desc: 'Cari dan telusuri rekaman yang tersimpan, satu entitas per permintaan' },
-      { path: '/skills', title: 'Skill Registry', icon: 'extension', view: 'skills', cap: 'view_all', desc: 'Katalog skill, review, schema, dan policy (DEMO)' },
+    { group: 'AI Workforce', items: [
+      { path: '/workforce', title: 'Workforce', icon: 'groups', view: 'workforce', cap: 'view_all', desc: 'Roster spesialis dari berkas definisi agen' },
+      { path: '/assistant', title: 'AI Assistant', icon: 'forum', view: 'assistant', cap: 'create_request', desc: 'Menyusun rencana dari permintaan bebas' },
       { path: '/workflow', title: 'Workflow Orchestration', icon: 'account_tree', view: 'workflow', cap: 'view_all', desc: 'Katalog workflow, run, checkpoint, dan approval gate (DEMO)' },
+      { path: '/skills', title: 'Skill Registry', icon: 'extension', view: 'skills', cap: 'view_all', desc: 'Katalog skill, review, schema, dan policy (DEMO)' },
+      { path: '/office-agent', title: 'Office Agent', icon: 'auto_awesome', view: 'officeAgent', cap: 'create_request', desc: 'Meeting to Action - notulen menjadi rencana yang disetujui manusia' }
     ]},
-    { group: 'Governance', items: [
+    { group: 'Governance & Control', items: [
       { path: '/approvals', title: 'Approval Inbox', icon: 'assignment_turned_in', view: 'approvals', cap: 'approve', desc: 'Menunggu keputusan manusia', count: 'awaiting' },
       { path: '/review', title: 'Review & Validation', icon: 'fact_check', view: 'reviewQueue', cap: 'view_all', desc: 'Tinjau rencana, lingkup, dan hasil' },
       { path: '/mandates', title: 'Mandates', icon: 'verified_user', view: 'mandates', cap: 'view_all', desc: 'Batas wewenang yang terbit' },
-      { path: '/security', title: 'Security Center', icon: 'shield', view: 'security', cap: 'view_audit', desc: 'Penolakan, karantina, dan integritas rekaman' },
+      { path: '/policies', title: 'Policies', icon: 'policy', view: 'policies', cap: 'view_all', desc: 'Aturan operasional dan batasannya' },
+      { path: '/execution', title: 'Execution History', icon: 'play_circle', view: 'execution', cap: 'view_all', desc: 'Rekaman eksekusi' },
       { path: '/audit', title: 'Audit Trail', icon: 'receipt_long', view: 'audit', cap: 'view_audit', desc: 'Rekaman append-only' },
-      { path: '/policies', title: 'Policies', icon: 'policy', view: 'policies', cap: 'view_all', desc: 'Aturan operasional dan batasannya' }
+      { path: '/explorer', title: 'Data Explorer', icon: 'travel_explore', view: 'explorer', cap: 'view_all', desc: 'Cari dan telusuri rekaman yang tersimpan, satu entitas per permintaan' },
+      { path: '/security', title: 'Security Center', icon: 'shield', view: 'security', cap: 'view_audit', desc: 'Penolakan, karantina, dan integritas rekaman' }
     ]},
-    { group: 'Administration', items: [
-      { path: '/permissions', title: 'Permissions', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Kapabilitas yang benar-benar dipegang token ini' },
-      { path: '/integrations', title: 'Integrations', icon: 'extension', view: 'integrations', cap: 'manage_integrations', desc: 'Koneksi sistem eksternal' },
+    { group: 'Platform', items: [
       { path: '/data-management', title: 'Data Management', icon: 'database', view: 'dataManagement', cap: 'manage_integrations', desc: 'PostgreSQL, tenant, membership, migrasi - status yang jujur' },
+      { path: '/integrations', title: 'Integrations', icon: 'extension', view: 'integrations', cap: 'manage_integrations', desc: 'Koneksi sistem eksternal' },
+      { path: '/permissions', title: 'Permissions', icon: 'key', view: 'permissions', cap: 'view_own', desc: 'Kapabilitas yang benar-benar dipegang token ini' },
       { path: '/access', title: 'Access Management', icon: 'admin_panel_settings', view: 'access', cap: 'manage_users', desc: 'Peran, anggota, dan matriks izin' },
       { path: '/tokens', title: 'API Tokens', icon: 'key', view: 'tokens', cap: 'manage_users', desc: 'Token API, scope, kedaluwarsa, dan rotasi' },
       { path: '/service-identities', title: 'Service Identity', icon: 'smart_toy', view: 'serviceIdentities', cap: 'manage_integrations', desc: 'Akun layanan, kredensial, dan rotasi (DEMO)' },
@@ -148,9 +149,48 @@
       '<span class="material-symbols-outlined" aria-hidden="true">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' + count + '</a>';
   }
 
+  /* Nav group collapse state persists in localStorage, so the choice survives
+     navigation and reloads. Shell is persistent across pages, so one paint is
+     enough; the group holding the active route is always rendered open. */
+  var NAV_GROUPS_KEY = 'dextra_nav_groups';
+  function navGroupSlug(name) {
+    return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+  function readNavGroups() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(NAV_GROUPS_KEY) || '{}');
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function writeNavGroups(map) {
+    try { localStorage.setItem(NAV_GROUPS_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function activeNavPath() {
+    var path = '/' + (location.hash.replace(/^#/, '').split('?')[0] || '/overview').replace(/^\//, '');
+    var hit = D.router.resolve('#' + path);
+    return (hit.route && hit.route.parent) ? hit.route.parent : path;
+  }
+  function navGroupHtml(g, saved, activePath) {
+    var slug = navGroupSlug(g.group);
+    var hasActive = g.items.some(function (i) { return i.path === activePath; });
+    /* Collapsed rail shows icons only, so groups stay open there. */
+    var open = document.body.classList.contains('is-collapsed') || hasActive || saved[slug] !== false;
+    var regionId = 'navgroup-' + slug;
+    return '<div class="nav-group">' +
+      '<button type="button" class="nav-group__toggle" data-nav-group="' + esc(slug) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + regionId + '">' +
+        '<span class="nav-group__toggle-text">' + esc(g.group) + '</span>' +
+        '<span class="material-symbols-outlined nav-group__chevron" aria-hidden="true">' + (open ? 'expand_less' : 'expand_more') + '</span>' +
+      '</button>' +
+      '<div class="nav-group__items" id="' + regionId + '"' + (open ? '' : ' hidden') + '>' +
+        g.items.map(navItem).join('') +
+      '</div></div>';
+  }
+
   function paintSidebar() {
     var host = document.getElementById('sidebar');
     if (!host) return;
+    var savedGroups = readNavGroups();
+    var activePath = activeNavPath();
     host.innerHTML =
       '<div class="sidebar__brand">' +
         '<div class="brand-mark">D</div>' +
@@ -158,10 +198,7 @@
       '</div>' +
       '<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-expanded="' + (document.body.classList.contains('is-collapsed') ? 'false' : 'true') + '" aria-controls="sidebar" aria-label="Ciutkan atau lebarkan sidebar" title="Ciutkan atau lebarkan sidebar"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>' +
       '<div class="sidebar__scroll">' +
-        NAV.map(function (g) {
-          return '<div class="nav-group"><span class="nav-group__label">' + esc(g.group) + '</span>' +
-            g.items.map(navItem).join('') + '</div>';
-        }).join('') +
+        NAV.map(function (g) { return navGroupHtml(g, savedGroups, activePath); }).join('') +
         '<div class="nav-group" style="margin-bottom:4px">' +
           '<div style="margin:0 10px;padding:7px 9px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;gap:6px" title="Semua layanan listen di 127.0.0.1. Sesi manusia memakai cookie httpOnly; token ops MCP disimpan di sessionStorage saja.">' +
             '<span class="material-symbols-outlined" style="font-size:14px;color:var(--success-600)">shield_lock</span>' +
@@ -171,6 +208,20 @@
       '</div>' +
       '<div class="sidebar__foot">' + userChip() + '</div>';
 
+    host.querySelectorAll('[data-nav-group]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var slug = btn.getAttribute('data-nav-group');
+        var map = readNavGroups();
+        var nowOpen = btn.getAttribute('aria-expanded') !== 'true';
+        map[slug] = nowOpen;
+        writeNavGroups(map);
+        btn.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+        var chev = btn.querySelector('.nav-group__chevron');
+        if (chev) chev.textContent = nowOpen ? 'expand_less' : 'expand_more';
+        var region = document.getElementById(btn.getAttribute('aria-controls'));
+        if (region) region.hidden = !nowOpen;
+      });
+    });
     host.querySelectorAll('[data-denied]').forEach(function (b) {
       b.addEventListener('click', function () {
         ui.toast('Peran ' + session.roleLabel() + ' tidak memiliki akses ke ' + b.getAttribute('data-denied') + '.', 'warning');
@@ -473,6 +524,25 @@
       a.classList.toggle('is-active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    /* Active item must never sit inside a collapsed group after navigation
+       (tabs/search can jump anywhere). Open that group and persist it. */
+    var activeLink = document.querySelector('#sidebar [data-nav].is-active');
+    if (activeLink) {
+      var region = activeLink.closest ? activeLink.closest('.nav-group__items') : null;
+      if (region && region.hidden) {
+        region.hidden = false;
+        var groupEl = activeLink.closest('.nav-group');
+        var btn = groupEl ? groupEl.querySelector('[data-nav-group]') : null;
+        if (btn) {
+          btn.setAttribute('aria-expanded', 'true');
+          var chev = btn.querySelector('.nav-group__chevron');
+          if (chev) chev.textContent = 'expand_less';
+          var map = readNavGroups();
+          map[btn.getAttribute('data-nav-group')] = true;
+          writeNavGroups(map);
+        }
+      }
+    }
     paintCrumbs();
     pushTab(path);
     document.body.classList.remove('is-mobile-open');

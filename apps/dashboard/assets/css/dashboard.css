@@ -88,6 +88,25 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--s-5) 0; }
   display: block; padding: 0 var(--s-3) var(--s-2);
   font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--faint);
 }
+/* collapsible command groups: the header is the group label made operable.
+   >=44px target, chevron rotates via icon swap in shell.js, region uses
+   the hidden attribute so collapsed items leave the tab order. */
+.nav-group__toggle {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px;
+  padding: 0 var(--s-3); margin: 0 0 var(--s-1); border-radius: var(--r-md);
+  color: var(--faint); text-align: left; transition: background .13s, color .13s;
+}
+.nav-group__toggle:hover { background: var(--surface-3); color: var(--text-2); }
+.nav-group__toggle-text {
+  flex: 1 1 auto; min-width: 0; font-size: 10px; font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.nav-group__chevron { font-size: 16px; flex: 0 0 auto; }
+.nav-group__items[hidden] { display: none; }
+body.is-collapsed .nav-group__toggle-text,
+body.is-collapsed .nav-group__chevron { display: none; }
+body.is-collapsed .nav-group__toggle { justify-content: center; padding: 0; min-height: 8px; margin-bottom: var(--s-2); }
 .nav-item {
   display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px;
   border-radius: var(--r-md); color: var(--text-2); font-size: 13px; font-weight: 500;
@@ -961,6 +980,19 @@ body.is-bare .page { max-width: none; }
 }
 .msg__steps .small { color: var(--text-2); }
 
+/* ---------- 20b. Command Center (overview) ---------- */
+/* quick actions: real routes only, one row each, >=44px targets from .row hit
+   area plus padding. Restraint on purpose: solid tokens, no glow or gradient. */
+.cmd-quick-action { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); transition: background .13s, border-color .13s; }
+.cmd-quick-action:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.cmd-quick-action:last-child { margin-bottom: 0; }
+.cmd-quick-action__icon {
+  width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--r-md);
+  display: grid; place-items: center; background: var(--brand-100); color: var(--brand-600);
+}
+/* long honest KPI states ("Tidak tersedia") must wrap inside the card */
+.kpi__value { overflow-wrap: anywhere; }
+
 /* ---------- 21. Responsive ---------- */
 @media (max-width: 1240px) {
   .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -976,7 +1008,8 @@ body.is-bare .page { max-width: none; }
   body.is-mobile-open .sidebar { transform: none; }
   body.is-collapsed .sidebar { width: var(--sidebar-w); }
   .main, body.is-collapsed .main { margin-left: 0; }
-  body.is-collapsed .brand-text, body.is-collapsed .nav-item__label, body.is-collapsed .nav-group__label, body.is-collapsed .nav-item__count, body.is-collapsed .sidebar__foot .user-chip__meta { display: revert; }
+  body.is-collapsed .brand-text, body.is-collapsed .nav-item__label, body.is-collapsed .nav-group__label, body.is-collapsed .nav-group__toggle-text, body.is-collapsed .nav-item__count, body.is-collapsed .sidebar__foot .user-chip__meta { display: revert; }
+  body.is-collapsed .nav-group__toggle { justify-content: flex-start; padding: 0 var(--s-3); min-height: 44px; margin-bottom: var(--s-1); }
   body.is-collapsed .nav-item { justify-content: flex-start; padding: 0 10px; }
   body.is-collapsed .sidebar__brand { justify-content: flex-start; padding: 0 var(--s-4); }
   .grid--sidebar, .grid--sidebar-lg, .grid--sidebar-sm { grid-template-columns: minmax(0, 1fr); }
