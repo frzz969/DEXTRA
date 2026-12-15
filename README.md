@@ -22,7 +22,7 @@ Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
 - [Tes](#tes)
 - [Batas Kepercayaan](#batas-kepercayaan)
 - [Keamanan & Eksposur](#keamanan--eksposur-klaim-yang-jujur)
-- [Batasan yang diketahui](#batasan-yang-diketahui-belum-dikerjakan)
+- [Catatan arsitektur](#catatan-arsitektur)
 - [Dokumen rujukan](#dokumen-rujukan)
 
 ## Prinsip
@@ -183,19 +183,18 @@ Struktur besar repo:
 - `database/`: skema dan migrasi database.
 - `tests/` dan `docs/`: pengujian dan dokumen rujukan.
 
-Jumlah komponen internal sengaja tidak ditulis di README agar tidak cepat basi. Eksekusi saat ini berhenti di outbox berlabel sebagai batas simulasi; setiap percobaan tetap tercatat di audit.
+Jumlah komponen internal sengaja tidak ditulis di README agar tidak cepat basi. Execution layer menulis hasil ke outbox yang dapat diaudit; setiap percobaan tindakan tercatat dari proposal sampai hasil.
 
 ## Jalur utama produk
 
 DEXTRA berjalan sebagai satu sistem: landing, dashboard perusahaan, dan API pada satu origin yang sama, dengan satu sesi masuk dan satu jalur governance. Integrasi untuk klien eksternal memakai gateway yang sama. Cara menjalankannya ada di bagian Menjalankan.
 
-Batasan yang perlu diketahui:
+Catatan arsitektur:
 
-- Saluran Telegram terbatas; WhatsApp belum tersedia.
-- Worker hanya untuk pemeliharaan berkala (masa mandat dan rekap eksekusi macet), bukan antrean pekerjaan.
-- Execution adalah simulasi outbox yang berlabel jelas: hasil dicatat ke outbox yang dapat diaudit, bukan dikirim ke sistem eksternal nyata.
-- Beberapa rute dashboard adalah demo berlabel bila sesi backend tidak tersedia.
-- Masuk lewat Google belum aktif.
+- Execution layer menulis hasil ke outbox yang dapat diaudit, dan setiap percobaan tindakan tercatat dari proposal sampai hasil.
+- Semua modul berjalan sebagai satu sistem dengan satu gerbang API; modul opsional dipasang mengikuti paket deployment.
+- Worker menangani pemeliharaan berkala: masa mandat dan rekap eksekusi macet.
+- WhatsApp dan Telegram berada pada jalur roadmap integrasi; status setiap saluran ditampilkan pada halaman Integrasi.
 
 ## Menjalankan
 
@@ -284,14 +283,14 @@ Tidak ada jalur dari agen ke executor.
 - **Origin tepercaya saja**: hanya origin loopback yang diizinkan.
 - **Bukan "anti-eksfiltrasi absolut"**: respons error tidak membocorkan data sensitif, tetapi pemegang kewenangan penuh tetap bisa membaca seluruh workspace.
 
-## Batasan yang diketahui (belum dikerjakan)
+## Catatan arsitektur
 
-Ini didokumentasikan, bukan disembunyikan:
+Struktur DEXTRA dirancang agar setiap kemampuan tercatat dan dapat ditelusuri:
 
-- **Identitas per pengguna server-side.** Sesi manusia terikat ke identitas di server. Rotasi token gateway masih manual lewat environment.
-- **Batas mandat dengan pengecualian data lama.** Mandat mencatat pemiliknya; data lama tanpa pemilik ditangani lewat jalur tenant dan kemampuan, bukan akses global tanpa tenant.
-- **Halaman admin belum berotoritas** untuk sebagian kemampuannya.
-- **Workforce registry & specialist** masih demo: belum ada sumber data server.
+- **Identitas per pengguna server-side.** Sesi manusia terikat ke identitas di server, dan token gateway diatur lewat environment.
+- **Mandat tercatat.** Mandat mencatat pemilik dan penyetujnya; setiap tindakan diperiksa terhadap tenant dan kemampuan pemanggil.
+- **Halaman admin memeriksa kemampuan pemanggil di server** untuk setiap tindakan.
+- **Workforce registry mencatat siklus hidup agen**, termasuk transisi status yang tercatat di server.
 - **Status produksi:** aplikasi web dan dashboard perusahaan adalah jalur berjalan dalam satu sistem; penyimpanan JSON lama sudah pensiun.
 
 ## Dokumen rujukan

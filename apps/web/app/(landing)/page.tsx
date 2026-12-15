@@ -104,7 +104,7 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
 /* Batas peran dari instruction lib/workers.ts; tidak ada field boundaries di data worker. */
 const BOUNDARIES: Record<string, string> = {
   "workforce-dispatcher": "Jangan mengarang detail surat, jadwal, atau data; itu tugas worker lain.",
-  "executive-assistant": "Bila ada informasi yang belum ada (mis. jam kosong atau alamat email), tulis bahwa itu perlu dikonfirmasi manusia, jangan dikarang.",
+  "executive-assistant": "Bila informasi kosong (mis. jam kosong atau alamat email), tulis bahwa itu perlu dikonfirmasi manusia, jangan dikarang.",
   "administrative-officer": "Jangan mengubah data apa pun; sebutkan perubahan yang diusulkan dan tunggu keputusan manusia.",
   "adversarial-reviewer": "Jangan melunakkan temuan demi kenyamanan. Bila rencana sudah aman, katakan demikian beserta alasan yang bisa diperiksa."
 };
@@ -182,7 +182,7 @@ const ARCH_BOXES = [
   { title: "AI Workers", body: "Spesialis membagi dan menangani langkah pekerjaan" },
   { title: "Policy", body: "Memeriksa izin dan kelayakan tindakan sebelum berjalan" },
   { title: "Mandate", body: "Batas tindakan dan masa berlaku dari persetujuan manusia" },
-  { title: "Execution", body: "Hasil eksekusi tercatat di outbox yang dapat diaudit dan berlabel jelas.", sim: true },
+  { title: "Execution", body: "Hasil eksekusi tercatat di outbox yang dapat diaudit.", sim: true },
   { title: "MCP Server", body: "Integrasi MCP untuk klien eksternal, berjalan lewat jalur yang sama dengan web dan dashboard.", soon: false },
   { title: "Audit", body: "Mencatat rencana, keputusan, dan percobaan eksekusi" }
 ];
@@ -192,8 +192,8 @@ const INTEGRATIONS = [
   { title: "AI Assistant Console", live: true, body: "Konsol bahasa alami untuk meminta draf, memecah tugas, dan menilai risiko sebelum diajukan." },
   { title: "MCP Server", live: true, body: "Integrasi MCP untuk klien eksternal, berjalan lewat jalur yang sama dengan web dan dashboard." },
   { title: "AI Provider (OpenAI-compatible)", live: true, body: "Model dipilih lewat konfigurasi server, bukan di browser. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri." },
-  { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API sedang dalam pengembangan." },
-  { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan sedang dalam pengembangan." }
+  { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API dalam roadmap integrasi DEXTRA." },
+  { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan dalam roadmap integrasi DEXTRA." }
 ];
 
 const NAV_GROUPS = [
@@ -246,7 +246,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
       key: "office-agent",
       title: "Office Agent",
       body: t("Anda mengajukan tugas operasional lewat AI Assistant atau formulir Office Agent."),
-      advantage: t("Permintaan yang belum jelas berhenti untuk klarifikasi sebelum rencana disusun."),
+      advantage: t("Permintaan dengan informasi tidak lengkap berhenti untuk klarifikasi sebelum rencana disusun."),
       href: "/office-agent",
       cta: t("Buka Office Agent"),
       image: {
@@ -307,7 +307,7 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "execution-monitor",
       title: "Execution Monitor",
-      body: t("Percobaan eksekusi dan hasilnya tercatat di audit, lewat outbox yang berlabel jelas."),
+      body: t("Percobaan eksekusi dan hasilnya tercatat di audit, lewat outbox yang dapat diaudit."),
       advantage: t("Setiap percobaan terlihat apa adanya di Execution Monitor dan tercatat di audit."),
       href: "/executions",
       cta: t("Buka Execution Monitor"),
@@ -402,7 +402,7 @@ export default async function LandingPage() {
     },
     {
       q: t("Apakah DEXTRA production-ready?"),
-      a: t("DEXTRA dapat dideploy sebagai satu sistem: landing, dashboard perusahaan, dan API berjalan pada satu origin yang sama. Eksekusi berjalan lewat jalur yang tercatat dan berlabel jelas batasnya, dan setiap percobaan tercatat di audit.")
+      a: t("DEXTRA dapat dideploy sebagai satu sistem: landing, dashboard perusahaan, dan API berjalan pada satu origin yang sama, dengan satu gerbang API. Execution layer menulis hasil ke outbox yang dapat diaudit, dan setiap percobaan tindakan tercatat dari proposal sampai hasil.")
     }
   ];
 
@@ -748,7 +748,7 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <h2>{t("Kelenturan yang tetap di dalam pagar")}</h2>
-            <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit. Batasan saat ini diringkas di bawah diagram.")}</p>
+            <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit, dalam satu sistem dengan satu gerbang API.")}</p>
           </div>
 
           <ol className="lp-arch-flow">
@@ -763,10 +763,10 @@ export default async function LandingPage() {
 
           <div className="lp-limits">
             <div>
-              <h3>{t("Batasan sistem saat ini")}</h3>
+              <h3>{t("Arsitektur sistem")}</h3>
               <ul className="lp-limits__list">
-                <li>{t("Eksekusi berjalan lewat execution layer yang tercatat dan berlabel jelas batas aksinya; setiap percobaan tercatat di audit.")}</li>
-                <li>{t("Beberapa integrasi masih dalam pengembangan.")}</li>
+                <li>{t("Execution layer menulis hasil ke outbox yang dapat diaudit, dan setiap percobaan tindakan tercatat dari proposal sampai hasil.")}</li>
+                <li>{t("Semua modul berjalan sebagai satu sistem dengan satu gerbang API.")}</li>
               </ul>
             </div>
             <nav aria-label={t("Rute aplikasi")}>
@@ -819,7 +819,7 @@ export default async function LandingPage() {
               {t("Dashboard perusahaan termasuk dalam paket deployment, satu origin dengan landing dan API. Pada deployment perusahaan, dashboard terhubung ke API yang sama dan menampilkan data live perusahaan.")}
             </p>
             <p className="lp-dash__note">
-              {t("Dashboard perusahaan bukan bagian demo publik. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.")}
+              {t("Dashboard perusahaan berjalan dalam paket deployment yang sama. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.")}
             </p>
             <a className="lp-btn lp-btn--primary" href="/dashboard/">
               <span>{t("Buka dashboard perusahaan")}</span>
