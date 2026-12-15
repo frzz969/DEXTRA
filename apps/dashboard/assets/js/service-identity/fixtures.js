@@ -66,7 +66,7 @@
       updatedAt: '2026-10-30T16:40:00+07:00',
       lastUsedAt: '2026-10-30T16:40:00+07:00',
       rotatedFromId: null,
-      securityNotes: 'Hanya baca audit; tanpa wewenang tulis. Kedaluwarsa 2026-11-18 — rotasi sebelum tanggal tersebut atau ekspor malam berhenti.',
+      securityNotes: 'Hanya baca audit; tanpa wewenang tulis. Kedaluwarsa 2026-11-18, rotasi sebelum tanggal tersebut atau ekspor malam berhenti.',
       credentials: [
         { id: 'cred_003a', accountId: 'svc_003', label: 'Kredensial ekspor', prefix: 'dx_svc_demo_aud3', status: 'expiring', createdAt: '2026-08-01T10:00:00+07:00', expiresAt: '2026-11-18T10:00:00+07:00', lastUsedAt: '2026-10-30T16:40:00+07:00', revokedAt: null, rotatedFromId: null }
       ]

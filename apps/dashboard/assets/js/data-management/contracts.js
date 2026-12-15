@@ -1,8 +1,9 @@
 /* DEXTRA P7 — kontrak backend yang DIHARAPKAN (bukan yang tersedia).
  *
- * Dasarnya tetap berlaku: tidak ada router P7 di backend (16 router di
- * backend/dextra/main.py:67 tanpa database/health/tenants) dan tidak ada
- * endpoint P7 di MCP server maupun FastAPI. Daftar di bawah adalah kontrak
+ * Dasarnya tetap berlaku: data_management_router terdaftar di antara 23
+ * router (backend/dextra/main.py:78-103) untuk export/seed/reset, tetapi
+ * endpoint status ringkasan di bawah belum tersedia di backend. Daftar
+ * di bawah adalah kontrak
  * yang dibutuhkan layar Data Management; setiap item berstatus "missing"
  * sampai backend benar-benar mengimplementasikannya dan dashboard
  * memverifikasi lewat probe.
@@ -89,8 +90,9 @@
    * @property {boolean} demo
    */
 
-  /* P7 tidak punya router backend (16 router di main.py:67 tanpa P7). Status
-   * 'missing' = sesuai kenyataan. /api/v1/overview yang ada TIDAK
+  /* data_management_router terdaftar (main.py:78-103), tetapi endpoint
+   * status ringkasan ini belum tersedia. Status 'missing' = sesuai
+   * kenyataan. /api/v1/overview yang ada TIDAK
    * tenant-scoped dan bukan kontrak P7. JANGAN dipanggil sebagai live. */
   var EXPECTED_ENDPOINTS = [
     { area: 'health', method: 'GET', path: '/api/v1/database/health',

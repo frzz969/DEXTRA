@@ -14,24 +14,24 @@
   }
   function attr(s) { return esc(s).replace(/`/g, '&#96;'); }
   function fmtDate(iso) {
-    if (!iso) return '—';
+    if (!iso) return 'tidak tersedia';
     try { return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }); }
     catch (e) { return String(iso); }
   }
   function fmtDay(iso) {
-    if (!iso) return '—';
+    if (!iso) return 'tidak tersedia';
     try { return new Date(iso).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }); }
     catch (e) { return String(iso); }
   }
   function fmtTime(iso) {
-    if (!iso) return '—';
+    if (!iso) return 'tidak tersedia';
     try { return new Date(iso).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB'; }
     catch (e) { return String(iso); }
   }
   function rel(iso) {
-    if (!iso) return '—';
+    if (!iso) return 'tidak tersedia';
     var t = new Date(iso).getTime();
-    if (isNaN(t)) return '—';
+    if (isNaN(t)) return 'tidak tersedia';
     var m = Math.floor((Date.now() - t) / 60000);
     if (m < 1) return 'baru saja';
     if (m < 60) return m + ' mnt lalu';
@@ -141,7 +141,7 @@
     return '<span class="badge badge--' + (tone || '') + '">' + (dot ? '<i class="dot"></i>' : '') + esc(label) + '</span>';
   }
   function statusBadge(s) {
-    var m = STATUS[s] || { label: s || '—', tone: '' };
+    var m = STATUS[s] || { label: s || 'tidak tersedia', tone: '' };
     return '<span class="badge badge--' + m.tone + '">' + esc(m.label) + '</span>';
   }
   function riskBadge(r) {
@@ -329,7 +329,7 @@
     if (typeof d === 'object') {
       return Object.keys(d).map(function (k) {
         var v = d[k];
-        var s = (v === null || v === undefined) ? '—'
+        var s = (v === null || v === undefined) ? 'tidak tersedia'
           : (typeof v === 'object' ? JSON.stringify(v) : String(v));
         return k + '=' + s;
       }).join(' · ');
@@ -920,7 +920,7 @@
             at: e.executed_at,
             result: e.result,
             adapter: self.transport === 'mcp' ? 'mcp' : (ev.provider || e.adapter || 'rest'),
-            detail: ev.mock_message_id || ev.mock_event_id || ev.mock_task_id || e.reason_code || '—',
+            detail: ev.mock_message_id || ev.mock_event_id || ev.mock_task_id || e.reason_code || 'tidak tersedia',
             /* Was hardcoded 0 — a duration the server never measured. Now the
              * executor's real measurement, or null when the record predates it. */
             duration_ms: e.usage ? e.usage.latency_ms : null,
@@ -997,7 +997,7 @@
           var seen = {};
           self.mandates = self.audit.filter(function (e) { return e.type === 'approval_granted' && e.mandate_id; })
             .filter(function (e) { if (seen[e.mandate_id]) return false; seen[e.mandate_id] = true; return true; })
-            .map(function (e) { return { mandate_id: e.mandate_id, plan_id: e.plan_id, scope: 'lihat detail work package', issued_at: e.at, expires_at: null, issued_by: e.actor || '—', status: 'active', plan_hash: e.plan_hash || '', uses: null, max_uses: null }; });
+            .map(function (e) { return { mandate_id: e.mandate_id, plan_id: e.plan_id, scope: 'lihat detail work package', issued_at: e.at, expires_at: null, issued_by: e.actor || 'tidak tersedia', status: 'active', plan_hash: e.plan_hash || '', uses: null, max_uses: null }; });
         }
 
         if (res[2]) {
@@ -1029,7 +1029,7 @@
               at: e.at,
               result: null,
               adapter: self.transport === 'mcp' ? 'mcp' : 'rest',
-              detail: (e.detail && e.detail.mock_message_id) || '—',
+              detail: (e.detail && e.detail.mock_message_id) || 'tidak tersedia',
               duration_ms: null
             };
           });

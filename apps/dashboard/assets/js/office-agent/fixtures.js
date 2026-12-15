@@ -14,13 +14,13 @@
 
   var NOTES = [
     'NOTULEN RAPAT KOORDINASI',
-    'Kenari Group — Divisi Operasi',
+    'Kenari Group, Divisi Operasi',
     'Jumat, 30 Oktober 2026 · 09.00–10.30 WIB · Ruang Rapat Melati, Lantai 3',
     '',
     'Peserta',
-    '- Budi Santoso — Keuangan',
-    '- Sari Wulandari — Sumber Daya Manusia',
-    '- Rina Kusuma — Legal',
+    '- Budi Santoso, Keuangan',
+    '- Sari Wulandari, Sumber Daya Manusia',
+    '- Rina Kusuma, Legal',
     '',
     'Agenda',
     '1. Rekap realisasi anggaran operasional Oktober.',
@@ -60,7 +60,7 @@
     '',
     'Terima kasih.',
     'Rina Kusuma',
-    'Legal — Kenari Group'
+    'Legal, Kenari Group'
   ].join('\n');
 
   var REQUEST_ID = 'req_oa_20261030_01';
@@ -216,7 +216,7 @@
         email: 'budi.santoso@kenari.co.id',
         masked: 'b***@kenari.co.id'
       },
-      subject: 'Notulen Rapat Koordinasi 30 Oktober 2026 — Divisi Operasi',
+      subject: 'Notulen Rapat Koordinasi 30 Oktober 2026, Divisi Operasi',
       body: EMAIL_BODY,
       attachment: { name: DOC_NAME, size_bytes: 4821 },
       schedule: null,
@@ -232,7 +232,7 @@
       channel: 'calendar',
       adapter: 'mock',
       target: { display_name: 'Kalender Divisi Operasi', department: 'Operasi' },
-      subject: 'Rapat Tindak Lanjut Mingguan — Divisi Operasi',
+      subject: 'Rapat Tindak Lanjut Mingguan, Divisi Operasi',
       schedule: { start_at: '2026-11-06T04:30:00.000Z', duration_minutes: 60, timezone: 'Asia/Jakarta' },
       location: 'Ruang Rapat Melati, Lantai 3',
       attendees: [
@@ -298,7 +298,7 @@
           email: 'budi.prakoso@kenari.co.id',
           masked: 'b***@kenari.co.id'
         },
-        subject: 'Notulen Rapat Koordinasi 30 Oktober 2026 — Divisi Operasi',
+        subject: 'Notulen Rapat Koordinasi 30 Oktober 2026, Divisi Operasi',
         body: EMAIL_BODY,
         attachment: { name: DOC_NAME, size_bytes: 4821 },
         source: { document: DOC_NAME, citations: ['C-11'] },
@@ -332,7 +332,7 @@
     reason: 'Penerima Budi Prakoso belum dikonfirmasi hadir pada rapat. Notulen tidak boleh dikirim sebelum penerima benar.',
     approver_name: 'Farhan Pratama',
     demo: true,
-    note: 'demo lokal — tidak ada keputusan yang tercatat di backend'
+    note: 'demo lokal, tidak ada keputusan yang tercatat di backend'
   };
 
   var EXECUTIONS = [

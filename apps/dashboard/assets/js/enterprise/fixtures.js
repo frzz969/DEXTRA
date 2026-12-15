@@ -112,12 +112,12 @@
 
   /* ---------------- P10 — API Token Management (demo) ---------------- */
   var tokens = [
-    { id: 'tok_001', name: 'CI — deploy dashboard', prefix: 'dx_demo_ci01', scopes: ['view_all', 'execute'], status: 'active', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-09-10T09:00:00+07:00', expiresAt: '2027-03-10T09:00:00+07:00', lastUsedAt: '2026-11-03T22:15:00+07:00', revokedAt: null, rotatedFromId: null },
+    { id: 'tok_001', name: 'CI, deploy dashboard', prefix: 'dx_demo_ci01', scopes: ['view_all', 'execute'], status: 'active', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-09-10T09:00:00+07:00', expiresAt: '2027-03-10T09:00:00+07:00', lastUsedAt: '2026-11-03T22:15:00+07:00', revokedAt: null, rotatedFromId: null },
     { id: 'tok_002', name: 'Integrasi ERP (read-only)', prefix: 'dx_demo_erp2', scopes: ['view_all'], status: 'active', createdBy: 'farhan.pratama@kenari.co.id', createdAt: '2026-08-18T13:30:00+07:00', expiresAt: '2026-12-31T23:59:00+07:00', lastUsedAt: '2026-11-04T06:05:00+07:00', revokedAt: null, rotatedFromId: null },
     { id: 'tok_003', name: 'Audit eksternal Q3', prefix: 'dx_demo_aud3', scopes: ['view_audit'], status: 'expiring', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-08-01T10:00:00+07:00', expiresAt: '2026-11-18T10:00:00+07:00', lastUsedAt: '2026-10-30T16:40:00+07:00', revokedAt: null, rotatedFromId: 'tok_000' },
     { id: 'tok_004', name: 'Sandbox eksperimen', prefix: 'dx_demo_sbx4', scopes: ['create_request'], status: 'active', createdBy: 'dimas.aryo@kenari.co.id', createdAt: '2026-10-05T15:20:00+07:00', expiresAt: '2027-10-05T15:20:00+07:00', lastUsedAt: null, revokedAt: null, rotatedFromId: null },
     { id: 'tok_005', name: 'Legacy notifikasi', prefix: 'dx_demo_lgy5', scopes: ['view_own'], status: 'revoked', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-06-12T08:00:00+07:00', expiresAt: '2026-12-12T08:00:00+07:00', lastUsedAt: '2026-09-28T11:22:00+07:00', revokedAt: '2026-10-02T09:00:00+07:00', rotatedFromId: null },
-    { id: 'tok_006', name: 'Rotasi — mandate watcher', prefix: 'dx_demo_rot6', scopes: ['view_all', 'view_audit'], status: 'active', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-10-28T17:45:00+07:00', expiresAt: '2027-04-28T17:45:00+07:00', lastUsedAt: '2026-11-02T08:30:00+07:00', revokedAt: null, rotatedFromId: 'tok_002' }
+    { id: 'tok_006', name: 'Rotasi, mandate watcher', prefix: 'dx_demo_rot6', scopes: ['view_all', 'view_audit'], status: 'active', createdBy: 'maya.lestari@kenari.co.id', createdAt: '2026-10-28T17:45:00+07:00', expiresAt: '2027-04-28T17:45:00+07:00', lastUsedAt: '2026-11-02T08:30:00+07:00', revokedAt: null, rotatedFromId: 'tok_002' }
   ];
 
   window.DEXTRA_ENTERPRISE_FIXTURES = {

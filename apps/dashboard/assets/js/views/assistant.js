@@ -20,16 +20,16 @@
     var inner = '<div class="msg__bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div>';
     if (m.steps && m.steps.length) {
       inner += '<div class="msg__steps">' + m.steps.map(function (s, i) {
-        return '<div class="row u-gap-2 u-py-1"><span class="badge badge--outline justify-center" style="min-width:20px">' + (i + 1) + '</span><span class="small">' + esc(s) + '</span></div>';
+        return '<div class="row u-gap-2 u-py-1"><span class="badge badge--outline justify-center minw-20">' + (i + 1) + '</span><span class="small">' + esc(s) + '</span></div>';
       }).join('') + '</div>';
     }
     if (m.recipient && m.recipient.candidates && m.recipient.candidates.length) {
-      var RES = { unique: 'terpilih', ambiguous: 'seri — perlu keputusan manusia', none: 'tidak ada', error: 'gagal' };
+      var RES = { unique: 'terpilih', ambiguous: 'seri, perlu keputusan manusia', none: 'tidak ada', error: 'gagal' };
       inner += '<div class="msg__steps u-mt-2">' +
         '<div class="tiny faint u-mb-1">Kandidat penerima · ' + esc(RES[m.recipient.resolution] || m.recipient.resolution) + '</div>' +
         m.recipient.candidates.slice(0, 3).map(function (c, i) {
           return '<div class="row u-gap-2 items-start u-py-1">' +
-            '<span class="badge badge--' + (m.recipient.resolution === 'ambiguous' && i === 0 ? 'warning' : 'outline') + ' justify-center" style="min-width:46px">' + Math.round((c.score || 0) * 100) + '%</span>' +
+            '<span class="badge badge--' + (m.recipient.resolution === 'ambiguous' && i === 0 ? 'warning' : 'outline') + ' justify-center minw-46">' + Math.round((c.score || 0) * 100) + '%</span>' +
             '<div class="minw-0"><div class="small strong">' + esc(c.display_name) +
               (c.department ? ' <span class="muted">· ' + esc(c.department) + '</span>' : '') +
               (c.disputed ? ' <span class="badge badge--warning">disputed</span>' : '') + '</div>' +
@@ -43,17 +43,17 @@
         '<div class="small strong u-mb-2">' + esc(m.plan.intent) + '</div>' +
         (m.plan.actions || []).map(function (a) {
           var isEvent = a.action_type === 'create_calendar_event';
-          return '<div class="tiny u-mb-2 u-p-2" style="border:1px solid var(--border);border-radius:8px;background:var(--surface)">' +
+          return '<div class="tiny u-mb-2 u-p-2 att-box">' +
             '<div class="row u-gap-2 u-mb-1"><span class="material-symbols-outlined fs-13 text-brand">' +
             (isEvent ? 'event' : 'mail') + '</span><b>' + esc(String(a.action_type).replace(/_/g, ' ')) + '</b>' +
             '<span class="spacer"></span>' + D.riskBadge(a.risk) + '</div>' +
             '<div class="muted">' + esc(a.target.display_name) + ' · ' + esc(a.target.masked_address) + ' · ' + esc(a.target.channel) + '</div>' +
-            '<div class="muted">' + esc(a.schedule && a.schedule.start_at ? U.fmtDate(a.schedule.start_at) : '—') + '</div>' +
+            '<div class="muted">' + esc(a.schedule && a.schedule.start_at ? U.fmtDate(a.schedule.start_at) : 'tidak tersedia') + '</div>' +
           '</div>';
         }).join('') +
         (findings.length
           ? '<div class="banner banner--danger u-mt-1"><span class="material-symbols-outlined">policy</span><div>' +
-            findings.map(function (f) { return '<div><b>' + esc(f.code) + '</b> — ' + esc(f.message) + '</div>'; }).join('') + '</div></div>'
+            findings.map(function (f) { return '<div><b>' + esc(f.code) + '</b>, ' + esc(f.message) + '</div>'; }).join('') + '</div></div>'
           : '') +
         '<div class="row u-gap-2 u-mt-2"><a class="btn btn--primary btn--sm" href="#/review/' + encodeURIComponent(m.plan.plan_id) + '">Tinjau rencana' +
         '<span class="material-symbols-outlined">arrow_forward</span></a>' +
@@ -61,7 +61,7 @@
     }
     if (m.blocked) {
       inner += '<div class="banner banner--danger u-mt-2"><span class="material-symbols-outlined">block</span>' +
-        '<div>Diblokir <b>' + esc(m.blocked.code) + '</b> — ' + esc(m.blocked.message) + '</div></div>';
+        '<div>Diblokir <b>' + esc(m.blocked.code) + '</b>, ' + esc(m.blocked.message) + '</div></div>';
     }
     return '<div class="msg"><span class="spec-avatar avatar--xs"><span class="material-symbols-outlined fs-14">auto_awesome</span></span>' +
       '<div class="minw-0">' + inner + '<div class="tiny faint u-mt-1">' + esc(U.rel(m.at)) + '</div></div></div>';
@@ -101,14 +101,14 @@
           '<div class="card__head"><div><h2>Percakapan</h2><p>Riwayat sesi ini · tidak disimpan ke server</p></div><div class="spacer"></div>' +
             '<span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Local only</span></div>' +
           '<div class="assistant-scroll" id="chat"></div>' +
-          '<div class="u-px-4 u-py-3" style="border-top:1px solid var(--border)">' +
+          '<div class="u-px-4 u-py-3 border-top">' +
             '<div class="row u-gap-2 flex-wrap u-mb-2" id="suggest">' +
               ['Siapkan notulen rapat Q4 dan kirim ke Budi Santoso', 'Jadwalkan review anggaran Jumat 11:30', 'Hapus arsip email lama', 'Kirim ringkasan kontrak ke Legal'].map(function (s) {
                 return '<button class="chip" data-suggest="' + esc(s) + '">' + esc(s) + '</button>';
               }).join('') +
             '</div>' +
             '<div class="row u-gap-2 items-end">' +
-              '<textarea class="textarea" id="composer" rows="2" placeholder="Tulis permintaan dalam bahasa biasa…" style="min-height:44px;max-height:120px"></textarea>' +
+              '<textarea class="textarea composer-input" id="composer" rows="2" placeholder="Tulis permintaan dalam bahasa biasa…"></textarea>' +
               '<button class="btn btn--primary" id="send"><span class="material-symbols-outlined">send</span>Kirim</button>' +
             '</div>' +
             '<div class="tiny faint u-mt-2">Enter untuk mengirim · Shift+Enter baris baru. Asisten hanya menyusun rencana.</div>' +
@@ -122,7 +122,7 @@
                 return '<div class="row items-start u-gap-2"><span class="material-symbols-outlined fs-15 text-warning u-mt-1">' +
                   (p.severity === 'blocking' ? 'block' : 'info') + '</span>' +
                   '<div><div class="tiny strong">' + esc(p.id) + ' · ' + esc(p.name) + '</div>' +
-                  '<div class="tiny muted" style="line-height:1.4">' + esc(p.desc.length > 84 ? p.desc.slice(0, 84) + '…' : p.desc) + '</div></div></div>';
+                  '<div class="tiny muted lh-14">' + esc(p.desc.length > 84 ? p.desc.slice(0, 84) + '…' : p.desc) + '</div></div></div>';
               }).join('') +
               '<a class="btn btn--ghost btn--sm justify-start pl-0" href="#/policies">Lihat semua kebijakan<span class="material-symbols-outlined">arrow_forward</span></a></div>'
           }) +

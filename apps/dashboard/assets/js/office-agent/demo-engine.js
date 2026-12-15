@@ -323,7 +323,7 @@
               at: '2026-10-30T03:02:11.000Z',
               approver_name: null,
               demo: true,
-              note: 'demo lokal — tidak ada approval yang tercatat di backend'
+              note: 'demo lokal, tidak ada approval yang tercatat di backend'
             };
             state.approval = granted;
             state.approvals.push(granted);
@@ -335,7 +335,7 @@
             plan.can_approve = false;
             state.status = 'REJECTED';
             var rejected = clone(F.rejection);
-            rejected.note = 'demo lokal — tidak ada keputusan yang tercatat di backend';
+            rejected.note = 'demo lokal, tidak ada keputusan yang tercatat di backend';
             state.approval = rejected;
             state.approvals.push(rejected);
             pushAudit('approval_rejected');

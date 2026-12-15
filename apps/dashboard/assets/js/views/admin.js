@@ -31,7 +31,7 @@
           '<div class="row u-gap-3 items-start">' +
             '<span class="material-symbols-outlined text-warning">cloud_off</span>' +
             '<div><div class="small strong">Butuh server MCP</div>' +
-            '<p class="small muted u-mt-1 lh-16">Kapabilitas hanya bisa dinyatakan server lewat <span class="mono">get_caller_context</span>. Tanpa server, halaman ini tidak menampilkan matriks pengganti — matriks per peran memang tidak pernah ada di backend.</p>' +
+            '<p class="small muted u-mt-1 lh-16">Kapabilitas hanya bisa dinyatakan server lewat <span class="mono">get_caller_context</span>. Tanpa server, halaman ini tidak menampilkan matriks pengganti, matriks per peran memang tidak pernah ada di backend.</p>' +
             '<p class="small muted u-mt-2">Navigasi tetap bisa dijelajahi: di mode tanpa server ia memakai model prototipe, dan itu dinyatakan di menu pengguna.</p>' +
             '</div></div></div>';
       return;
@@ -41,11 +41,11 @@
       ui.pageHead({
         eyebrow: 'Administration · Permissions',
         title: 'Permissions',
-        desc: 'Dinyatakan server untuk token ini. Bukan matriks per peran — model identitas DEXTRA tidak punya peran per pengguna.',
+        desc: 'Dinyatakan server untuk token ini. Bukan matriks per peran, model identitas DEXTRA tidak punya peran per pengguna.',
         actions: '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit Trail</a>'
       }) +
       '<div class="u-mb-4">' + ui.statstrip([
-        { label: 'Scope token', value: D.session.scope || '—', hint: 'Satu-satunya identitas yang dikenali server' },
+        { label: 'Scope token', value: D.session.scope || 'tidak tersedia', hint: 'Satu-satunya identitas yang dikenali server' },
         { label: 'Kapabilitas', value: caps.length, hint: 'Dipegang token ini', tone: 'success' },
         { label: 'Tool diizinkan', value: tools.length, hint: 'Turunan dari kapabilitas', tone: 'info' },
         { label: 'Tidak didukung', value: unbacked.length, hint: 'Belum diimplementasikan, bukan ditolak', tone: 'warn' }
@@ -75,7 +75,7 @@
         '</div>' +
         '<div class="stack">' +
           ui.card({ title: 'Mengapa tidak ada matriks per peran', body:
-            '<p class="small muted lh-16">Token membawa <b>scope</b>, bukan nama orang. Server tidak tahu siapa Anda, dan tidak menyimpannya. Karena itu matriks "peran × kemampuan" tidak bisa dihasilkan dari server — dan matriks yang dulu ada di halaman ini berasal dari data contoh.</p>' +
+            '<p class="small muted lh-16">Token membawa <b>scope</b>, bukan nama orang. Server tidak tahu siapa Anda, dan tidak menyimpannya. Karena itu matriks "peran × kemampuan" tidak bisa dihasilkan dari server, dan matriks yang dulu ada di halaman ini berasal dari data contoh.</p>' +
             '<p class="small muted lh-16 u-mt-2">Halaman ini menggantikannya dengan satu hal yang benar-benar dijawab server: daftar kapabilitas token Anda.</p>'
           }) +
           ui.card({ title: 'Apa yang mengikuti daftar ini', body:
@@ -158,7 +158,7 @@
           var mods = r.modules.map(function (m) {
             return '<span class="chip" title="' + esc((SRC.modules[m] || {}).path || '') + '">' + esc(m) + '</span>';
           }).join(' ');
-          return (mods || '<span class="tiny faint">—</span>') +
+          return (mods || '<span class="tiny faint">tidak tersedia</span>') +
             '<div class="tiny muted u-mt-1">' + esc(r.note) + '</div>';
         }}
       ],
@@ -178,7 +178,7 @@
             '<dl class="def-list">' +
               '<dt>Kategori</dt><dd>' + esc(i.category) + '</dd>' +
               '<dt>Status</dt><dd>' + LABEL[i.status] + '</dd>' +
-              '<dt>Sinkron terakhir</dt><dd>' + (i.last_sync ? U.fmtDate(i.last_sync) : '—') + '</dd>' +
+              '<dt>Sinkron terakhir</dt><dd>' + (i.last_sync ? U.fmtDate(i.last_sync) : 'tidak tersedia') + '</dd>' +
               (i.id === 'mcp' ? '<dt>Endpoint</dt><dd class="mono tiny">http://127.0.0.1:8765</dd><dt>Binding</dt><dd class="mono tiny">loopback only</dd><dt>Token</dt><dd>ops (tidak disimpan di dashboard)</dd>' : '') +
             '</dl>' +
             (i.status === 'planned' ? '<div class="banner banner--warning u-mt-3"><span class="material-symbols-outlined">construction</span>' +
@@ -239,12 +239,12 @@
       return '<div class="card"><div class="card__head"><div><h2>Aturan organisasi</h2><p>Sumber: server lokal (read-only)</p></div>' +
         '<div class="spacer"></div><span class="badge badge--outline"><span class="material-symbols-outlined fs-13">lock</span>Read-only</span></div>' +
         '<div class="card__body"><div class="grid grid--2 u-gap-4">' +
-          [['Organisasi', org.name || '—'], ['Org ID', org.org_id || '—'], ['Zona waktu', (org.timezones || []).join(', ') || '—'],
-           ['Jam kerja', (org.office_hours ? org.office_hours.start + ' – ' + org.office_hours.end : '—')],
+          [['Organisasi', org.name || 'tidak tersedia'], ['Org ID', org.org_id || 'tidak tersedia'], ['Zona waktu', (org.timezones || []).join(', ') || 'tidak tersedia'],
+           ['Jam kerja', (org.office_hours ? org.office_hours.start + ' – ' + org.office_hours.end : 'tidak tersedia')],
            ['Salat Jumat', (org.friday_prayer ? org.friday_prayer.start + ' – ' + org.friday_prayer.end : 'tidak ada')],
-           ['Hari libur', (org.holidays || []).join(', ') || '—'],
-           ['Versi matriks persetujuan', org.approval_matrix_version || '—'],
-           ['Versi kontrak', org.contract_version || '—']].map(function (r) {
+           ['Hari libur', (org.holidays || []).join(', ') || 'tidak tersedia'],
+           ['Versi matriks persetujuan', org.approval_matrix_version || 'tidak tersedia'],
+           ['Versi kontrak', org.contract_version || 'tidak tersedia']].map(function (r) {
             return '<div><div class="tiny muted">' + esc(r[0]) + '</div><div class="small strong u-mt-1">' + esc(r[1]) + '</div></div>';
           }).join('') +
         '</div>' +

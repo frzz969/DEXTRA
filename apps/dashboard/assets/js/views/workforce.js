@@ -124,7 +124,7 @@
       ui.pageHead({
         eyebrow: 'Workforce',
         title: 'Workforce',
-        desc: 'Empat spesialis AI. Wewenang tulis selalu berasal dari mandat, bukan dari peran spesialis — dan batas di bawah ini dikutip dari berkas definisi agennya.',
+        desc: 'Empat spesialis AI. Wewenang tulis selalu berasal dari mandat, bukan dari peran spesialis, dan batas di bawah ini dikutip dari berkas definisi agennya.',
         actions: '<a class="btn btn--secondary" href="#/policies"><span class="material-symbols-outlined">policy</span>Aturan aktif</a>'
       }) +
       '<div class="u-mb-4">' + ui.statstrip([
@@ -166,7 +166,7 @@
         '<article class="card spec-card spec-card--legend">' +
           '<div class="spec-card__top"><span class="spec-avatar spec-avatar--engine"><span class="material-symbols-outlined">menu_book</span></span>' +
             '<div class="fill minw-0"><h3>Cara membaca halaman ini</h3><div class="role">Sumber, bukan ringkasan</div></div></div>' +
-          '<p class="spec-card__desc">Setiap kartu adalah kutipan dari berkas agen. Tidak ada versi, status, atau beban kerja di sini — berkasnya tidak menyatakan itu, jadi halaman ini juga tidak.</p>' +
+          '<p class="spec-card__desc">Setiap kartu adalah kutipan dari berkas agen. Tidak ada versi, status, atau beban kerja di sini, berkasnya tidak menyatakan itu, jadi halaman ini juga tidak.</p>' +
           '<div class="stack u-gap-2">' +
             [['Peran', 'Apa yang dikerjakan spesialis.'],
              ['Batas', 'Apa yang secara eksplisit tidak boleh dilakukan.'],

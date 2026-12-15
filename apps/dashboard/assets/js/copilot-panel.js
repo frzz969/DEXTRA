@@ -177,7 +177,7 @@
         ] : [],
         bullets: draft.steps || [],
         actions: draft.plan ? [{ label: 'Tinjau rencana', path: '/review/' + encodeURIComponent(draft.plan.plan_id), primary: true }] : [],
-        note: 'Draf lokal — belum ada pesan terkirim, belum ada data berubah.'
+        note: 'Draf lokal, belum ada pesan terkirim, belum ada data berubah.'
       };
     }) : D.copilot.ask(t);
 
@@ -215,11 +215,11 @@
     root.innerHTML =
       '<div class="cp__head">' +
         '<div class="cp__brand"><span class="material-symbols-outlined">auto_awesome</span>' +
-          '<div style="min-width:0"><div class="cp__name">Copilot</div>' +
-          '<div class="cp__ctx"><span id="cp-ctx-label">—</span></div></div></div>' +
+          '<div class="minw-0"><div class="cp__name">Copilot</div>' +
+          '<div class="cp__ctx"><span id="cp-ctx-label">tidak tersedia</span></div></div></div>' +
         '<div class="spacer"></div>' +
         '<span class="cp__pill cp__pill--demo" id="cp-mode">Demo</span>' +
-        '<span class="cp__pill cp__pill--none" id="cp-ctx-state">—</span>' +
+        '<span class="cp__pill cp__pill--none" id="cp-ctx-state">tidak tersedia</span>' +
         '<button class="icon-btn" id="cp-clear" title="Bersihkan percakapan"><span class="material-symbols-outlined">delete_sweep</span></button>' +
         '<button class="icon-btn" id="cp-close" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>' +
       '</div>' +

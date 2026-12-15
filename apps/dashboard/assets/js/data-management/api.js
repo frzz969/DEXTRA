@@ -1,10 +1,10 @@
 /* DEXTRA P7 — jembatan API.
  *
- * Tidak ada router P7 di backend (16 router di backend/dextra/main.py:67
- * tanpa database/health/tenants) dan tidak ada endpoint P7 di MCP server
- * maupun FastAPI yang menjadi kontrak persistensi dashboard. Probe() karena
- * itu tidak memanggil URL apa pun dan selalu menyatakan mode demo beserta
- * alasannya.
+ * Backend mendaftarkan data_management_router di antara 23 router
+ * (backend/dextra/main.py:78-103; export/seed/reset tenant), tetapi tidak
+ * ada endpoint status ringkasan yang menjadi kontrak halaman ini. Probe()
+ * karena itu tidak memanggil URL apa pun dan selalu menyatakan mode demo
+ * beserta alasannya. Halaman ini sengaja tidak memakai /data/export.
  *
  * Pada mode live/partial tanpa permukaan P7, metode melempar error terstruktur
  * P7_BACKEND_UNAVAILABLE. Tidak pernah fallback diam-diam ke data contoh.
@@ -17,7 +17,7 @@
   var CONTRACTS = window.DEXTRA_P7_CONTRACTS;
 
   function unavailable(method) {
-    var err = new Error('Tidak ada router P7 di backend (16 router, main.py:67 tanpa P7): ' + method + ' tidak dapat dijalankan. Tidak ada fallback ke data contoh.');
+    var err = new Error('Jembatan data-management berjalan sebagai demo (23 router di backend/dextra/main.py:78-103 termasuk data_management_router, tetapi tanpa endpoint status ringkasan untuk halaman ini): ' + method + ' tidak dapat dijalankan dalam mode demo. Tidak ada fallback ke data contoh.');
     err.code = 'P7_BACKEND_UNAVAILABLE';
     err.method = method;
     return err;
@@ -29,11 +29,11 @@
       var mode = opts.mode || 'demo';
 
       function probe() {
-        /* Tidak ada router P7 di backend (main.py:67, 16 router tanpa P7);
-         * probe tetap tidak mengarang. */
+        /* data_management_router terdaftar (main.py:78-103), tetapi tanpa
+         * endpoint status ringkasan; probe tetap tidak mengarang. */
         var result = {
           mode: 'demo',
-          reason: 'Tidak ada router P7 di backend (16 router, main.py:67 tanpa P7). PostgreSQL belum terverifikasi dari kode. Layar berjalan dalam mode DEMO.'
+          reason: 'Jembatan data-management berjalan dalam mode DEMO: backend mendaftarkan data_management_router di antara 23 router (backend/dextra/main.py:78-103), tetapi router tersebut tidak menyediakan endpoint status ringkasan untuk halaman ini.'
         };
         return Promise.resolve(result);
       }

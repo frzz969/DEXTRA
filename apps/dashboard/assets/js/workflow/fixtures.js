@@ -178,7 +178,7 @@
     run_20261102_003: [
       { at: '2026-11-02T16:45:00+07:00', stepId: 'intake', type: 'tool', status: 'ok', message: 'Dokumen diterima (ref doc_88f1).', durationMs: 1200, inputRef: 'doc_88f1', outputRef: 'parsed_in' },
       { at: '2026-11-02T16:45:02+07:00', stepId: 'parse', type: 'agent', status: 'ok', message: '14 klausul, 3 pihak dikenali.', durationMs: 31000, inputRef: 'parsed_in', outputRef: 'clauses_v1' },
-      { at: '2026-11-02T16:45:33+07:00', stepId: 'risk', type: 'agent', status: 'ok', message: 'Skor risiko maks 0.81 (klausul 7 — indemnity).', durationMs: 26000, inputRef: 'clauses_v1', outputRef: 'risk_v1' },
+      { at: '2026-11-02T16:45:33+07:00', stepId: 'risk', type: 'agent', status: 'ok', message: 'Skor risiko maks 0.81 (klausul 7, indemnity).', durationMs: 26000, inputRef: 'clauses_v1', outputRef: 'risk_v1' },
       { at: '2026-11-02T16:45:59+07:00', stepId: 'threshold', type: 'condition', status: 'ok', message: 'kondisi risk.max >= 0.7 → true; lanjut ke gerbang.', durationMs: 8, inputRef: 'risk_v1', outputRef: null },
       { at: '2026-11-02T16:52:00+07:00', stepId: 'legal_gate', type: 'human_approval', status: 'waiting', message: 'Menunggu keputusan legal_counsel (timeout 480 mnt).', durationMs: null, inputRef: 'risk_v1', outputRef: null }
     ],

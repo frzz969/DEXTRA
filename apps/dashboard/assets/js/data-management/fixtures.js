@@ -2,8 +2,9 @@
  *
  * Semua yang ada di sini adalah contoh tertulis, bukan hasil server dan bukan
  * hasil koneksi database. PostgreSQL belum pernah diverifikasi di mesin ini;
- * data/*.json belum dimigrasikan; tidak ada router P7 di backend (tidak ada
- * endpoint tenant/membership/persistensi P7).
+ * data/*.json belum dimigrasikan; data_management_router terdaftar di
+ * backend (main.py:78-103) tetapi halaman ini tidak memakai endpoint
+ * status ringkasan tenant/membership/persistensi apa pun.
  * Tidak ada kredensial, host, atau rahasia di berkas ini.
  */
 (function () {
@@ -42,7 +43,7 @@
 
   var migration = {
     revision: 'd9cd32b89961_initial_schema',
-    description: 'initial schema — 21 tabel',
+    description: 'initial schema, 21 tabel',
     tables: 21,
     appliedOn: 'SQLite',
     postgresStatus: 'unverified',
@@ -69,7 +70,7 @@
       users: 5, memberships: 5, tables: 21, migrations: 1
     },
     demo: true,
-    source: 'fixture DEMO di peramban — bukan dari server, bukan dari database'
+    source: 'fixture DEMO di peramban, bukan dari server, bukan dari database'
   };
 
   var connection = {
@@ -101,7 +102,7 @@
     readiness: readiness,
     currentVerifiedStore: currentVerifiedStore,
     p7Scope: [
-      { key: 'persistence', label: 'Persistensi PostgreSQL', state: 'missing', note: 'Tidak ada router/health P7 (16 router, main.py:67 tanpa P7); PostgreSQL belum terverifikasi dari kode.' },
+      { key: 'persistence', label: 'Persistensi PostgreSQL', state: 'missing', note: 'Jembatan demo tanpa endpoint status backend; data_management_router terdaftar di backend/dextra/main.py:78-103 tetapi tidak dipakai halaman ini.' },
       { key: 'tenant', label: 'Tenant / workspace', state: 'demo', note: 'Model tenant ada di migrasi; belum ada endpoint tenant-scoped untuk dashboard.' },
       { key: 'membership', label: 'Membership & peran', state: 'demo', note: 'Tabel membership ada di migrasi; belum ada endpoint anggota.' },
       { key: 'overview', label: 'Data overview tenant-scoped', state: 'missing', note: '/api/v1/overview yang ada tidak tenant-scoped dan bukan kontrak P7.' }

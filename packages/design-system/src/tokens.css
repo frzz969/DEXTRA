@@ -25,12 +25,16 @@
   --brand-050: #f6f3ff;
 
   /* status */
+  --success-700: #157a57;
   --success-600: #17845e;
   --success-100: #e4f6ee;
+  --warning-700: #99600f;
   --warning-600: #a96a11;
   --warning-100: #fdf2df;
+  --danger-700: #b93348;
   --danger-600: #c33a4c;
   --danger-100: #fdecee;
+  --info-700: #2b68b5;
   --info-600: #2f6fc0;
   --info-100: #e8f1fc;
 
@@ -143,12 +147,16 @@
   --brand-100: #2a2347;
   --brand-050: #201b38;
 
+  --success-700: #5fd3a6;
   --success-600: #5fd3a6;
   --success-100: #17372c;
+  --warning-700: #e8b463;
   --warning-600: #e8b463;
   --warning-100: #3a2b15;
+  --danger-700: #f58c9b;
   --danger-600: #f58c9b;
   --danger-100: #3d1e24;
+  --info-700: #7fb2ec;
   --info-600: #7fb2ec;
   --info-100: #182b42;
 

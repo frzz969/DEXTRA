@@ -20,7 +20,7 @@
         '<div class="banner banner--danger" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><div>' +
         '<b>Gagal memulai dashboard.</b> Penyebab: ' + D.util.esc(err.message) + '. ' +
         'Tidak ada data contoh yang ditampilkan sebagai pengganti. ' +
-        '<span class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<span class="row row--wrap u-gap-2 u-mt-2">' +
         '<button class="btn btn--primary" id="boot-retry" type="button">Muat ulang dashboard</button>' +
         '<a class="btn btn--secondary" href="#/login">Masuk dengan sesi API</a>' +
         '</span></div></div>';

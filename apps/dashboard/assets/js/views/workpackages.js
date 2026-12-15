@@ -58,18 +58,18 @@
           { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
           { key: 'intent', label: 'Work package', render: function (p) {
             return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
-              '<div class="cell-sub">' + esc(p.requester || '—') + ' · ' + (p.actions || []).length + ' tindakan</div>';
+              '<div class="cell-sub">' + esc(p.requester || 'tidak tersedia') + ' · ' + (p.actions || []).length + ' tindakan</div>';
           }},
           { key: 'specialist', label: 'Spesialis', width: '170px', render: function (p) {
             var s = store.specialist(p.specialist) || {};
             return '<div class="row u-gap-2"><span class="spec-avatar' + (s.engine ? ' spec-avatar--engine' : '') + '" style="width:24px;height:24px;border-radius:6px">' +
               '<span class="material-symbols-outlined fs-13">' + (s.icon || 'smart_toy') + '</span></span>' +
-              '<span class="small truncate">' + esc(s.name || '—') + '</span></div>';
+              '<span class="small truncate">' + esc(s.name || 'tidak tersedia') + '</span></div>';
           }},
           { key: 'risk', label: 'Risiko', width: '118px', render: function (p) { return D.riskBadge(p.risk); } },
           { key: 'status', label: 'Status', width: '134px', render: function (p) { return D.planStatusBadge(p); } },
           { key: 'mandate_id', label: 'Mandat', width: '100px', render: function (p) {
-            return p.mandate_id ? '<span class="mono tiny">' + esc(p.mandate_id) + '</span>' : '<span class="tiny faint">—</span>';
+            return p.mandate_id ? '<span class="mono tiny">' + esc(p.mandate_id) + '</span>' : '<span class="tiny faint">tidak tersedia</span>';
           }},
           { key: 'created_at', label: 'Diperbarui', width: '104px', align: 'right', render: function (p) { return '<span class="tiny muted">' + U.rel(p.created_at) + '</span>'; } }
         ],
@@ -197,7 +197,7 @@
               var tone = f.severity === 'blocking' ? 'danger' : f.severity === 'warning' ? 'warning' : 'info';
               var icon = f.severity === 'blocking' ? 'block' : f.severity === 'warning' ? 'warning' : 'info';
               return '<div class="banner banner--' + tone + ' u-mb-2"><span class="material-symbols-outlined">' + icon + '</span>' +
-                '<div><b>' + esc(f.code) + '</b> — ' + esc(f.message) + '</div></div>';
+                '<div><b>' + esc(f.code) + '</b>, ' + esc(f.message) + '</div></div>';
             }).join('')
           }) : '') +
 
@@ -240,7 +240,7 @@
                 '<dt>Status</dt><dd>' + D.mandateBadge(mandate.status) + '</dd>' +
                 '<dt>Lingkup</dt><dd>' + esc(mandate.scope) + '</dd>' +
                 '<dt>Diterbitkan</dt><dd>' + esc(U.fmtDate(mandate.issued_at)) + '</dd>' +
-                '<dt>Berlaku s.d.</dt><dd>' + esc(mandate.expires_at ? U.fmtDate(mandate.expires_at) : '—') + '</dd>' +
+                '<dt>Berlaku s.d.</dt><dd>' + esc(mandate.expires_at ? U.fmtDate(mandate.expires_at) : 'tidak tersedia') + '</dd>' +
                 '<dt>Pemakaian</dt><dd>' + mandate.uses + ' / ' + mandate.max_uses + '</dd></dl>' +
                 (mandate.status === 'active' && D.session.can('revoke_mandate')
                   ? '<button class="btn btn--danger-soft btn--sm btn--block u-mt-3" id="revoke"><span class="material-symbols-outlined">undo</span>Cabut mandat</button>' : '')
@@ -251,8 +251,8 @@
           ui.card({
             title: 'Metadata',
             body: '<dl class="def-list">' +
-              '<dt>Pemohon</dt><dd>' + esc(p.requester || '—') + '</dd>' +
-              '<dt>Spesialis</dt><dd>' + esc(spec.name || '—') + '</dd>' +
+              '<dt>Pemohon</dt><dd>' + esc(p.requester || 'tidak tersedia') + '</dd>' +
+              '<dt>Spesialis</dt><dd>' + esc(spec.name || 'tidak tersedia') + '</dd>' +
               '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(p.created_at)) + '</dd>' +
               '<dt>Diperbarui</dt><dd>' + esc(U.rel(p.created_at)) + '</dd>' +
               '<dt>Organisasi</dt><dd class="mono">' + esc((store.org && store.org.org_id) || 'org_kenari') + '</dd>' +

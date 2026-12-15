@@ -1,8 +1,9 @@
 /* View — Data Management (P7).
  *
- * Jujur tentang status: tidak ada router P7 di backend (16 router di
- * backend/dextra/main.py:67), PostgreSQL belum terverifikasi dari kode,
- * data/*.json belum dimigrasikan. Seluruh angka dan daftar di halaman ini
+ * Jujur tentang status: data_management_router terdaftar di antara 23
+ * router (backend/dextra/main.py:78-103) untuk export/seed/reset, tetapi
+ * halaman ini memakai jembatan demo tanpa endpoint status ringkasan.
+ * Seluruh angka dan daftar di halaman ini
  * adalah contoh (DEMO) karena mode demo selalu dipakai untuk P7. Tidak ada
  * klaim koneksi, tidak ada "berhasil terhubung".
  */
@@ -51,7 +52,7 @@
         state.probe = res;
         paint();
         ui.toast(res.mode === 'demo'
-          ? 'Verifikasi ulang: mode DEMO — tidak ada router P7 di backend (16 router, main.py:67).'
+          ? 'Verifikasi ulang: mode DEMO (jembatan demo, backend tanpa endpoint status ringkasan).'
           : 'Probe selesai: ' + res.mode, res.mode === 'demo' ? 'warning' : 'info');
       });
     }
@@ -83,7 +84,7 @@
       copyText(JSON.stringify(api.listExpectedEndpoints(), null, 2), 'Kontrak endpoint disalin sebagai JSON.');
     }
 
-    function fmtDate(iso) { return iso ? U.fmtDate(iso) : '—'; }
+    function fmtDate(iso) { return iso ? U.fmtDate(iso) : 'tidak tersedia'; }
 
     /* ---------- panels ---------- */
 
@@ -145,7 +146,7 @@
             '<dt>Dibuat</dt><dd>' + esc(fmtDate(t.createdAt)) + '</dd>' +
             '<dt>Diubah</dt><dd>' + esc(fmtDate(t.updatedAt)) + '</dd>' +
           '</dl>' +
-          '<p class="tiny muted u-mt-3">Data identitas ini contoh. Tidak ada endpoint tenant di backend (tidak ada router P7); jangan dipakai sebagai acuan operasional.</p>'
+          '<p class="tiny muted u-mt-3">Data identitas ini contoh dari jembatan demo. Halaman ini tidak memakai endpoint status backend; jangan dipakai sebagai acuan operasional.</p>'
       });
 
       var q = state.memberQuery.trim().toLowerCase();
@@ -171,7 +172,7 @@
               }).join('') +
             '</div>' +
           '</div>' + tableHost +
-          '<p class="tiny muted u-pt-3 u-px-4 u-pb-0">Tidak ada tombol undang/ubah: tidak ada router P7 di backend (member/tenant bukan permukaan P7 yang ada), jadi aksi itu tidak ditampilkan.</p>'
+          '<p class="tiny muted u-pt-3 u-px-4 u-pb-0">Tidak ada tombol undang/ubah: jembatan demo tidak terhubung ke endpoint status backend, jadi aksi itu tidak ditampilkan.</p>'
       });
 
       return '<div class="p7-grid p7-grid--wide-left">' + tenantCard + membersCard + '</div>';
@@ -213,12 +214,12 @@
         desc: 'Status sebenarnya, bukan yang diinginkan',
         body:
           '<dl class="def-list">' +
-            '<dt>Revisi</dt><dd class="row u-gap-2" style="align-items:center"><code class="mono mono--wrap p7-code">' + esc(m.revision) + '</code>' +
+            '<dt>Revisi</dt><dd class="row u-gap-2"><code class="mono mono--wrap p7-code">' + esc(m.revision) + '</code>' +
               '<button class="icon-btn" id="p7-copy-rev" title="Salin revisi" aria-label="Salin revisi"><span class="material-symbols-outlined">content_copy</span></button></dd>' +
             '<dt>Tabel</dt><dd>' + esc(m.tables) + ' tabel</dd>' +
             '<dt>Diterapkan di</dt><dd>' + esc(m.appliedOn) + '</dd>' +
             '<dt>PostgreSQL</dt><dd><span class="badge badge--danger">Belum diverifikasi</span><br><span class="tiny muted">' + esc(m.statusText) + '</span></dd>' +
-            '<dt>Perintah cek</dt><dd><code class="mono p7-code">alembic current</code><br><span class="tiny muted">Hanya contoh perintah — tidak dijalankan oleh dashboard.</span></dd>' +
+            '<dt>Perintah cek</dt><dd><code class="mono p7-code">alembic current</code><br><span class="tiny muted">Hanya contoh perintah, tidak dijalankan oleh dashboard.</span></dd>' +
           '</dl>' +
           '<div class="divider"></div><div class="small strong u-mb-2">Langkah verifikasi berikutnya</div>' +
           '<ol class="p7-steps">' + m.nextSteps.map(function (step) { return '<li>' + esc(step) + '</li>'; }).join('') + '</ol>'
@@ -286,7 +287,7 @@
             '<dt>Mesin target</dt><dd>' + esc(c.targetEngine) + '</dd>' +
             '<dt>Mesin terverifikasi</dt><dd>' + esc(c.currentVerifiedEngine) + '</dd>' +
             '<dt>DATABASE_URL</dt><dd>Tidak tersedia di dashboard<br><span class="tiny muted">Keberadaan variabel hanya boleh dilaporkan backend; peramban tidak membacanya.</span></dd>' +
-            '<dt>Migration head</dt><dd class="mono mono--wrap">' + esc(c.migrationHead || '—') + '</dd>' +
+            '<dt>Migration head</dt><dd class="mono mono--wrap">' + esc(c.migrationHead || 'tidak tersedia') + '</dd>' +
             '<dt>Pemeriksaan terakhir</dt><dd>' + esc(c.lastCheckedAt ? fmtDate(c.lastCheckedAt) : 'Belum pernah (tidak ada probe backend)') + '</dd>' +
             '<dt>Lingkungan</dt><dd>' + esc(c.environment) + '</dd>' +
             '<dt>Status</dt><dd><span class="badge badge--warning">' + esc(c.statusLabel || c.status) + '</span></dd>' +
@@ -305,7 +306,7 @@
         body: '<ul class="p7-checklist">' + checks.map(function (chk) {
           return '<li class="p7-checklist__item ' + (chk.ok ? 'is-pass' : 'is-fail') + '">' +
             '<span class="material-symbols-outlined">' + (chk.ok ? 'check_circle' : 'cancel') + '</span>' +
-            '<div><b>' + esc(chk.label) + '</b><br><span class="tiny muted">' + (chk.ok ? 'Lulus' : 'Belum / tidak diketahui — dianggap gagal sampai terbukti') + '</span></div></li>';
+            '<div><b>' + esc(chk.label) + '</b><br><span class="tiny muted">' + (chk.ok ? 'Lulus' : 'Belum / tidak diketahui, dianggap gagal sampai terbukti') + '</span></div></li>';
         }).join('') + '</ul>'
       });
 
@@ -324,7 +325,7 @@
                 '<td class="tiny">' + esc(e.ui) + '</td></tr>';
             }).join('') +
           '</tbody></table></div>' +
-          '<div class="p7-toolbar" style="border-top:1px solid var(--border)"><button class="btn btn--secondary btn--sm" id="p7-copy-contracts"><span class="material-symbols-outlined">content_copy</span>Salin kontrak endpoint</button></div>'
+          '<div class="p7-toolbar border-top"><button class="btn btn--secondary btn--sm" id="p7-copy-contracts"><span class="material-symbols-outlined">content_copy</span>Salin kontrak endpoint</button></div>'
       });
 
       var sec = ui.card({
@@ -340,7 +341,7 @@
     function paint() {
       var demoBanner =
         '<div class="banner banner--demo p7-banner"><span class="material-symbols-outlined">science</span>' +
-        '<div><b>Mode DEMO — PostgreSQL belum tersambung/terverifikasi.</b><br>Semua angka dan daftar adalah contoh; tidak ada database yang diubah. Bila backend P7 kelak tersedia, halaman ini hanya menampilkan hasil probe — tidak ada klaim koneksi tanpa bukti.</div></div>';
+        '<div><b>Mode DEMO (jembatan demo).</b><br>Semua angka dan daftar adalah contoh; tidak ada database yang diubah. Halaman ini tidak terhubung ke endpoint status backend dan tidak memakai /data/export, jadi tidak ada klaim koneksi tanpa bukti.</div></div>';
 
       var tabs = [['ringkasan', 'Ringkasan'], ['tenant', 'Tenant & Anggota'], ['schema', 'Schema & Migrasi'], ['koneksi', 'Koneksi & Kesiapan']];
 
@@ -348,7 +349,7 @@
         ui.pageHead({
           eyebrow: 'Administration · Data Management',
           title: 'Data Management',
-          desc: 'Status PostgreSQL, tenant, membership, dan migrasi — apa adanya, tanpa klaim yang belum terbukti.'
+          desc: 'Status PostgreSQL, tenant, membership, dan migrasi, apa adanya, tanpa klaim yang belum terbukti.'
         }) +
         demoBanner +
         '<div class="segmented p7-tabs" id="p7-tabs" role="tablist">' +

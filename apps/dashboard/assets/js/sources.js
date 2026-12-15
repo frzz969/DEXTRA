@@ -90,7 +90,7 @@
 
     { route: '/board', label: 'Task Board', domain: 'Manajemen kerja', state: 'live',
       tools: ['list_plans'], modules: ['plan'],
-      note: 'Kartu dan kolom diturunkan dari plan yang dikirim server; atribusi memakai assignee_id/requester_id yang dicatat server. Memindahkan kartu tidak mengubah status tata kelola dan tidak disimpan — kolom adalah status, bukan pilihan bebas.',
+      note: 'Kartu dan kolom diturunkan dari plan yang dikirim server; atribusi memakai assignee_id/requester_id yang dicatat server. Memindahkan kartu tidak mengubah status tata kelola dan tidak disimpan, kolom adalah status, bukan pilihan bebas.',
       intents: [
         { id: 'bd.columns', label: 'Apa isi tiap kolom?', kind: 'answer', compute: 'board' },
         { id: 'bd.order', label: 'Apakah urutan kartu disimpan?', kind: 'answer', compute: 'boardGap' }
@@ -122,7 +122,7 @@
 
     { route: '/explorer', label: 'Data Explorer', domain: 'Intelligence', state: 'live',
       tools: ['list_plans', 'list_mandates', 'list_executions', 'get_audit_log'], modules: [],
-      note: 'Pencarian dan paginasi dijalankan server (q, offset, limit). Tidak ada satu pencarian gabungan: empat entitas, empat tool, empat total. Approval dan Worker tidak dapat dicari karena tidak ada tool baca berpaginasi untuk keduanya — dan menyaring snapshot dashboard lalu menyebutnya pencarian akan menyesatkan.',
+      note: 'Pencarian dan paginasi dijalankan server (q, offset, limit). Tidak ada satu pencarian gabungan: empat entitas, empat tool, empat total. Approval dan Worker tidak dapat dicari karena tidak ada tool baca berpaginasi untuk keduanya, dan menyaring snapshot dashboard lalu menyebutnya pencarian akan menyesatkan.',
       intents: [
         { id: 'ex.find', label: 'Cari plan atau mandat tertentu', kind: 'answer', compute: 'explorerHint' },
         { id: 'ex.limit', label: 'Kenapa hanya sebagian data yang tampil?', kind: 'answer', compute: 'explorerLimit' }
@@ -207,49 +207,49 @@
 
     { route: '/account', label: 'Akun & Keamanan', domain: 'Akses', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router auth, backend/dextra/main.py:67) punya POST /api/v1/auth/login, /logout, /mfa/*, /password, /sessions/*; jembatan enterprise/api.js probe-aware (live bila GET /api/v1/auth/session berhasil, demo bila backend tak tercapai). Halaman ini berlabel DEMO jelas bila demo; mutasi demo hanya di tab ini. Google OAuth dicabut eksplisit (503) sampai sesi bisa diterbitkan.',
+      note: 'Backend v2 (router auth, backend/dextra/main.py:78-103) punya POST /api/v1/auth/login, /logout, /mfa/*, /password, /sessions/*; jembatan enterprise/api.js probe-aware (live bila GET /api/v1/auth/session berhasil, demo bila backend tak tercapai). Halaman ini berlabel DEMO jelas bila demo; mutasi demo hanya di tab ini. Google OAuth dicabut eksplisit (503) sampai sesi bisa diterbitkan.',
       intents: [
         { id: 'p8.gap', label: 'Kenapa Akun & Keamanan masih DEMO?', kind: 'answer', compute: 'humanAuthGap' }
       ] },
 
     { route: '/access', label: 'Access Management', domain: 'Administrasi', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router identity, 16 router di main.py:67) punya GET /api/v1/users & /api/v1/roles; jembatan enterprise/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo. Keputusan otorisasi nyata tetap di server.',
+      note: 'Backend v2 (router identity, 23 router di main.py:78-103) punya GET /api/v1/users & /api/v1/roles; jembatan enterprise/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo. Keputusan otorisasi nyata tetap di server.',
       intents: [
         { id: 'p9.gap', label: 'Kenapa Access Management masih DEMO?', kind: 'answer', compute: 'accessMgmtGap' }
       ] },
 
     { route: '/tokens', label: 'API Tokens', domain: 'Administrasi', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router tokens, 16 router di main.py:67) punya GET/POST /api/v1/tokens, /{id}/revoke, /{id}/rotate; jembatan enterprise/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo; mutasi demo hanya mengubah tab ini.',
+      note: 'Backend v2 (router tokens, 23 router di main.py:78-103) punya GET/POST /api/v1/tokens, /{id}/revoke, /{id}/rotate; jembatan enterprise/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo; mutasi demo hanya mengubah tab ini.',
       intents: [
         { id: 'p10.gap', label: 'Kenapa API Tokens masih DEMO?', kind: 'answer', compute: 'apiTokensGap' }
       ] },
 
     { route: '/data-management', label: 'Data Management', domain: 'Administrasi', state: 'demo',
       tools: [], modules: [],
-      note: 'Tidak ada router P7 di backend (16 router di backend/dextra/main.py:67 tanpa database/health/tenants); persistensi backend v2 memakai PostgreSQL (klaim versi+tabel tidak terverifikasi dari kode). Dashboard tetap memakai data/*.json lewat MCP server lokal — halaman ini fixture DEMO tanpa koneksi database.',
+      note: 'Backend mendaftarkan data_management_router di antara 23 router (backend/dextra/main.py:78-103) untuk export/seed/reset tenant, tetapi tanpa endpoint status ringkasan untuk halaman ini. Halaman ini memakai jembatan demo (fixture DEMO di peramban) dan tidak terhubung ke database; klaim versi+tabel PostgreSQL tidak dipakai.',
       intents: [
         { id: 'p7.gap', label: 'Kenapa Data Management masih DEMO?', kind: 'answer', compute: 'pBackendGap' }
       ] },
 
     { route: '/service-identities', label: 'Service Identity', domain: 'Administrasi', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router service_accounts, 16 router di main.py:67) punya GET/POST /api/v1/service-accounts, /{id}, /{id}/revoke; jembatan service-identity/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
+      note: 'Backend v2 (router service_accounts, 23 router di main.py:78-103) punya GET/POST /api/v1/service-accounts, /{id}, /{id}/revoke; jembatan service-identity/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
       intents: [
         { id: 'p11.gap', label: 'Kenapa Service Identity masih DEMO?', kind: 'answer', compute: 'serviceIdentityGap' }
       ] },
 
     { route: '/skills', label: 'Skill Registry', domain: 'Intelligence', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router skills, 16 router di main.py:67) punya GET/POST /api/v1/skills, /{slug}, /{slug}/versions, /{slug}/status; jembatan skills/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
+      note: 'Backend v2 (router skills, 23 router di main.py:78-103) punya GET/POST /api/v1/skills, /{slug}, /{slug}/versions, /{slug}/status; jembatan skills/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
       intents: [
         { id: 'skills.gap', label: 'Kenapa Skill Registry masih DEMO?', kind: 'answer', compute: 'skillsGap' }
       ] },
 
     { route: '/workflow', label: 'Workflow Orchestration', domain: 'Intelligence', state: 'demo',
       tools: [], modules: [],
-      note: 'Backend v2 (router workflows, 16 router di main.py:67) punya GET/POST /api/v1/workflows, /{id}/activate, /{id}/runs, /runs, /runs/{id}/gates/{step_id}/approve, /runs/{id}/resume; jembatan workflow/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
+      note: 'Backend v2 (router workflows, 23 router di main.py:78-103) punya GET/POST /api/v1/workflows, /{id}/activate, /{id}/runs, /runs, /runs/{id}/gates/{step_id}/approve, /runs/{id}/resume; jembatan workflow/api.js probe-aware. Halaman ini berlabel DEMO jelas bila demo.',
       intents: [
         { id: 'workflow.gap', label: 'Kenapa Workflow Orchestration masih DEMO?', kind: 'answer', compute: 'workflowGap' }
       ] },

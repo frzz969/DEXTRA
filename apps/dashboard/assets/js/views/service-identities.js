@@ -93,8 +93,8 @@
             '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
             '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(sel.createdAt)) + '</dd>' +
             '<dt>Pemakaian terakhir</dt><dd>' + esc(sel.lastUsedAt ? U.fmtDate(sel.lastUsedAt) : 'Belum pernah') + '</dd>' +
-            '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || '—') + '</dd>' +
-            '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || '—') + '</dd>' +
+            '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
+            '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || 'tidak tersedia') + '</dd>' +
           '</dl>' +
           '<div class="u-mt-3"><div class="small strong u-mb-2">Kredensial (prefix saja)</div>' +
             '<div class="table-wrap"><table class="table"><thead><tr><th>Label</th><th>Prefix</th><th>Status</th><th>Kedaluwarsa</th><th class="num">Aksi</th></tr></thead><tbody>' +
@@ -136,7 +136,7 @@
       ui.drawer({
         eyebrow: state.mode === 'live' ? 'Akun layanan · LIVE' : 'Akun layanan · DEMO',
         title: 'Buat akun layanan',
-        subtitle: state.mode === 'live' ? 'Membuat akun di backend — kredensial pertama ditampilkan sekali setelah token diterbitkan.' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: state.mode === 'live' ? 'Membuat akun di backend, kredensial pertama ditampilkan sekali setelah token diterbitkan.' : 'Demo lokal, tidak tercatat di backend',
         body:
           '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="p11-name">Nama (slug)<span class="req">*</span></label>' +
@@ -173,7 +173,7 @@
                 ui.toast('Akun layanan ' + (r && r.id ? r.id : '') + ' dibuat di backend.', 'success');
                 ov.close(); load();
               } else {
-                ui.toast(r.message + ' — akun layanan ditambahkan di tab ini.', 'warning');
+                ui.toast(r.message + ', akun layanan ditambahkan di tab ini.', 'warning');
                 ov.close(); load();
               }
             }).catch(function (err) {
@@ -193,7 +193,7 @@
       var live = state.mode === 'live';
       ui.confirm({
         title: 'Nonaktifkan akun layanan?',
-        subtitle: live ? 'Tidak tersedia di backend' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Tidak tersedia di backend' : 'Demo lokal, tidak tercatat di backend',
         body: live
           ? 'Backend hanya menyediakan POST /service-accounts/{id}/revoke (cabut permanen). ' +
             'Nonaktifkan sementara tidak tersedia; tidak dijalankan di live mode.'
@@ -213,7 +213,7 @@
     function confirmRevoke(id, name) {
       ui.confirm({
         title: 'Cabut akun layanan permanen?',
-        subtitle: state.mode === 'live' ? 'Backend akan mencabut identitas dan seluruh kredensialnya.' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: state.mode === 'live' ? 'Backend akan mencabut identitas dan seluruh kredensialnya.' : 'Demo lokal, tidak tercatat di backend',
         body: state.mode === 'live'
           ? 'Akun <b>' + esc(name) + '</b> dan seluruh kredensialnya akan dicabut permanen di backend. Tindakan ini memerlukan <span class="mono">manage_integrations</span>.'
           : 'Akun <b>' + esc(name) + '</b> dan seluruh kredensialnya akan ditandai dicabut di tab ini (demo).',
@@ -234,7 +234,7 @@
       if (!cred) { ui.toast('Pilih kredensial yang akan diputar.', 'error'); return; }
       ui.confirm({
         title: 'Rotasi kredensial?',
-        subtitle: state.mode === 'live' ? 'Backend akan mencabut kredensial lama dan menerbitkan penggantinya.' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: state.mode === 'live' ? 'Backend akan mencabut kredensial lama dan menerbitkan penggantinya.' : 'Demo lokal, tidak tercatat di backend',
         body: state.mode === 'live'
           ? 'Kredensial <b>' + esc(cred.label) + '</b> akan dicabut dan diganti di backend. Rahasia baru hanya ditampilkan sekali dan tidak disimpan server.'
           : 'Kredensial <b>' + esc(cred.label) + '</b> akan dicabut dan diganti contoh lokal. Rahasia baru hanya ditampilkan sekali.',
@@ -249,7 +249,7 @@
             if (!r || !r.plaintext) { ui.toast('Rotasi berhasil, tetapi rahasia tidak tersedia.', 'error'); return load(); }
             ui.modal({
               title: 'Kredensial baru (sekali tampil)',
-              subtitle: 'Rotasi berhasil di backend — simpan token ini sekarang.',
+              subtitle: 'Rotasi berhasil di backend, simpan token ini sekarang.',
               body:
                 '<div class="ent-warning-card"><span class="material-symbols-outlined">lock</span><div>Rahasia baru hanya ditampilkan sekali. Jangan menempelkan token ke dokumen atau log.</div></div>' +
                 '<div class="field"><label class="field__label">Plaintext (sekali tampil)</label><input class="input mono" id="p11-plain" readonly value="' + esc(r.plaintext) + '"></div>',
@@ -263,7 +263,7 @@
           }
           ui.modal({
             title: 'Rahasia contoh (sekali tampil)',
-            subtitle: 'Demo lokal — bukan kredensial asli',
+            subtitle: 'Demo lokal, bukan kredensial asli',
             body:
               '<div class="ent-warning-card"><span class="material-symbols-outlined">science</span><div>String di bawah adalah contoh lokal yang mengandung penanda <span class="mono">DEMO</span>. Tidak bisa dipakai ke server mana pun.</div></div>' +
               '<div class="field"><label class="field__label">Plaintext (sekali tampil)</label><input class="input mono" id="p11-plain" readonly value="' + esc(r.plaintext) + '"></div>',
@@ -296,7 +296,7 @@
         title: 'Service Identity',
         desc: live
           ? 'Akun layanan, kredensial, dan rotasi melalui backend (/api/v1/service-accounts, /api/v1/tokens). Semua tindakan memerlukan manage_integrations.'
-          : 'Backend tidak dapat dihubungi — menampilkan inventaris akun layanan contoh (DEMO).',
+          : 'Backend tidak dapat dihubungi, menampilkan inventaris akun layanan contoh (DEMO).',
         actions: (live ? '' : demoChip()) + ' <button class="btn btn--primary" id="p11-create"><span class="material-symbols-outlined">add</span>' + (live ? 'Buat akun' : 'Buat akun (demo)') + '</button>'
       });
 
@@ -371,8 +371,8 @@
                   '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
                   '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(sel.createdAt)) + '</dd>' +
                   '<dt>Pemakaian terakhir</dt><dd>' + esc(sel.lastUsedAt ? U.fmtDate(sel.lastUsedAt) : 'Belum pernah') + '</dd>' +
-                  '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || '—') + '</dd>' +
-                  '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || '—') + '</dd>' +
+                  '<dt>Rotasi dari</dt><dd class="mono">' + esc(sel.rotatedFromId || 'tidak tersedia') + '</dd>' +
+                  '<dt>Catatan keamanan</dt><dd class="small">' + esc(sel.securityNotes || 'tidak tersedia') + '</dd>' +
                 '</dl>' +
                 '<div class="u-mt-3"><button class="btn btn--secondary btn--sm" id="p11-open-drawer"><span class="material-symbols-outlined">visibility</span>Buka laci detail</button></div>',
               foot: (sel.status === 'revoked' ? '' :

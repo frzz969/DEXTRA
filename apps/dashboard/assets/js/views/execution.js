@@ -60,12 +60,12 @@
       (derived.length ? ui.partialBanner(
         'Tool <span class="mono">list_executions</span> tidak menjawab, jadi ' + derived.length +
         ' baris di bawah ini diturunkan dari <b>audit event</b>, bukan dari rekaman executor. ' +
-        'Audit mencatat bahwa sesuatu dieksekusi, bukan bahwa pengiriman berhasil — karena itu ID eksekusi dan hasilnya ditampilkan sebagai tidak tercatat.') : '') +
+        'Audit mencatat bahwa sesuatu dieksekusi, bukan bahwa pengiriman berhasil, karena itu ID eksekusi dan hasilnya ditampilkan sebagai tidak tercatat.') : '') +
       '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({ label: 'Rekaman eksekusi', value: recorded.length, icon: 'play_circle', tone: 'accent', foot: '<span class="material-symbols-outlined">verified_user</span>Dari executor' }) +
         ui.kpi({ label: 'Berhasil', value: ok, icon: 'check_circle', tone: 'success', foot: '<span class="material-symbols-outlined">thumb_up</span>' + Math.round((ok / (recorded.length || 1)) * 100) + '% tingkat keberhasilan' }) +
         ui.kpi({ label: 'Gagal', value: fail, icon: 'error', tone: 'danger', foot: '<span class="material-symbols-outlined">info</span>Tidak ada pesan terkirim' }) +
-        ui.kpi({ label: 'Durasi rata-rata', value: recorded.length ? avg : '—', unit: recorded.length ? 'ms' : '', icon: 'timer', foot: '<span class="material-symbols-outlined">bolt</span>Adapter mock' }) +
+        ui.kpi({ label: 'Durasi rata-rata', value: recorded.length ? avg : 'tidak tersedia', unit: recorded.length ? 'ms' : '', icon: 'timer', foot: '<span class="material-symbols-outlined">bolt</span>Adapter mock' }) +
       '</div>' +
       '<div class="card">' +
         '<div class="card__head flex-wrap u-gap-2"><div><h2>Aktivitas eksekusi</h2><p>Diurutkan dari yang terbaru</p></div><div class="spacer"></div>' +
@@ -90,13 +90,13 @@
           { key: 'plan_id', label: 'Work package', width: '150px', render: function (e) {
             if (!e.plan_id) {
               return '<span class="cell-sub">tidak tercatat</span>' +
-                '<div class="tiny faint">mandat ' + esc(e.mandate_id || '—') + '</div>';
+                '<div class="tiny faint">mandat ' + esc(e.mandate_id || 'tidak tersedia') + '</div>';
             }
             var p = store.plan(e.plan_id);
             return '<a href="#/work-packages/' + encodeURIComponent(e.plan_id) + '" class="cell-title text-brand">' + esc(e.plan_id) + '</a>' +
-              '<div class="cell-sub truncate cell-truncate">' + esc(p ? p.intent : '—') + '</div>';
+              '<div class="cell-sub truncate cell-truncate">' + esc(p ? p.intent : 'tidak tersedia') + '</div>';
           }},
-          { key: 'mandate_id', label: 'Mandat', width: '110px', render: function (e) { return '<span class="mono tiny">' + esc(e.mandate_id || '—') + '</span>'; } },
+          { key: 'mandate_id', label: 'Mandat', width: '110px', render: function (e) { return '<span class="mono tiny">' + esc(e.mandate_id || 'tidak tersedia') + '</span>'; } },
           { key: 'action_id', label: 'Tindakan', width: '120px', render: function (e) { return e.action_id ? '<span class="mono tiny">' + esc(e.action_id) + '</span>' : '<span class="faint tiny">tidak tercatat</span>'; } },
           { key: 'adapter', label: 'Adapter', width: '130px', render: function (e) { return '<span class="badge badge--outline">' + esc(e.adapter) + '</span>'; } },
           { key: 'result', label: 'Hasil', width: '118px', render: function (e) {
@@ -108,7 +108,7 @@
             return '<span class="badge badge--' + r.tone + '"><span class="material-symbols-outlined fs-13">' + r.icon + '</span>' + r.label + '</span>';
           }},
           { key: 'duration_ms', label: 'Durasi', width: '84px', align: 'right', render: function (e) {
-            return '<span class="tiny muted">' + (e.duration_ms === null || e.duration_ms === undefined ? '—' : e.duration_ms + ' ms') + '</span>';
+            return '<span class="tiny muted">' + (e.duration_ms === null || e.duration_ms === undefined ? 'tidak tersedia' : e.duration_ms + ' ms') + '</span>';
           } },
           { key: 'at', label: 'Waktu', width: '150px', align: 'right', render: function (e) { return '<span class="tiny muted">' + U.fmtDate(e.at) + '</span>'; } }
         ],
@@ -124,7 +124,7 @@
       var r = RESULT[e.result] || { label: 'Tidak tercatat', tone: 'outline', icon: 'help' };
       ui.drawer({
         eyebrow: e.execution_id ? 'Eksekusi ' + e.execution_id : 'Baris dari audit',
-        title: (e.plan_id || e.mandate_id || '—') + ' · ' + r.label,
+        title: (e.plan_id || e.mandate_id || 'tidak tersedia') + ' · ' + r.label,
         subtitle: U.fmtDate(e.at),
         body:
           (derivedRow
@@ -136,10 +136,10 @@
           '<dl class="def-list">' +
             '<dt>Sumber</dt><dd>' + (derivedRow ? 'Audit event' : 'Rekaman executor') + '</dd>' +
             '<dt>ID eksekusi</dt><dd class="mono">' + esc(e.execution_id || 'tidak tercatat') + '</dd>' +
-            '<dt>Work package</dt><dd>' + esc(e.plan_id || '— (mandat ' + (e.mandate_id || '?') + ')') + '</dd>' +
-            '<dt>Intent</dt><dd>' + esc(p ? p.intent : '—') + '</dd>' +
-            '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || '—') + '</dd>' +
-            '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || '—') + '</dd>' +
+            '<dt>Work package</dt><dd>' + esc(e.plan_id || 'tidak tersedia (mandat ' + (e.mandate_id || '?') + ')') + '</dd>' +
+            '<dt>Intent</dt><dd>' + esc(p ? p.intent : 'tidak tersedia') + '</dd>' +
+            '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || 'tidak tersedia') + '</dd>' +
+            '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || 'tidak tersedia') + '</dd>' +
             '<dt>Adapter</dt><dd>' + esc(e.adapter) + '</dd>' +
             '<dt>Durasi</dt><dd>' + (e.duration_ms === null || e.duration_ms === undefined ? 'tidak tercatat' : e.duration_ms + ' ms') + '</dd>' +
             '<dt>Bukti</dt><dd class="mono tiny break-all">' + esc(U.detailText(e.detail)) + '</dd>' +

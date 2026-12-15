@@ -47,7 +47,7 @@
         actions: '<a class="btn btn--secondary" href="#/work-packages"><span class="material-symbols-outlined">table_rows</span>Tampilan tabel</a>' +
           '<a class="btn btn--primary" href="#/assistant"><span class="material-symbols-outlined">add</span>Buat permintaan</a>'
       }) +
-      (store.mode === 'live' ? ui.prototypeBanner('Kartu dibaca dari work package di server; kolom mengikuti statusnya. Memindahkan kartu hanya mengubah tampilan di peramban ini — status tata kelola tidak berubah tanpa persetujuan dan mandat.') : ui.prototypeBanner('Memindahkan kartu hanya mengubah tampilan lokal di peramban ini. Status tata kelola sebuah work package tidak berubah tanpa persetujuan dan mandat.')) +
+      (store.mode === 'live' ? ui.prototypeBanner('Kartu dibaca dari work package di server; kolom mengikuti statusnya. Memindahkan kartu hanya mengubah tampilan di peramban ini, status tata kelola tidak berubah tanpa persetujuan dan mandat.') : ui.prototypeBanner('Memindahkan kartu hanya mengubah tampilan lokal di peramban ini. Status tata kelola sebuah work package tidak berubah tanpa persetujuan dan mandat.')) +
       '<div class="card u-mb-4"><div class="card__body pad-bar">' +
         '<div class="row row--wrap u-gap-3">' +
           '<div class="input-wrap search-grow narrow-300"><span class="material-symbols-outlined">search</span>' +
@@ -75,7 +75,7 @@
           assignee: p.assignee_id || null,
           requester: p.requester_id || null,
           risk: p.risk || 'medium',
-          due: '—'
+          due: 'tidak tersedia'
         };
       });
     }
@@ -161,7 +161,7 @@
             card.col = target;
           }
           paint();
-          ui.toast(id + ' dipindahkan ke "' + targetLabel + '" (tampilan lokal saja — status tata kelola tidak berubah).', 'info');
+          ui.toast(id + ' dipindahkan ke "' + targetLabel + '" (tampilan lokal saja, status tata kelola tidak berubah).', 'info');
         });
       });
     }

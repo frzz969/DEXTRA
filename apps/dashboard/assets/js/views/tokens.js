@@ -86,7 +86,7 @@
       ui.drawer({
         eyebrow: 'Token API · ' + (live ? 'LIVE' : 'DEMO'),
         title: 'Terbitkan token API',
-        subtitle: live ? 'Tercatat di backend (/api/v1/tokens)' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Tercatat di backend (/api/v1/tokens)' : 'Demo lokal, tidak tercatat di backend',
         body:
           '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="ent-token-name">Nama token<span class="req">*</span></label>' +
@@ -111,7 +111,7 @@
             api.issueToken({ name: name, scopes: scopes, expiresInDays: days }).then(function (r) {
               btn.disabled = false; btn.classList.remove('is-loading');
               ov.close();
-              if (r.demo) ui.toast(r.message + ' — token contoh ditampilkan sekali.', 'warning');
+              if (r.demo) ui.toast(r.message + ', token contoh ditampilkan sekali.', 'warning');
               else ui.toast('Token diterbitkan dan tercatat di backend. Rahasia hanya tampil sekali.', 'success');
               showReveal(r.plaintext, r.token.name, r.demo);
               load();
@@ -130,7 +130,7 @@
       var live = !!api.isLive && api.isLive();
       ui.confirm({
         title: 'Cabut token?',
-        subtitle: live ? 'Berlaku segera di backend' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Berlaku segera di backend' : 'Demo lokal, tidak tercatat di backend',
         body: 'Token <b>' + esc(t.name) + '</b> (<span class="mono">' + esc(t.prefix) + '</span>) ' +
           (live ? 'akan dicabut segera di server (<span class="mono">POST /api/v1/tokens/' + esc(t.id) + '/revoke</span>).'
                : 'akan ditandai dicabut di tab ini saja.'),
@@ -141,7 +141,7 @@
         state.pending = true; paint();
         api.revokeToken(t.id).then(function (r) {
           state.pending = false;
-          ui.toast(r.demo ? (r.message + ' — token dicabut di tab ini.') : 'Token dicabut di backend.', r.demo ? 'warning' : 'success');
+          ui.toast(r.demo ? (r.message + ', token dicabut di tab ini.') : 'Token dicabut di backend.', r.demo ? 'warning' : 'success');
           load();
         }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal mencabut token.', 'error'); paint(); });
       });
@@ -151,7 +151,7 @@
       var live = !!api.isLive && api.isLive();
       ui.confirm({
         title: 'Rotasi token?',
-        subtitle: live ? 'Token lama mati, pengganti dari backend' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Token lama mati, pengganti dari backend' : 'Demo lokal, tidak tercatat di backend',
         body: 'Token <b>' + esc(t.name) + '</b> akan dicabut dan diganti. Rahasia baru hanya ditampilkan sekali.' +
           (live ? ' (<span class="mono">POST /api/v1/tokens/' + esc(t.id) + '/rotate</span>)' : ''),
         confirmLabel: live ? 'Rotasi' : 'Rotasi (demo)',
@@ -161,7 +161,7 @@
         state.pending = true; paint();
         api.rotateToken(t.id).then(function (r) {
           state.pending = false;
-          ui.toast(r.demo ? (r.message + ' — token lama dicabut, pengganti contoh ditampilkan.') : 'Rotasi selesai. Token lama dicabut, secret baru hanya tampil sekali.', r.demo ? 'warning' : 'success');
+          ui.toast(r.demo ? (r.message + ', token lama dicabut, pengganti contoh ditampilkan.') : 'Rotasi selesai. Token lama dicabut, secret baru hanya tampil sekali.', r.demo ? 'warning' : 'success');
           showReveal(r.plaintext, r.token.name, r.demo);
           load();
         }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal merotasi token.', 'error'); paint(); });
@@ -183,7 +183,7 @@
             '<dt>Dibuat</dt><dd>' + esc(U.fmtDate(t.createdAt)) + '</dd>' +
             '<dt>Kedaluwarsa</dt><dd>' + esc(expiryInfo(t)) + '</dd>' +
             '<dt>Pemakaian terakhir</dt><dd>' + esc(t.lastUsedAt ? U.fmtDate(t.lastUsedAt) : 'Belum pernah') + '</dd>' +
-            '<dt>Rotasi dari</dt><dd class="mono">' + esc(t.rotatedFromId || '—') + '</dd>' +
+            '<dt>Rotasi dari</dt><dd class="mono">' + esc(t.rotatedFromId || 'tidak tersedia') + '</dd>' +
             '<dt>Scopes</dt><dd><div class="ent-scope-list">' + (t.scopes || []).map(function (s) { return '<span class="badge badge--brand">' + esc(s) + '</span>'; }).join('') + '</div></dd>' +
             (t.serviceAccountId ? '<dt>Service account</dt><dd class="mono">' + esc(t.serviceAccountId) + '</dd>' : '') +
           '</dl>',
@@ -205,9 +205,9 @@
       var chip = r.demo ? demoChip() : liveChip();
       var notice = r.demo
         ? '<div class="ent-warning-card"><span class="material-symbols-outlined">science</span><div>String di bawah adalah contoh lokal yang mengandung penanda <span class="mono">DEMO</span>. Tidak bisa dipakai ke server mana pun dan tidak disimpan di store.</div></div>'
-        : '<div class="ent-warning-card"><span class="material-symbols-outlined">lock</span><div>Salin token ini sekarang — ia tidak akan ditampilkan lagi. Tidak disimpan di store/localStorage. GET /api/v1/tokens tidak pernah mengembalikan secret.</div></div>';
+        : '<div class="ent-warning-card"><span class="material-symbols-outlined">lock</span><div>Salin token ini sekarang, ia tidak akan ditampilkan lagi. Tidak disimpan di store/localStorage. GET /api/v1/tokens tidak pernah mengembalikan secret.</div></div>';
       return ui.card({
-        title: (r.demo ? 'Rahasia contoh (sekali tampil) ' : 'Token baru — simpan sekarang (sekali tampil) ') + chip,
+        title: (r.demo ? 'Rahasia contoh (sekali tampil) ' : 'Token baru, simpan sekarang (sekali tampil) ') + chip,
         body:
           notice +
           '<div class="field"><label class="field__label" for="ent-reveal-secret">Plaintext (sekali tampil)</label>' +
@@ -236,7 +236,7 @@
       var head = ui.pageHead({
         eyebrow: 'Administration · P10 API Token Management',
         title: 'API Tokens',
-        desc: 'Inventaris token, scope, kedaluwarsa, dan rotasi. Mode ditentukan probe: ' + (live ? 'LIVE dari backend (/api/v1/tokens).' : 'DEMO — backend tak tercapai.'),
+        desc: 'Inventaris token, scope, kedaluwarsa, dan rotasi. Mode ditentukan probe: ' + (live ? 'LIVE dari backend (/api/v1/tokens).' : 'DEMO, backend tak tercapai.'),
         actions: modeChip() + ' <button class="btn btn--primary" id="ent-token-create"><span class="material-symbols-outlined">add</span>' + (live ? 'Terbitkan' : 'Terbitkan (demo)') + '</button>'
       });
 
@@ -319,7 +319,7 @@
       if (createBtn) createBtn.addEventListener('click', openCreateDrawer);
       if (state.reveal) {
         var copyBtn = root.querySelector('#ent-reveal-copy');
-        if (copyBtn) copyBtn.addEventListener('click', function () { copyText(state.reveal.plaintext, state.reveal.demo ? 'String DEMO tersalin (mengandung “DEMO”, bukan rahasia asli).' : 'Token tersalin. Simpan di tempat aman — tidak akan tampil lagi.'); });
+        if (copyBtn) copyBtn.addEventListener('click', function () { copyText(state.reveal.plaintext, state.reveal.demo ? 'String DEMO tersalin (mengandung “DEMO”, bukan rahasia asli).' : 'Token tersalin. Simpan di tempat aman, tidak akan tampil lagi.'); });
         var ack = root.querySelector('#ent-reveal-ack');
         var closeBtn = root.querySelector('#ent-reveal-close');
         if (ack && closeBtn) ack.addEventListener('change', function () { closeBtn.disabled = !ack.checked; });

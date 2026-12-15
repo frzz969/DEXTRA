@@ -64,10 +64,10 @@
     return res({
       tone: 'warn',
       title: 'Server MCP tidak aktif',
-      body: ['Saya hanya membaca dari server. Tanpa server, saya tidak punya data untuk dijawab — dan saya tidak akan mengarang angkanya.'],
+      body: ['Saya hanya membaca dari server. Tanpa server, saya tidak punya data untuk dijawab, dan saya tidak akan mengarang angkanya.'],
       bullets: [
         'Jalankan `pnpm run demo:seed` lalu `pnpm run dev:mcp` (port 8765), kemudian masuk lewat halaman Login.',
-        'Selama server mati, halaman-halaman bertanda "Data contoh" tetap bisa dijelajahi — isinya contoh, bukan keadaan nyata.'
+        'Selama server mati, halaman-halaman bertanda "Data contoh" tetap bisa dijelajahi, isinya contoh, bukan keadaan nyata.'
       ],
       note: 'Tidak ada panggilan tool yang dicoba.'
     });
@@ -182,7 +182,7 @@
             owned.length + ' di antaranya atas nama ' + principal.display_name + '.',
           owned.length > 0
             ? 'Halaman ini menyaring dengan requester_id = ' + principal.principal_id + ', bukan menampilkan seluruh workspace.'
-            : 'Tidak ada plan atas nama Anda, jadi halaman ini kosong — itu hasil penyaringan, bukan kegagalan memuat.'
+            : 'Tidak ada plan atas nama Anda, jadi halaman ini kosong, itu hasil penyaringan, bukan kegagalan memuat.'
         ],
         note: 'Ikatan token ke orang ditentukan server lewat roster principal, bukan dikirim klien.'
       });
@@ -225,7 +225,7 @@
     return res({
       tone: 'warn',
       title: 'Penugasan tidak tercatat',
-      body: ['Tidak ada plan dengan assignee_id. Antrean di halaman ini diturunkan dari status plan, sehingga isinya item terbuka seluruh workspace — bukan tugas pribadi.'],
+      body: ['Tidak ada plan dengan assignee_id. Antrean di halaman ini diturunkan dari status plan, sehingga isinya item terbuka seluruh workspace, bukan tugas pribadi.'],
       note: 'Kesenjangan dicatat, bukan ditutupi dengan data contoh.'
     });
   };
@@ -241,12 +241,12 @@
       rows: [
         { label: 'Niat', value: p.intent },
         { label: 'Status', value: D.STATUS[p.status] ? D.STATUS[p.status].label : p.status },
-        { label: 'Risiko', value: (D.RISK[p.risk] || {}).label || p.risk || '—' },
+        { label: 'Risiko', value: (D.RISK[p.risk] || {}).label || p.risk || 'tidak tersedia' },
         { label: 'Aksi', value: plural((p.actions || []).length, 'tindakan', 'tindakan') },
-        { label: 'plan_hash', value: p.plan_hash || '—' }
+        { label: 'plan_hash', value: p.plan_hash || 'tidak tersedia' }
       ],
       bullets: findings.slice(0, 5).map(function (f) {
-        return (f.code || f.reason_code || 'temuan') + ' — ' + (f.message || f.detail || '');
+        return (f.code || f.reason_code || 'temuan') + ', ' + (f.message || f.detail || '');
       }),
       body: findings.length ? [] : ['Tidak ada temuan kebijakan yang tersimpan pada plan ini.'],
       actions: [
@@ -277,7 +277,7 @@
       title: 'Mandat ' + m.mandate_id,
       rows: [
         { label: 'Status', value: MANDATE[m.status] || m.status },
-        { label: 'Lingkup', value: m.scope || '—' },
+        { label: 'Lingkup', value: m.scope || 'tidak tersedia' },
         { label: 'Terbit', value: U.fmtDate(m.issued_at) },
         { label: 'Kedaluwarsa', value: U.fmtDate(m.expires_at) }
       ],
@@ -309,9 +309,9 @@
     return res({
       title: 'Eksekusi terakhir',
       bullets: rows.map(function (e) {
-        return (e.action_id || '—') + ' · ' + (e.result || (e.source === 'audit' ? 'hasil tidak dilaporkan' : '—')) + ' · ' + U.fmtDate(e.at);
+        return (e.action_id || 'tidak tersedia') + ' · ' + (e.result || (e.source === 'audit' ? 'hasil tidak dilaporkan' : 'tidak tersedia')) + ' · ' + U.fmtDate(e.at);
       }),
-      note: rows[0].source === 'audit' ? 'Baris berasal dari event audit, bukan record eksekusi — hasilnya tidak diklaim.' : ''
+      note: rows[0].source === 'audit' ? 'Baris berasal dari event audit, bukan record eksekusi, hasilnya tidak diklaim.' : ''
     });
   };
 
@@ -363,7 +363,7 @@
       title: 'Pencarian dijalankan server, per entitas',
       body: [
         'Data Explorer tidak mengunduh seluruh basis data lalu menyaring di peramban. Setiap kata kunci menjadi satu permintaan ke server, dan server yang memutuskan apa yang cocok.',
-        'Hasilnya ditampilkan per entitas — Plan, Mandate, Execution, Audit — karena masing-masing punya tool baca sendiri. Tidak ada satu daftar gabungan berperingkat, sebab tidak ada yang menghitung peringkat itu.'
+        'Hasilnya ditampilkan per entitas, Plan, Mandate, Execution, Audit, karena masing-masing punya tool baca sendiri. Tidak ada satu daftar gabungan berperingkat, sebab tidak ada yang menghitung peringkat itu.'
       ],
       actions: [{ label: 'Buka Data Explorer', path: '/explorer' }],
       note: 'Approval dan Worker tidak dapat dicari: tidak ada tool baca berpaginasi untuk keduanya.'
@@ -374,7 +374,7 @@
     return res({
       title: 'Kenapa hanya sebagian data yang tampil',
       body: [
-        'Setiap halaman berisi 25 baris, dan angka "total" di bawah tabel datang dari server — bukan dari panjang halaman. Jadi bila tertulis "total 30", artinya server punya 30 baris yang cocok, bukan 25 yang terlihat.',
+        'Setiap halaman berisi 25 baris, dan angka "total" di bawah tabel datang dari server, bukan dari panjang halaman. Jadi bila tertulis "total 30", artinya server punya 30 baris yang cocok, bukan 25 yang terlihat.',
         'Batas satu permintaan ditegakkan server (500 baris). Tanpa batas, parameter `limit` dari klien menjadi cara memuat seluruh berkas ke memori.'
       ],
       note: 'Pencarian mencakup seluruh isi penyimpanan, bukan hanya baris yang sedang tampil.'
@@ -386,7 +386,7 @@
       return res({
         tone: 'warn',
         title: 'Roster hanya bisa dibaca dari server',
-        body: ['Daftar spesialis dibaca dari workbuddy/agents/*.md lewat tool `list_specialists`. Tanpa server, saya tidak punya daftarnya — dan saya tidak akan menampilkan daftar contoh seolah itu roster asli.'],
+        body: ['Daftar spesialis dibaca dari workbuddy/agents/*.md lewat tool `list_specialists`. Tanpa server, saya tidak punya daftarnya, dan saya tidak akan menampilkan daftar contoh seolah itu roster asli.'],
         actions: [{ label: 'Buka Workforce', path: '/workforce' }]
       });
     }
@@ -394,8 +394,8 @@
     if (!rows.length) return res({ tone: 'warn', title: 'Roster kosong', body: ['Server menjawab tetapi tidak menemukan berkas agen.'] });
     return res({
       title: plural(rows.length, 'spesialis', 'spesialis'),
-      bullets: rows.map(function (s) { return s.name + ' — ' + (s.role || 'tanpa peran tercatat'); }),
-      note: 'Dikutip dari workbuddy/agents/*.md. Tidak ada versi, status, atau beban kerja — berkasnya tidak menyatakan itu.'
+      bullets: rows.map(function (s) { return s.name + ', ' + (s.role || 'tanpa peran tercatat'); }),
+      note: 'Dikutip dari workbuddy/agents/*.md. Tidak ada versi, status, atau beban kerja, berkasnya tidak menyatakan itu.'
     });
   };
 
@@ -417,7 +417,7 @@
     return res({
       title: 'Dari mana roster ini dibaca',
       body: [
-        'Tool `list_specialists` membaca `workbuddy/agents/*.md` — empat berkas yang juga dimuat runtime WorkBuddy. Tidak ada salinan kedua, jadi roster tidak bisa berbeda dari agen yang benar-benar berjalan.',
+        'Tool `list_specialists` membaca `workbuddy/agents/*.md`, empat berkas yang juga dimuat runtime WorkBuddy. Tidak ada salinan kedua, jadi roster tidak bisa berbeda dari agen yang benar-benar berjalan.',
         'Yang diambil hanya yang tertulis: judul, bagian Peran, butir Batas, dan baris Tools. Versi, status aktif, dan beban kerja tidak diambil karena tidak ada di berkasnya.'
       ],
       note: 'Halaman Workforce sebelumnya menampilkan field itu dari data contoh; sekarang tidak ditampilkan sama sekali.'
@@ -451,7 +451,7 @@
         'Buka Approval Inbox, pilih plan berstatus Siap Ditinjau.',
         'Periksa plan_hash: persetujuan mengikat hash itu, bukan judul plan.',
         'Keputusan dikirim lewat submit_approval dengan approval token milik Anda.',
-        'Mandat terbit hanya setelah persetujuan tercatat — bukan sebelumnya.'
+        'Mandat terbit hanya setelah persetujuan tercatat, bukan sebelumnya.'
       ],
       body: ['Saya tidak memegang approval token. Kalau saya bisa menyetujui, maka persetujuan manusia tidak berarti apa-apa.'],
       actions: [{ label: 'Buka Approval Inbox', path: '/approvals', primary: true }]
@@ -461,7 +461,7 @@
   computes.reviewGap = function () {
     return res({
       title: 'Validasi ini deterministik, bukan model',
-      body: ['Policy Validator menjalankan aturan atas plan dan mengembalikan reason code. Tidak ada model bahasa yang menilai di jalur ini — supaya hasilnya bisa diulang dan diperiksa.'],
+      body: ['Policy Validator menjalankan aturan atas plan dan mengembalikan reason code. Tidak ada model bahasa yang menilai di jalur ini, supaya hasilnya bisa diulang dan diperiksa.'],
       note: 'Yang memakai model hanyalah penyusunan draf di AI Assistant, dan itu pun masih aturan lokal.'
     });
   };
@@ -471,7 +471,7 @@
       title: 'Bagaimana jejak dibuktikan utuh',
       body: [
         'Tiap entri audit menyimpan hash entri sebelumnya: entry_hash = sha256(prev_hash + payload kanonik). Mengubah satu entri lama membuat seluruh rantai setelahnya tidak cocok.',
-        'Dashboard hanya membaca. Verifikasi rantai dijalankan di sisi server, bukan di peramban — kalau peramban yang memutuskan, hasilnya tidak bisa dipercaya.'
+        'Dashboard hanya membaca. Verifikasi rantai dijalankan di sisi server, bukan di peramban, kalau peramban yang memutuskan, hasilnya tidak bisa dipercaya.'
       ],
       actions: [{ label: 'Buka Audit Trail', path: '/audit' }]
     });
@@ -484,7 +484,7 @@
       title: 'Mengapa tidak ada matriks per peran',
       body: live
         ? [
-            'Server hanya mengenal scope token, bukan orang. Tidak ada tabel peran × kemampuan di backend, jadi matriks seperti itu tidak bisa dihasilkan — yang dulu tampil di halaman ini berasal dari data contoh.',
+            'Server hanya mengenal scope token, bukan orang. Tidak ada tabel peran × kemampuan di backend, jadi matriks seperti itu tidak bisa dihasilkan, yang dulu tampil di halaman ini berasal dari data contoh.',
             'Yang bisa dinyatakan server ada dua: kapabilitas yang dipegang token ini, dan kapabilitas yang belum didukung scope mana pun.'
           ]
         : ['Server belum menjawab, jadi kapabilitas tidak dapat dipastikan. Halaman ini tidak menampilkan matriks pengganti.'],
@@ -496,7 +496,7 @@
     var rows = (D.store.integrations || []).filter(function (i) { return i.status !== 'connected'; });
     return res({
       title: 'Integrasi yang belum nyata',
-      bullets: rows.slice(0, 8).map(function (i) { return (i.name || i.id) + ' — ' + (i.status || 'planned'); }),
+      bullets: rows.slice(0, 8).map(function (i) { return (i.name || i.id) + ', ' + (i.status || 'planned'); }),
       body: rows.length ? ['Hanya MCP lokal yang benar-benar tersambung. Sisanya mock atau direncanakan.'] : ['Semua integrasi pada daftar berstatus tersambung.']
     });
   };
@@ -508,7 +508,7 @@
       rows: [
         { label: 'dextra_ops_token', value: 'sessionStorage (opsional localStorage bila "ingat saya")' },
         { label: 'dextra_theme', value: 'localStorage' },
-        { label: 'dextra_role', value: 'localStorage — hanya persona prototipe' },
+        { label: 'dextra_role', value: 'localStorage, hanya persona prototipe' },
         { label: 'dextra_tabs', value: 'sessionStorage' }
       ],
       body: ['Token ops memang tersimpan di peramban. Itu keterbatasan yang dicatat (D-03), bukan sesuatu yang disembunyikan.'],
@@ -519,9 +519,9 @@
   computes.pBackendGap = function () {
     return res({
       tone: 'warn',
-      title: 'Data Management: halaman DEMO (tidak ada router P7 di backend)',
+      title: 'Data Management: halaman DEMO (jembatan demo, backend tanpa endpoint status ringkasan)',
       rows: [
-        { label: 'Router P7', value: 'tidak ada — main.py (backend/dextra/main.py:67) mendaftarkan 16 router tanpa P7/database/health/tenants' },
+        { label: 'Router data_management', value: 'terdaftar sebagai data_management_router di antara 23 router (backend/dextra/main.py:78-103), tetapi tanpa endpoint status ringkasan untuk halaman ini' },
         { label: 'PostgreSQL', value: 'peran: persistensi backend v2; klaim versi+tabel tidak terverifikasi dari kode' },
         { label: 'Persistensi dashboard', value: 'tetap data/*.json lewat MCP server lokal; halaman ini fixture DEMO berlabel jelas' },
         { label: 'Halaman ini', value: 'mode DEMO, diberi label jelas' }
@@ -538,7 +538,7 @@
       rows: [
         { label: 'Endpoint P8', value: 'ada di backend v2: router auth (POST /api/v1/auth/login, /logout, /mfa/*, /password, /sessions/*)' },
         { label: 'Login manusia', value: 'ada di /api/v1/auth/*; Google OAuth dicabut eksplisit (503)' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan enterprise/api.js probe-aware (live bila GET /api/v1/auth/session berhasil)' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan enterprise/api.js probe-aware (live bila GET /api/v1/auth/session berhasil)' }
       ],
       body: ['Akun & Keamanan menampilkan data backend bila probe live, atau fixture contoh (identitas, sesi, MFA, aktivitas) bila backend tak tercapai. Mutasi demo hanya berlaku di tab dan tidak tercatat di mana pun.'],
       note: 'Jangan mengklaim pengguna terautentikasi sebelum backend P8 membuktikannya.'
@@ -552,7 +552,7 @@
       rows: [
         { label: 'Endpoint P9', value: 'ada di backend v2: router identity (GET /api/v1/users, /roles, /permissions)' },
         { label: '/users dan /roles', value: 'ada di /api/v1/users & /api/v1/roles' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan enterprise/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan enterprise/api.js probe-aware' }
       ],
       body: ['Access Management menampilkan anggota, peran, dan matriks izin dari backend bila live, atau dari fixture contoh bila demo. Keputusan otorisasi nyata tetap di server.'],
       note: 'Jangan mengklaim peran atau keanggotaan berubah di server.'
@@ -566,7 +566,7 @@
       rows: [
         { label: 'Endpoint P10', value: 'ada di backend v2: router tokens (GET/POST /api/v1/tokens, /{id}/revoke, /{id}/rotate)' },
         { label: 'Koneksi caller', value: 'ada di /api/v1/tokens (caller context v2)' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan enterprise/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan enterprise/api.js probe-aware' }
       ],
       body: ['API Tokens menampilkan inventaris backend bila live, atau fixture contoh bila demo. Penerbitan, pencabutan, dan rotasi pada mode demo hanya mengubah tab ini; rahasia contoh tidak bisa dipakai ke server mana pun.'],
       note: 'Jangan mengklaim token terbit atau dicabut di server.'
@@ -580,7 +580,7 @@
       rows: [
         { label: 'Endpoint P11', value: 'ada di backend v2: router service_accounts (GET/POST /api/v1/service-accounts, /{id}, /{id}/revoke)' },
         { label: 'Akun layanan', value: 'ada di /api/v1/service-accounts' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan service-identity/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan service-identity/api.js probe-aware' }
       ],
       body: ['Service Identity menampilkan inventaris backend bila live, atau fixture contoh bila demo. Mutasi demo hanya berlaku pada tab ini.'],
       note: 'Jangan mengklaim akun layanan dibuat, dinonaktifkan, dicabut, atau dirotasi di server.'
@@ -594,7 +594,7 @@
       rows: [
         { label: 'Endpoint P12', value: 'ada di backend v2: router security_center (GET /api/v1/security/overview, /events, /login-history, /sessions, /tokens, /service-identities, /mfa-status)' },
         { label: 'Audit/sesi/token', value: 'ada di /api/v1/security/*' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan security-center/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan security-center/api.js probe-aware' }
       ],
       body: ['Security Center menampilkan peristiwa, sesi, token, dan identitas layanan dari backend bila live, atau dari fixture contoh bila demo. Mutasi demo hanya berlaku pada tab ini.'],
       note: 'Jangan mengklaim audit, sesi, token, atau identitas layanan diubah di server.'
@@ -608,7 +608,7 @@
       rows: [
         { label: 'Endpoint Skill Registry', value: 'ada di backend v2: router skills (GET/POST /api/v1/skills, /{slug}, /{slug}/versions, /{slug}/status)' },
         { label: 'Katalog skill', value: 'ada di /api/v1/skills' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan skills/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan skills/api.js probe-aware' }
       ],
       body: ['Skill Registry menampilkan katalog, review, schema, dan policy dari backend bila live, atau dari fixture contoh bila demo. Mutasi demo hanya berlaku pada tab ini.'],
       note: 'Jangan mengklaim skill dipublikasikan, diverifikasi, atau dijalankan di server.'
@@ -622,7 +622,7 @@
       rows: [
         { label: 'Endpoint Workflow', value: 'ada di backend v2: router workflows (GET/POST /api/v1/workflows, /{id}/activate, /{id}/runs, /runs, /runs/{id}/gates/{step_id}/approve, /runs/{id}/resume)' },
         { label: 'Run/checkpoint', value: 'ada di /api/v1/workflows' },
-        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas — jembatan workflow/api.js probe-aware' }
+        { label: 'Halaman ini', value: 'mode DEMO berlabel jelas, jembatan workflow/api.js probe-aware' }
       ],
       body: ['Workflow Orchestration menampilkan katalog, run, checkpoint, dan approval gate dari backend bila live, atau dari fixture contoh bila demo. Mutasi demo hanya berlaku pada tab ini.'],
       note: 'Jangan mengklaim workflow berjalan, diulang, dilanjutkan, atau disetujui di server.'
@@ -635,7 +635,7 @@
     return res({
       title: plural(rows.length, 'mandat aktif', 'mandat aktif'),
       bullets: rows.slice(0, 6).map(function (m) {
-        return m.mandate_id + ' · ' + (m.plan_id || '—') + ' · ' + (m.scope || '—');
+        return m.mandate_id + ' · ' + (m.plan_id || 'tidak tersedia') + ' · ' + (m.scope || 'tidak tersedia');
       }),
       actions: [{ label: 'Buka Mandates', path: '/mandates' }],
       note: 'Pemakaian per mandat tidak dilaporkan server.'
@@ -674,7 +674,7 @@
     return res({
       title: 'Susun rencana dari kalimat',
       body: ['Tulis permintaan di kotak bawah, misalnya "kirim ringkasan kontrak ke Legal". Saya akan mencari penerima lewat find_precedent, lalu menyusun draf plan.'],
-      bullets: ['Hasilnya draf — belum ada pesan terkirim dan belum ada data berubah.', 'Kalau penerima seri, saya berhenti dan minta Anda menentukan.'],
+      bullets: ['Hasilnya draf, belum ada pesan terkirim dan belum ada data berubah.', 'Kalau penerima seri, saya berhenti dan minta Anda menentukan.'],
       actions: [{ label: 'Buka ruang kerja Assistant', path: '/assistant' }]
     });
   };
@@ -758,15 +758,15 @@
     if (!data || typeof data !== 'object') return [];
     if (tool === 'get_caller_context') {
       return [
-        { label: 'Scope', value: data.scope || '—' },
-        { label: 'Kapabilitas', value: (data.capabilities || []).join(', ') || '—' },
-        { label: 'Tidak didukung server', value: (data.unbacked_capabilities || []).join(', ') || '—' }
+        { label: 'Scope', value: data.scope || 'tidak tersedia' },
+        { label: 'Kapabilitas', value: (data.capabilities || []).join(', ') || 'tidak tersedia' },
+        { label: 'Tidak didukung server', value: (data.unbacked_capabilities || []).join(', ') || 'tidak tersedia' }
       ];
     }
     if (tool === 'get_org_rules') {
       return [
-        { label: 'Organisasi', value: data.org_id || data.name || '—' },
-        { label: 'Zona waktu', value: data.timezone || '—' },
+        { label: 'Organisasi', value: data.org_id || data.name || 'tidak tersedia' },
+        { label: 'Zona waktu', value: data.timezone || 'tidak tersedia' },
         { label: 'Jumlah aturan', value: String((data.rules || []).length) }
       ];
     }
@@ -774,7 +774,7 @@
       var ev = data.events || [];
       return [
         { label: 'Peristiwa', value: String(ev.length) },
-        { label: 'Terbaru', value: ev[0] ? U.eventLabel(ev[0].type) + ' · ' + U.fmtDate(ev[0].at) : '—' }
+        { label: 'Terbaru', value: ev[0] ? U.eventLabel(ev[0].type) + ' · ' + U.fmtDate(ev[0].at) : 'tidak tersedia' }
       ];
     }
     if (data.plan) return [{ label: 'Plan', value: data.plan.plan_id + ' · ' + data.plan.status }];
@@ -811,7 +811,7 @@
           rows: [
             { label: 'Niat', value: plan.intent },
             { label: 'Status', value: D.STATUS[plan.status] ? D.STATUS[plan.status].label : plan.status },
-            { label: 'Risiko', value: (D.RISK[plan.risk] || {}).label || plan.risk || '—' }
+            { label: 'Risiko', value: (D.RISK[plan.risk] || {}).label || plan.risk || 'tidak tersedia' }
           ],
           actions: [{ label: 'Buka detail', path: '/work-packages/' + encodeURIComponent(plan.plan_id), primary: true }]
         }));
@@ -837,7 +837,7 @@
       title: 'Saya tidak yakin maksudnya',
       body: ['Saya tidak memilih tebakan. Pilih salah satu di bawah, atau sebutkan nomor work package (mis. WP-1042).'],
       bullets: D.sources.intentsFor(ctx.path).slice(0, 5).map(function (it) { return it.label; }),
-      note: 'Pencocokan berbasis kata kunci, bukan model bahasa — supaya hasilnya bisa diulang.'
+      note: 'Pencocokan berbasis kata kunci, bukan model bahasa, supaya hasilnya bisa diulang.'
     }));
   }
 
@@ -924,7 +924,7 @@
       steps: [
         'Penerima dicocokkan dengan kontak contoh di peramban',
         'Tindakan disusun dari templat lokal, bukan oleh agen',
-        'Tidak ada agen yang dijalankan — server tidak aktif',
+        'Tidak ada agen yang dijalankan, server tidak aktif',
         'Validasi kebijakan belum dijalankan (butuh server)'
       ],
       recipient: lookup,
@@ -954,7 +954,7 @@
       var findings = (plan.findings || []).filter(function (f) { return f.severity === 'blocking'; });
       return {
         text: findings.length
-          ? 'Server menyusun rencana ini lalu memblokirnya. Temuannya di bawah — rencananya tetap tersimpan dan bisa ditinjau.'
+          ? 'Server menyusun rencana ini lalu memblokirnya. Temuannya di bawah, rencananya tetap tersimpan dan bisa ditinjau.'
           : 'Server menyusun dan menyimpan rencana ini. Belum ada pesan terkirim; persetujuan manusia masih diperlukan.',
         steps: [
           'Memanggil create_plan di server',
@@ -1065,7 +1065,7 @@
     return lookupRecipient(text).then(function (lookup) {
       if (lookup.resolution === 'ambiguous') {
         return {
-          text: 'Ada ' + lookup.candidates.length + ' kandidat penerima dengan kecocokan setara. Saya tidak memilih salah satunya — penerima harus ditentukan manusia.',
+          text: 'Ada ' + lookup.candidates.length + ' kandidat penerima dengan kecocokan setara. Saya tidak memilih salah satunya, penerima harus ditentukan manusia.',
           steps: ['Mencari preseden penerima', 'Membandingkan skor kecocokan'],
           recipient: lookup,
           blocked: {

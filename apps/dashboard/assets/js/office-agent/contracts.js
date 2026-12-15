@@ -227,10 +227,10 @@
     office_create_request: {
       request: {
         source_type: "'text' | 'document'",
-        text: 'string — isi permintaan atau isi dokumen',
-        filename: 'string | null — wajib untuk source_type=document',
+        text: 'string, isi permintaan atau isi dokumen',
+        filename: 'string | null, wajib untuk source_type=document',
         size_bytes: 'number | null',
-        requester_id: 'string — dari token, bukan dari peramban'
+        requester_id: 'string, dari token, bukan dari peramban'
       },
       response: '{ request_id, status, created_at }'
     },
@@ -241,7 +241,7 @@
     office_clarify: {
       request: {
         request_id: 'string',
-        answers: "Array<{ question_id, value }> — value bebas per jenis pertanyaan"
+        answers: "Array<{ question_id, value }>, value bebas per jenis pertanyaan"
       },
       response: '{ request_id, status, actions[], plan_id|null }'
     },
@@ -252,7 +252,7 @@
     office_approve: {
       request: {
         request_id: 'string',
-        plan_hash: 'string — hash yang disetujui, bukan hash yang dihitung ulang di peramban',
+        plan_hash: 'string, hash yang disetujui, bukan hash yang dihitung ulang di peramban',
         decision: "'APPROVED' | 'REJECTED'",
         reason: 'string | null'
       },
@@ -268,7 +268,7 @@
     }
   };
 
-  var LABEL = 'DEMO — data contoh, bukan operasi nyata';
+  var LABEL = 'DEMO, data contoh, bukan operasi nyata';
 
   window.DEXTRA_OFFICE_CONTRACTS = {
     STATUS: STATUS,

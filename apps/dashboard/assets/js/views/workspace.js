@@ -54,7 +54,7 @@
       }) +
       ui.demoBanner() +
       (ownershipKnown ? '' : ui.partialBanner(
-        'Server tidak mencatat siapa pemohon tiap rencana — autentikasi MCP memakai scope (<span class="mono">agent</span>/<span class="mono">ops</span>), bukan identitas orang. ' +
+        'Server tidak mencatat siapa pemohon tiap rencana, autentikasi MCP memakai scope (<span class="mono">agent</span>/<span class="mono">ops</span>), bukan identitas orang. ' +
         'Daftar ini menampilkan <b>semua</b> permintaan di workspace, bukan hanya milik satu orang.')) +
       '<div class="u-mb-4">' + ui.statstrip([
         { label: 'Menunggu keputusan', value: count(['READY', 'NEEDS_REVIEW']), tone: 'warning', hint: 'Butuh persetujuan manusia' },
@@ -142,7 +142,7 @@
           { key: 'plan_id', label: 'ID', width: '106px', render: function (p) { return '<span class="mono faint">' + esc(p.plan_id) + '</span>'; } },
           { key: 'intent', label: 'Permintaan', render: function (p) {
             return '<div class="cell-title truncate cell-truncate">' + esc(p.intent) + '</div>' +
-              '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || '—') + ' · ' + (p.actions || []).length + ' tindakan</div>';
+              '<div class="cell-sub">' + esc((store.specialist(p.specialist) || {}).name || 'tidak tersedia') + ' · ' + (p.actions || []).length + ' tindakan</div>';
           }},
           { key: 'risk', label: 'Risiko', width: '120px', render: function (p) { return D.riskBadge(p.risk); } },
           { key: 'status', label: 'Status', width: '136px', render: function (p) { return D.planStatusBadge(p); } },
@@ -261,7 +261,7 @@
         eyebrow: 'Workspace · My Work',
         title: 'My Work',
         desc: ownershipKnown
-          ? 'Pekerjaan yang membutuhkan perhatian Anda — bukan seluruh workspace. Hanya item yang menunggu tindakan manusia.'
+          ? 'Pekerjaan yang membutuhkan perhatian Anda, bukan seluruh workspace. Hanya item yang menunggu tindakan manusia.'
           : 'Pekerjaan yang menunggu tindakan manusia di workspace ini. Penugasan per orang belum dicatat server.',
         actions: '<a class="btn btn--secondary" href="#/work-packages"><span class="material-symbols-outlined">layers</span>Semua work package</a>'
       }) +

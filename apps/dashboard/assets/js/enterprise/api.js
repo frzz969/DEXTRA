@@ -18,7 +18,7 @@
   var CONTRACTS = window.DEXTRA_ENTERPRISE_CONTRACTS;
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
-  function demoMsg(m) { return 'Demo lokal — tidak tercatat di backend' + (m ? ': ' + m : ''); }
+  function demoMsg(m) { return 'Demo lokal, tidak tercatat di backend' + (m ? ': ' + m : ''); }
   var API_PREFIX = '/api/v1';
 
   // apiBase kosong = same-origin (deploy satu origin via reverse proxy).
@@ -86,7 +86,7 @@
       demo: false,
       user: {
         id: p.principal_id || p.id || '',
-        displayName: p.display_name || p.name || '—',
+        displayName: p.display_name || p.name || 'tidak tersedia',
         email: p.email || '',
         tenantId: p.tenant_id || '',
         tenantName: p.tenant_slug || '',
@@ -113,10 +113,10 @@
   function mapSession(s) {
     return {
       id: s.id || s.session_id,
-      device: (s.user_agent || s.device || '—').slice(0, 80),
+      device: (s.user_agent || s.device || 'tidak tersedia').slice(0, 80),
       browser: '',
       os: '',
-      ip: s.ip_address || s.ip || '—',
+      ip: s.ip_address || s.ip || 'tidak tersedia',
       userAgent: s.user_agent || '',
       lastSeenAt: s.last_seen_at || s.lastSeenAt || null,
       createdAt: s.issued_at || s.createdAt || null,
@@ -129,7 +129,7 @@
       : (t.expires_at && new Date(t.expires_at) < new Date() ? 'expired' : 'active');
     return {
       id: t.id || t.token_id,
-      name: t.name || '—',
+      name: t.name || 'tidak tersedia',
       prefix: t.prefix || (t.id ? String(t.id).slice(0, 8) : ''),
       scopes: (t.scopes || []).slice(),
       status: status,

@@ -53,14 +53,14 @@
   /* Nilai yang tidak ada ditulis sebagai tanda pisah, bukan nol dan bukan
      teks karangan. */
   function val(x) {
-    if (x === null || x === undefined || x === '') return '<span class="faint">—</span>';
-    if (Array.isArray(x)) return x.length ? esc(x.join(', ')) : '<span class="faint">—</span>';
+    if (x === null || x === undefined || x === '') return '<span class="faint">tidak tersedia</span>';
+    if (Array.isArray(x)) return x.length ? esc(x.join(', ')) : '<span class="faint">tidak tersedia</span>';
     if (typeof x === 'object') return '<span class="mono tiny">' + esc(JSON.stringify(x)) + '</span>';
     return esc(String(x));
   }
 
   function when(iso) {
-    if (!iso) return '<span class="faint">—</span>';
+    if (!iso) return '<span class="faint">tidak tersedia</span>';
     var d = new Date(iso);
     if (isNaN(d.getTime())) return esc(String(iso));
     return '<span title="' + esc(String(iso)) + '">' + esc(d.toLocaleString('id-ID')) + '</span>';
@@ -109,7 +109,7 @@
           if (r.plan_id) parts.push('plan ' + r.plan_id);
           if (r.mandate_id) parts.push('mandate ' + r.mandate_id);
           if (r.action_id) parts.push('action ' + r.action_id);
-          return parts.length ? '<span class="mono tiny">' + esc(parts.join(' · ')) + '</span>' : '<span class="faint">—</span>';
+          return parts.length ? '<span class="mono tiny">' + esc(parts.join(' · ')) + '</span>' : '<span class="faint">tidak tersedia</span>';
         }
       }
     ]
@@ -310,7 +310,7 @@
       ]) +
         (event.hash
           ? ''
-          : '<div class="u-mt-3">' + notFound('Event ini tidak punya hash: ditulis sebelum rantai hash ada. Tidak terverifikasi — bukan berarti rusak.') + '</div>')
+          : '<div class="u-mt-3">' + notFound('Event ini tidak punya hash: ditulis sebelum rantai hash ada. Tidak terverifikasi, bukan berarti rusak.') + '</div>')
     });
   }
 
@@ -341,7 +341,7 @@
       ui.pageHead({
         eyebrow: 'Data · Explorer',
         title: 'Data Explorer',
-        desc: 'Membaca rekaman yang benar-benar tersimpan, satu entitas per permintaan. Pencarian dan paginasi dijalankan server — halaman ini tidak pernah memuat seluruh berkas.'
+        desc: 'Membaca rekaman yang benar-benar tersimpan, satu entitas per permintaan. Pencarian dan paginasi dijalankan server, halaman ini tidak pernah memuat seluruh berkas.'
       }) +
       '<div id="ex-shell"></div>';
 

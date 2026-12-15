@@ -86,9 +86,9 @@
               '<dt>Workflow</dt><dd>' + esc(run.workflowId) + '</dd>' +
               '<dt>Status</dt><dd><span class="badge badge--' + (RUN_TONE[run.status] || '') + '">' + esc(RUN_LABEL[run.status] || run.status) + '</span></dd>' +
               '<dt>Pemicu</dt><dd>' + esc(run.trigger) + '</dd>' +
-              '<dt>Dimulai</dt><dd>' + esc(run.startedAt ? U.fmtDate(run.startedAt) : '—') + '</dd>' +
-              '<dt>Durasi (DEMO)</dt><dd>' + esc(run.durationMs ? Math.round(run.durationMs / 1000) + ' dtk' : '—') + '</dd>' +
-              '<dt>Langkah saat ini</dt><dd class="mono">' + esc(run.currentStep || '—') + '</dd>' +
+              '<dt>Dimulai</dt><dd>' + esc(run.startedAt ? U.fmtDate(run.startedAt) : 'tidak tersedia') + '</dd>' +
+              '<dt>Durasi (DEMO)</dt><dd>' + esc(run.durationMs ? Math.round(run.durationMs / 1000) + ' dtk' : 'tidak tersedia') + '</dd>' +
+              '<dt>Langkah saat ini</dt><dd class="mono">' + esc(run.currentStep || 'tidak tersedia') + '</dd>' +
               '<dt>Checkpoint</dt><dd>' + esc(run.checkpointDone + '/' + run.checkpointTotal) + '</dd>' +
               '<dt>Diminta oleh</dt><dd>' + esc(run.requestedBy) + '</dd>' +
               (run.error ? '<dt>Error (DEMO)</dt><dd class="small">' + esc(run.error) + '</dd>' : '') +
@@ -104,9 +104,9 @@
         });
         setTimeout(function () {
           var retry = document.querySelector('#wf-retry');
-          if (retry) retry.addEventListener('click', function () { api.retryRun(run.runId).then(function (r) { ui.toast(r.message + ' — run diubah ke antre (demo).', 'warning'); load(); }); });
+          if (retry) retry.addEventListener('click', function () { api.retryRun(run.runId).then(function (r) { ui.toast(r.message + ', run diubah ke antre (demo).', 'warning'); load(); }); });
           var resume = document.querySelector('#wf-resume');
-          if (resume) resume.addEventListener('click', function () { api.resumeRun(run.runId).then(function (r) { ui.toast(r.message + ' — run ditandai selesai (demo).', 'warning'); load(); }); });
+          if (resume) resume.addEventListener('click', function () { api.resumeRun(run.runId).then(function (r) { ui.toast(r.message + ', run ditandai selesai (demo).', 'warning'); load(); }); });
         }, 0);
       }).catch(function (err) { ui.toast(err.message || 'Gagal memuat trace.', 'error'); });
     }
@@ -124,8 +124,8 @@
             '<dt>Risiko</dt><dd>' + esc(w.risk) + '</dd>' +
             '<dt>Owner</dt><dd>' + esc(w.owner) + '</dd>' +
             '<dt>Pemicu</dt><dd>' + esc((w.triggers || []).join(', ')) + '</dd>' +
-            '<dt>Durasi rata-rata (DEMO)</dt><dd>' + esc(w.avgDurationMs ? Math.round(w.avgDurationMs / 1000) + ' dtk' : '—') + '</dd>' +
-            '<dt>Success rate (DEMO)</dt><dd>' + esc(w.successRateDemo == null ? '—' : w.successRateDemo + '%') + '</dd>' +
+            '<dt>Durasi rata-rata (DEMO)</dt><dd>' + esc(w.avgDurationMs ? Math.round(w.avgDurationMs / 1000) + ' dtk' : 'tidak tersedia') + '</dd>' +
+            '<dt>Success rate (DEMO)</dt><dd>' + esc(w.successRateDemo == null ? 'tidak tersedia' : w.successRateDemo + '%') + '</dd>' +
             '<dt>Jumlah run (DEMO)</dt><dd>' + esc(w.runCountDemo) + '</dd>' +
             '<dt>Pembaruan</dt><dd>' + esc(U.fmtDate(w.updatedAt)) + '</dd>' +
           '</dl>' +
@@ -166,7 +166,7 @@
       var head = ui.pageHead({
         eyebrow: 'Intelligence · Workflow Orchestration',
         title: 'Workflow Orchestration',
-        desc: 'Katalog workflow, definisi langkah, run, checkpoint, dan approval gate. Endpoint ada di backend v2 (router workflows); halaman ini berlabel DEMO bila backend tak tercapai — seluruh isi adalah contoh (DEMO).',
+        desc: 'Katalog workflow, definisi langkah, run, checkpoint, dan approval gate. Endpoint ada di backend v2 (router workflows); halaman ini berlabel DEMO bila backend tak tercapai, seluruh isi adalah contoh (DEMO).',
         actions: demoChip()
       });
 
@@ -211,7 +211,7 @@
                   '<td><span class="badge badge--' + (w.risk === 'high' ? 'danger' : (w.risk === 'medium' ? 'warning' : 'success')) + '">' + esc(w.risk) + '</span></td>' +
                   '<td class="small">' + esc(w.owner) + '</td>' +
                   '<td class="num">' + esc(w.runCountDemo) + '</td>' +
-                  '<td class="num">' + esc(w.successRateDemo == null ? '—' : w.successRateDemo + '%') + '</td></tr>';
+                  '<td class="num">' + esc(w.successRateDemo == null ? 'tidak tersedia' : w.successRateDemo + '%') + '</td></tr>';
               }).join('') : '<tr><td colspan="8">' + ui.empty({ title: 'Tidak ada workflow cocok', body: 'Ubah kata kunci atau filter.', icon: 'search_off' }) + '</td></tr>') +
             '</tbody></table></div>' +
             '<div class="ent-empty-hint">' + rows.length + ' dari ' + state.workflows.length + ' workflow ditampilkan · klik baris untuk detail.</div>'
@@ -236,7 +236,7 @@
                   '<dt>Risiko</dt><dd>' + esc(sel.risk) + '</dd>' +
                   '<dt>Owner</dt><dd>' + esc(sel.owner) + '</dd>' +
                   '<dt>Pemicu</dt><dd>' + esc((sel.triggers || []).join(', ')) + '</dd>' +
-                  '<dt>Run terakhir (DEMO)</dt><dd>' + esc(sel.lastRunAt ? U.fmtDate(sel.lastRunAt) : '—') + '</dd>' +
+                  '<dt>Run terakhir (DEMO)</dt><dd>' + esc(sel.lastRunAt ? U.fmtDate(sel.lastRunAt) : 'tidak tersedia') + '</dd>' +
                 '</dl>' +
                 '<div class="u-mt-3"><div class="small strong u-mb-2">Langkah</div>' +
                   '<ol class="ent-stepper">' + (sel.steps || []).map(function (s) {
@@ -261,8 +261,8 @@
                   '<td class="small">' + esc(r.workflowId) + '</td>' +
                   '<td><span class="badge badge--' + (RUN_TONE[r.status] || '') + '">' + esc(RUN_LABEL[r.status] || r.status) + '</span></td>' +
                   '<td class="small">' + esc(r.trigger) + '</td>' +
-                  '<td class="small">' + esc(r.startedAt ? U.fmtDay(r.startedAt) : '—') + '</td>' +
-                  '<td class="small">' + esc(r.durationMs ? Math.round(r.durationMs / 1000) + ' dtk' : '—') + '</td>' +
+                  '<td class="small">' + esc(r.startedAt ? U.fmtDay(r.startedAt) : 'tidak tersedia') + '</td>' +
+                  '<td class="small">' + esc(r.durationMs ? Math.round(r.durationMs / 1000) + ' dtk' : 'tidak tersedia') + '</td>' +
                   '<td class="small">' + esc(r.checkpointDone + '/' + r.checkpointTotal) + '</td>' +
                   '<td class="num"><button class="btn btn--secondary btn--sm" data-run-id="' + esc(r.runId) + '"><span class="material-symbols-outlined">visibility</span>Detail</button>' +
                     (r.status === 'failed' ? ' <button class="btn btn--primary btn--sm" data-retry-run="' + esc(r.runId) + '"><span class="material-symbols-outlined">replay</span>Ulangi</button>' : '') +
@@ -322,7 +322,7 @@
           state.pending = true; paint();
           api.retryRun(id).then(function (r) {
             state.pending = false;
-            ui.toast(r.message + ' — run diubah ke antre (demo).', 'warning');
+            ui.toast(r.message + ', run diubah ke antre (demo).', 'warning');
             load();
           }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal mengulang run.', 'error'); paint(); });
         });
@@ -333,7 +333,7 @@
           state.pending = true; paint();
           api.resumeRun(id).then(function (r) {
             state.pending = false;
-            ui.toast(r.message + ' — run ditandai selesai (demo).', 'warning');
+            ui.toast(r.message + ', run ditandai selesai (demo).', 'warning');
             load();
           }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal melanjutkan run.', 'error'); paint(); });
         });

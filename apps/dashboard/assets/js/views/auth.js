@@ -19,7 +19,7 @@
               '<div class="brand-text"><b class="auth-brand-name">DEXTRA</b><span class="auth-brand-sub">Governed AI Workforce</span></div></div>' +
             '<div class="auth__pitch">' +
               '<p class="auth__pitch-text">Simplify management with our dashboard</p>' +
-              '<p>Specialized AI workers, human-defined authority, accountable execution — setiap tindakan tulis melewati mandat dan tercatat.</p>' +
+              '<p>Specialized AI workers, human-defined authority, accountable execution, setiap tindakan tulis melewati mandat dan tercatat.</p>' +
             '</div>' +
             '<div class="auth__hero">' +
               '<svg viewBox="0 0 340 180" role="img" aria-label="Ilustrasi agen AI di meja kerja" xmlns="http://www.w3.org/2000/svg">' +
@@ -79,9 +79,9 @@
                 '<div id="ops-error" aria-live="polite"></div>' +
                 '<button class="btn btn--secondary btn--block" id="ops-connect">Hubungkan token</button>' +
                 '<div class="row u-mt-2 u-gap-2"><button class="btn btn--ghost tiny" id="ops-clear" type="button">Lepas token</button>' +
-                  '<span class="tiny faint" id="ops-state">—</span></div>' +
+                  '<span class="tiny faint" id="ops-state">tidak tersedia</span></div>' +
               '</details>' +
-              '<p class="tiny faint u-mt-3 text-center lh-15">Mode demo memakai dataset contoh di peramban. Bila backend tak tercapai, halaman ini tetap jujur berlabel DEMO — tidak pernah disamarkan jadi LIVE.</p>' +
+              '<p class="tiny faint u-mt-3 text-center lh-15">Mode demo memakai dataset contoh di peramban. Bila backend tak tercapai, halaman ini tetap jujur berlabel DEMO, tidak pernah disamarkan jadi LIVE.</p>' +
               '<div class="row u-mt-3 justify-center u-gap-3">' +
                 '<a class="tiny muted link-underline" href="#/overview">Lewati untuk sekarang</a>' +
                 '<span class="tiny faint">·</span>' +
@@ -279,7 +279,7 @@
             '<span class="material-symbols-outlined fs-26">lock</span></div>' +
           '<h1 class="fs-22">Akses ditolak</h1>' +
           '<p class="small muted u-mt-2 u-mb-5">' + esc(D.session.roleLabel()) + ' tidak memiliki izin untuk halaman ini. ' +
-            'Halaman tetap ada — hanya terkunci.</p>' +
+            'Halaman tetap ada, hanya terkunci.</p>' +
           '<div class="row justify-center u-gap-2">' +
             '<a class="btn btn--primary" href="#/overview">Kembali ke overview</a>' +
             '<a class="btn btn--secondary" href="#/permissions">Lihat matriks izin</a>' +
@@ -328,7 +328,7 @@
           '<div class="empty__icon empty__icon--lg u-mx-auto u-mb-3">' +
             '<span class="material-symbols-outlined fs-26">explore_off</span></div>' +
           '<h1 class="fs-22">Halaman tidak ditemukan</h1>' +
-          '<p class="small muted u-mt-2 u-mb-5">Alamat <span class="mono">' + esc(location.hash || '—') + '</span> tidak cocok dengan layar mana pun di dashboard ini.</p>' +
+          '<p class="small muted u-mt-2 u-mb-5">Alamat <span class="mono">' + esc(location.hash || 'tidak tersedia') + '</span> tidak cocok dengan layar mana pun di dashboard ini.</p>' +
           '<div class="row justify-center u-gap-2">' +
             '<a class="btn btn--primary" href="#/overview">Buka overview</a>' +
             '<button class="btn btn--secondary" onclick="history.back()">Kembali</button>' +

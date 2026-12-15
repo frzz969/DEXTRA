@@ -109,7 +109,7 @@
       plan_id: 'WP-2041', intent: 'Kirim notulen rapat koordinasi Q4 ke Budi Santoso dan minta konfirmasi kehadiran', status: 'READY',
       created_at: iso(0, 9, 12), requester: 'Farhan Pratama', specialist: 'ea', risk: 'medium',
       plan_hash: 'a91f4c7e2b8d5a30c6f1', mandate_id: null,
-      actions: [act('a1', 'send_email', 'c_budi_fin', 'Notulen Rapat Koordinasi Q4 — 2 November 2026',
+      actions: [act('a1', 'send_email', 'c_budi_fin', 'Notulen Rapat Koordinasi Q4, 2 November 2026',
         'Halo Pak Budi,\n\nBerikut notulen rapat koordinasi Q4 hari ini:\n1. Target operasional November disepakati.\n2. Anggaran perjalanan dinas menunggu persetujuan Keuangan.\n3. Tindak lanjut: konfirmasi kehadiran review anggaran Jumat.\n\nTerima kasih.', 'medium', iso(-1, 9, 0))],
       findings: [
         { code: 'RECIPIENT_MATCH', severity: 'info', message: 'Dua kontak bernama "Budi" ditemukan. Penerima dipilih berdasarkan departemen Keuangan.' }
@@ -140,7 +140,7 @@
       plan_id: 'WP-2039', intent: 'Kirim ringkasan kontrak vendor ke Rina Kusuma di Legal beserta data kontak vendor', status: 'BLOCKED',
       created_at: iso(0, 7, 50), requester: 'Sari Wulandari', specialist: 'ao', risk: 'high',
       plan_hash: 'e4b7c0f9a2d6138b5c47', mandate_id: null,
-      actions: [act('a1', 'send_email', 'c_rina_legal', 'Ringkasan kontrak vendor — PT Sinar Abadi',
+      actions: [act('a1', 'send_email', 'c_rina_legal', 'Ringkasan kontrak vendor, PT Sinar Abadi',
         'Terlampir ringkasan kontrak. Data kontak vendor: Budi Santoso, +6281211102233, NIK 3174091200010001, Jl. Kenari Raya No. 12.', 'high', iso(-1, 10, 0))],
       findings: [
         { code: 'PII_IN_CONTENT', severity: 'blocking', message: 'Isi pesan memuat NIK dan nomor telepon. Kebijakan PII-04 melarang PII dalam pesan keluar.' },
@@ -195,7 +195,7 @@
       plan_id: 'WP-2033', intent: 'Eskalasi temuan audit internal ke manajemen', status: 'READY',
       created_at: iso(2, 8, 15), requester: 'Dimas Anggara', specialist: 'ao', risk: 'high',
       plan_hash: '2e7b0c5a9f3d8164b7e2', mandate_id: null,
-      actions: [act('a1', 'send_email', 'c_tim_ops', 'Eskalasi temuan audit internal — tindak lanjut diperlukan',
+      actions: [act('a1', 'send_email', 'c_tim_ops', 'Eskalasi temuan audit internal, tindak lanjut diperlukan',
         'Manajemen, berikut tiga temuan audit yang memerlukan keputusan:\n1. Akses berlebih pada folder Keuangan.\n2. Dokumen vendor tanpa kontrak aktif.\n3. Retensi arsip melebihi kebijakan.\n\nMohon arahan dalam 5 hari kerja.', 'high', iso(-1, 3, 0))],
       findings: [{ code: 'HIGH_RISK_SCOPE', severity: 'warning', message: 'Konten menyentuh temuan audit. Diperlukan persetujuan Governance Lead.' }],
       review: { adversarial: 'pass', policy: 'pass', notes: 'Risiko tinggi, tetapi lingkup sah.' }
@@ -230,7 +230,7 @@
       plan_id: 'WP-2029', intent: 'Kirim ringkasan mingguan ke seluruh kepala departemen', status: 'EXECUTED',
       created_at: iso(5, 8, 40), requester: 'Farhan Pratama', specialist: 'ea', risk: 'low',
       plan_hash: 'd7e0b3f6a9c24518b0d7', mandate_id: 'MND-1184', executed_at: iso(5, 9, 20),
-      actions: [act('a1', 'send_email', 'c_tim_ops', 'Ringkasan mingguan operasi — pekan 44', 'Ringkasan: 3 work package selesai, 2 menunggu persetujuan, 1 diblokir kebijakan.', 'low', iso(5, 9, 20))],
+      actions: [act('a1', 'send_email', 'c_tim_ops', 'Ringkasan mingguan operasi, pekan 44', 'Ringkasan: 3 work package selesai, 2 menunggu persetujuan, 1 diblokir kebijakan.', 'low', iso(5, 9, 20))],
       findings: [], review: { adversarial: 'pass', policy: 'pass', notes: '' }
     },
     {
@@ -262,7 +262,7 @@
     { execution_id: 'EX-5518', plan_id: 'WP-2037', action_id: 'a1', mandate_id: 'MND-1186', at: iso(1, 9, 30), result: 'sent', adapter: 'mock-email', detail: 'mock_message_id: m_8841a', duration_ms: 233 },
     { execution_id: 'EX-5490', plan_id: 'WP-2030', action_id: 'a1', mandate_id: 'MND-1185', at: iso(4, 10, 15), result: 'sent', adapter: 'mock-email', detail: 'mock_message_id: m_8790c', duration_ms: 190 },
     { execution_id: 'EX-5477', plan_id: 'WP-2029', action_id: 'a1', mandate_id: 'MND-1184', at: iso(5, 9, 20), result: 'sent', adapter: 'mock-email', detail: 'mock_message_id: m_8764e', duration_ms: 208 },
-    { execution_id: 'EX-5461', plan_id: 'WP-2026', action_id: 'a1', mandate_id: 'MND-1182', at: iso(6, 14, 40), result: 'failed', adapter: 'mock-email', detail: 'Adapter timeout setelah 5s — tidak ada pesan terkirim', duration_ms: 5002 },
+    { execution_id: 'EX-5461', plan_id: 'WP-2026', action_id: 'a1', mandate_id: 'MND-1182', at: iso(6, 14, 40), result: 'failed', adapter: 'mock-email', detail: 'Adapter timeout setelah 5s, tidak ada pesan terkirim', duration_ms: 5002 },
     { execution_id: 'EX-5455', plan_id: 'WP-2025', action_id: 'a1', mandate_id: 'MND-1181', at: iso(7, 9, 5), result: 'sent', adapter: 'mock-email', detail: 'mock_message_id: m_8701b', duration_ms: 176 }
   ];
 
@@ -322,7 +322,7 @@
   var integrations = [
     { id: 'mcp', name: 'Local MCP Server', category: 'Runtime', status: 'connected', desc: 'Server MCP lokal pada 127.0.0.1:8765. Satu-satunya jalur eksekusi.', meta: 'loopback only · token ops terpisah', icon: 'dns', last_sync: iso(0, 14, 18) },
     { id: 'workbuddy', name: 'WorkBuddy Agent Runtime', category: 'Runtime', status: 'connected', desc: 'Runtime agen yang menjalankan spesialis dan dispatcher.', meta: 'manifest v1 · 4 skills', icon: 'smart_toy', last_sync: iso(0, 13, 55) },
-    { id: 'gmail', name: 'Google Workspace', category: 'Email & Calendar', status: 'mock', desc: 'Adapter email dan kalender. Saat ini berupa mock adapter — tidak ada pesan nyata yang dikirim.', meta: 'mock adapter · tidak mengirim', icon: 'mail', last_sync: iso(0, 11, 0) },
+    { id: 'gmail', name: 'Google Workspace', category: 'Email & Calendar', status: 'mock', desc: 'Adapter email dan kalender. Saat ini berupa mock adapter, tidak ada pesan nyata yang dikirim.', meta: 'mock adapter · tidak mengirim', icon: 'mail', last_sync: iso(0, 11, 0) },
     { id: 'slack', name: 'Slack', category: 'Notifikasi', status: 'mock', desc: 'Notifikasi approval ke kanal internal. Mock adapter, pesan hanya dicatat di log.', meta: 'mock adapter', icon: 'tag', last_sync: iso(1, 9, 0) },
     { id: 'wa', name: 'WhatsApp Business', category: 'Pesan', status: 'planned', desc: 'Belum diimplementasikan. Direncanakan untuk pengingat eksternal dengan persetujuan tambahan.', meta: 'belum tersedia', icon: 'chat', last_sync: null },
     { id: 'xero', name: 'Xero', category: 'Keuangan', status: 'planned', desc: 'Belum diimplementasikan. Direncanakan untuk verifikasi anggaran sebelum persetujuan.', meta: 'belum tersedia', icon: 'account_balance', last_sync: null },
@@ -335,9 +335,9 @@
     { id: 'WP-2033', title: 'Eskalasi temuan audit internal', col: 'review', spec: 'Administrative Officer', risk: 'high', due: 'Hari ini' },
     { id: 'WP-2028', title: 'Pembaruan metadata 40 kontrak', col: 'review', spec: 'Administrative Officer', risk: 'medium', due: 'Besok' },
     { id: 'WP-2040', title: 'Jadwalkan ulang review anggaran', col: 'clarify', spec: 'Executive Assistant', risk: 'low', due: 'Besok' },
-    { id: 'WP-2034', title: 'Notulen untuk "Budi" (ambigu)', col: 'clarify', spec: 'Executive Assistant', risk: 'medium', due: '—' },
-    { id: 'WP-2039', title: 'Ringkasan kontrak vendor', col: 'blocked', spec: 'Administrative Officer', risk: 'high', due: '—' },
-    { id: 'WP-2031', title: 'Undangan rapat Jumat 11:45', col: 'blocked', spec: 'Executive Assistant', risk: 'low', due: '—' },
+    { id: 'WP-2034', title: 'Notulen untuk "Budi" (ambigu)', col: 'clarify', spec: 'Executive Assistant', risk: 'medium', due: 'tidak tersedia' },
+    { id: 'WP-2039', title: 'Ringkasan kontrak vendor', col: 'blocked', spec: 'Administrative Officer', risk: 'high', due: 'tidak tersedia' },
+    { id: 'WP-2031', title: 'Undangan rapat Jumat 11:45', col: 'blocked', spec: 'Executive Assistant', risk: 'low', due: 'tidak tersedia' },
     { id: 'WP-2038', title: 'Arsip dokumen vendor 2024', col: 'done', spec: 'Administrative Officer', risk: 'medium', due: 'Selesai' },
     { id: 'WP-2037', title: 'Pengingat tindak lanjut', col: 'done', spec: 'Executive Assistant', risk: 'low', due: 'Selesai' },
     { id: 'WP-2030', title: 'Rekap absensi Oktober', col: 'done', spec: 'Administrative Officer', risk: 'low', due: 'Selesai' },
@@ -382,7 +382,7 @@
     { role: 'user', at: iso(0, 8, 30), text: 'Siapkan notulen rapat koordinasi Q4 hari ini, kirim ke Budi Santoso, lalu jadwalkan tindak lanjut Jumat pagi.' },
     { role: 'assistant', at: iso(0, 8, 30), text: 'Saya memecah ini menjadi dua tindakan. Keduanya masih berupa rencana dan belum dijalankan.', plan_id: 'WP-2041', steps: ['Menyusun draf notulen (Executive Assistant)', 'Menjadwalkan tindak lanjut Jumat 09:00 (Executive Assistant)'] },
     { role: 'user', at: iso(0, 8, 32), text: 'Jumat jam 11:30 saja.' },
-    { role: 'assistant', at: iso(0, 8, 32), text: 'Jadwal 11:30 berada di jendela Salat Jumat (11:30–13:00). Kebijakan TIME-03 memblokir penjadwalan pada rentang itu. Saya dapat mengusulkan 09:00 atau 13:15 — mana yang Anda pilih?', blocked: { code: 'TIME-03', message: 'Jendela 11:30–13:00 pada hari Jumat dilindungi.' } }
+    { role: 'assistant', at: iso(0, 8, 32), text: 'Jadwal 11:30 berada di jendela Salat Jumat (11:30–13:00). Kebijakan TIME-03 memblokir penjadwalan pada rentang itu. Saya dapat mengusulkan 09:00 atau 13:15, mana yang Anda pilih?', blocked: { code: 'TIME-03', message: 'Jendela 11:30–13:00 pada hari Jumat dilindungi.' } }
   ];
 
   /* ---------------- derived helpers ---------------- */

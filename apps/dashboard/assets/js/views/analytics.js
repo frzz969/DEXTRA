@@ -11,8 +11,8 @@
   var store = D.store;
 
   function pct(x) { return (x * 100).toFixed(1) + '%'; }
-  function num(x) { return typeof x === 'number' ? x.toLocaleString('id-ID') : '—'; }
-  function ms(x) { return typeof x === 'number' ? x + ' ms' : '—'; }
+  function num(x) { return typeof x === 'number' ? x.toLocaleString('id-ID') : 'tidak tersedia'; }
+  function ms(x) { return typeof x === 'number' ? x + ' ms' : 'tidak tersedia'; }
 
   /* A measurement that did not happen is not zero. */
   function measured(measuredCount, value, unit) {
@@ -62,14 +62,14 @@
       }) +
       '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">help</span><div>' +
         '<b>"Diterima adapter" bukan "pekerjaan selesai".</b> Status <span class="mono">sent</span> berarti adapter menerima permintaan dan mengembalikan id. ' +
-        'Adapter sekarang tiruan, jadi tidak ada pesan yang benar-benar keluar dari sistem. Angka ini mengukur penerimaan, bukan hasil akhir pekerjaan — ' +
+        'Adapter sekarang tiruan, jadi tidak ada pesan yang benar-benar keluar dari sistem. Angka ini mengukur penerimaan, bukan hasil akhir pekerjaan, ' +
         'DEXTRA belum punya sinyal yang membuktikan sebuah tugas mencapai tujuannya.' +
       '</div></div>' +
       '<div class="grid grid--4 u-mb-4">' +
         ui.kpi({ label: 'Total eksekusi', value: num(s.total), icon: 'bolt', foot: '<span class="tiny muted">seluruh rekaman tersimpan</span>' }) +
         ui.kpi({
           label: 'Diterima adapter',
-          value: s.dispatch_rate === null ? '—' : pct(s.dispatch_rate),
+          value: s.dispatch_rate === null ? 'tidak tersedia' : pct(s.dispatch_rate),
           icon: 'check_circle',
           tone: s.dispatch_rate === null ? '' : (s.dispatch_rate >= 0.9 ? 'success' : s.dispatch_rate >= 0.6 ? 'warning' : 'danger'),
           foot: '<span class="tiny muted">' + s.by_result.sent + ' dari ' + s.total + ' · bukan penyelesaian tugas</span>'

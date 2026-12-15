@@ -60,7 +60,7 @@
       var live = api.isLive && api.isLive();
       ui.confirm({
         title: 'Cabut sesi?',
-        subtitle: live ? 'Tercatat di backend' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Tercatat di backend' : 'Demo lokal, tidak tercatat di backend',
         body: live
           ? 'Sesi <b>' + esc(label) + '</b> akan dicabut di server (' + esc('/api/v1/auth/sessions/' + id + '/revoke') + ').'
           : 'Sesi <b>' + esc(label) + '</b> akan dihapus dari daftar demo di tab ini.',
@@ -71,7 +71,7 @@
         state.pending = true; paint();
         api.revokeSession(id).then(function (r) {
           state.pending = false;
-          ui.toast(r.message + (r.revoked ? (live ? ' — sesi dicabut di server.' : ' — sesi dihapus dari daftar demo.') : ' — sesi tidak ditemukan.'), live ? 'success' : 'warning');
+          ui.toast(r.message + (r.revoked ? (live ? ', sesi dicabut di server.' : ', sesi dihapus dari daftar demo.') : ', sesi tidak ditemukan.'), live ? 'success' : 'warning');
           load();
         }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal mencabut sesi.', 'error'); paint(); });
       });
@@ -81,7 +81,7 @@
       var live = api.isLive && api.isLive();
       ui.confirm({
         title: 'Cabut semua sesi lain?',
-        subtitle: live ? 'Tercatat di backend' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: live ? 'Tercatat di backend' : 'Demo lokal, tidak tercatat di backend',
         body: live
           ? 'Semua sesi selain sesi ini akan dicabut di server (satu per satu via POST /auth/sessions/{id}/revoke).'
           : 'Semua sesi selain sesi ini akan dihapus dari daftar demo.',
@@ -92,7 +92,7 @@
         state.pending = true; paint();
         api.revokeOtherSessions().then(function (r) {
           state.pending = false;
-          ui.toast(r.message + ' — ' + r.revokedCount + ' sesi lain dihapus dari daftar demo.', 'warning');
+          ui.toast(r.message + ', ' + r.revokedCount + ' sesi lain dihapus dari daftar demo.', 'warning');
           load();
         }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal mencabut sesi.', 'error'); paint(); });
       });
@@ -101,7 +101,7 @@
     function openMfaEnroll() {
       ui.modal({
         title: 'Daftarkan ulang MFA',
-        subtitle: 'Demo lokal — bukan pendaftaran sungguhan',
+        subtitle: 'Demo lokal, bukan pendaftaran sungguhan',
         body:
           '<div class="ent-warning-card u-mb-3"><span class="material-symbols-outlined">science</span>' +
             '<div>Ini contoh tampilan. Kode QR / otpauth URL di bawah <b>tidak valid</b> dan tidak bisa dipakai dengan aplikasi authenticator mana pun.</div></div>' +
@@ -116,7 +116,7 @@
           });
           node.querySelector('#ent-mfa-confirm').addEventListener('click', function () {
             api.enrollMfa().then(function () {
-              ui.toast('Demo lokal — tidak tercatat di backend. Status MFA pada tab ini diubah.', 'warning');
+              ui.toast('Demo lokal, tidak tercatat di backend. Status MFA pada tab ini diubah.', 'warning');
               ov.close(); load();
             });
           });
@@ -127,14 +127,14 @@
     function confirmDisableMfa() {
       ui.confirm({
         title: 'Nonaktifkan MFA?',
-        subtitle: 'Demo lokal — tidak tercatat di backend',
+        subtitle: 'Demo lokal, tidak tercatat di backend',
         body: 'MFA pada akun demo ini akan ditandai nonaktif di tab ini. Di produksi, penonaktifan menunggu endpoint <span class="mono">POST /api/v1/auth/mfa/disable</span> yang belum tersedia.',
         confirmLabel: 'Nonaktifkan (demo)',
         tone: 'danger'
       }).then(function (res) {
         if (!res.ok) return;
         api.disableMfa().then(function (r) {
-          ui.toast(r.message + ' — MFA ditandai nonaktif (demo).', 'warning');
+          ui.toast(r.message + ', MFA ditandai nonaktif (demo).', 'warning');
           load();
         });
       });
@@ -183,7 +183,7 @@
         btn.disabled = true; btn.classList.add('is-loading');
         api.changePassword({ current: cur, next: next }).then(function () {
           btn.disabled = false; btn.classList.remove('is-loading');
-          result.innerHTML = '<div class="banner banner--success"><span class="material-symbols-outlined">check_circle</span><div><b>Validasi lokal lulus.</b> Tidak mengubah backend — kata sandi server tidak tersentuh.</div></div>';
+          result.innerHTML = '<div class="banner banner--success"><span class="material-symbols-outlined">check_circle</span><div><b>Validasi lokal lulus.</b> Tidak mengubah backend, kata sandi server tidak tersentuh.</div></div>';
           form.querySelectorAll('input[type=password]').forEach(function (i) { i.value = ''; });
         }).catch(function (err) {
           btn.disabled = false; btn.classList.remove('is-loading');
@@ -217,7 +217,7 @@
       var head = ui.pageHead({
         eyebrow: 'Akun · P8 Human Authentication',
         title: 'Akun & Keamanan',
-        desc: 'Identitas, sesi, dan kredensial. Mode ditentukan probe: ' + (api.isLive && api.isLive() ? 'LIVE dari backend (/api/v1/auth).' : 'DEMO — backend tak tercapai.'),
+        desc: 'Identitas, sesi, dan kredensial. Mode ditentukan probe: ' + (api.isLive && api.isLive() ? 'LIVE dari backend (/api/v1/auth).' : 'DEMO, backend tak tercapai.'),
         actions: modeChip()
       });
 
@@ -231,7 +231,7 @@
 
       var summary = ui.card({
         title: 'Maya Lestari ' + demoChip(),
-        desc: 'Kenari Group (org_kenari) · Governance Lead — identitas contoh, bukan akun terautentikasi',
+        desc: 'Kenari Group (org_kenari) · Governance Lead, identitas contoh, bukan akun terautentikasi',
         body:
           '<dl class="ent-kv">' +
             '<dt>Email (DEMO)</dt><dd class="mono">' + esc(u.email) + '</dd>' +
@@ -264,7 +264,7 @@
           title: 'Multi-factor authentication ' + demoChip(),
           body:
             '<div class="stack u-gap-3">' +
-              '<div class="ent-status-line"><span class="material-symbols-outlined text-success">verified_user</span><span><b>Terverifikasi (DEMO)</b> — metode TOTP, didaftarkan ' + esc(U.fmtDay(mfa.enrolledAt)) + '.</span></div>' +
+              '<div class="ent-status-line"><span class="material-symbols-outlined text-success">verified_user</span><span><b>Terverifikasi (DEMO)</b>, metode TOTP, didaftarkan ' + esc(U.fmtDay(mfa.enrolledAt)) + '.</span></div>' +
               '<div class="ent-warning-card"><span class="material-symbols-outlined">info</span><div>Secret asli tidak pernah ditampilkan di sini. Contoh otpauth hanya berisi penanda <span class="mono">DEMO</span> dan tidak valid.</div></div>' +
               '<div class="btn-group"><button class="btn btn--secondary" id="ent-mfa-reenroll"><span class="material-symbols-outlined">qr_code_2</span>Daftarkan ulang</button>' +
               '<button class="btn btn--danger-soft" id="ent-mfa-disable"><span class="material-symbols-outlined">gpp_bad</span>Nonaktifkan</button></div>' +
@@ -283,7 +283,7 @@
                   '<td>' + (a.result === 'success' ? '<span class="badge badge--success">Berhasil</span>' : '<span class="badge badge--danger">Gagal</span>') + '</td></tr>';
               }).join('') +
             '</tbody></table></div>' +
-            '<div class="ent-empty-hint">Daftar contoh — backend P8 belum mencatat aktivitas login.</div>'
+            '<div class="ent-empty-hint">Daftar contoh, backend P8 belum mencatat aktivitas login.</div>'
         });
       }
 

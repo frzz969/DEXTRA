@@ -78,7 +78,7 @@
       ui.drawer({
         eyebrow: 'Skill Registry · ' + (MODE === 'live' ? 'LIVE' : 'DEMO'),
         title: 'Daftarkan skill baru',
-        subtitle: MODE === 'live' ? 'Skill akan tercatat di backend.' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: MODE === 'live' ? 'Skill akan tercatat di backend.' : 'Demo lokal, tidak tercatat di backend',
         body:
           '<div class="stack u-gap-3">' +
             '<div class="field"><label class="field__label" for="sk-name">Nama (slug)<span class="req">*</span></label><input class="input mono" id="sk-name" placeholder="mis. meeting-to-action"></div>' +
@@ -124,10 +124,10 @@
       var verb = next === 'active' ? 'Aktifkan' : 'Nonaktifkan';
       ui.confirm({
         title: verb + ' skill?',
-        subtitle: MODE === 'live' ? 'Backend Skill Registry' : 'Demo lokal — tidak tercatat di backend',
+        subtitle: MODE === 'live' ? 'Backend Skill Registry' : 'Demo lokal, tidak tercatat di backend',
         body: MODE === 'live'
           ? 'Skill <b>' + esc(s.name) + '</b> akan ditandai <b>' + esc(next) + '</b> di backend Skill Registry.'
-          : 'Skill <b>' + esc(s.name) + '</b> akan ditandai <b>' + esc(next) + '</b> di tab ini. Mode demo: endpoint backend Skill Registry ada (router skills) tetapi probe gagal — aksi tidak dikirim ke server.',
+          : 'Skill <b>' + esc(s.name) + '</b> akan ditandai <b>' + esc(next) + '</b> di tab ini. Mode demo: endpoint backend Skill Registry ada (router skills) tetapi probe gagal, aksi tidak dikirim ke server.',
         confirmLabel: MODE === 'live' ? verb : verb + ' (demo)',
         tone: next === 'active' ? 'primary' : 'danger'
       }).then(function (res) {
@@ -194,14 +194,14 @@
         title: 'Skill Registry',
         desc: MODE === 'live'
           ? 'Katalog skill, review, schema, dan policy dari backend Skill Registry.'
-          : 'Katalog skill, review, schema, dan policy. Endpoint ada di backend v2 (router skills); mode ini demo karena probe gagal — seluruh isi halaman ini adalah contoh (DEMO).',
+          : 'Katalog skill, review, schema, dan policy. Endpoint ada di backend v2 (router skills); mode ini demo karena probe gagal, seluruh isi halaman ini adalah contoh (DEMO).',
         actions: modeChip() + '<button class="btn btn--primary" id="sk-create"><span class="material-symbols-outlined">add</span>' + (MODE === 'live' ? 'Daftarkan' : 'Daftarkan (demo)') + '</button>'
       });
 
       var banner = '';
       if (MODE !== 'live') {
         banner = '<div class="banner banner--demo ent-banner"><span class="material-symbols-outlined">science</span>' +
-          '<div><b>Data demo.</b> Endpoint Skill Registry ada di backend v2 (router skills, backend/dextra/main.py:67 — GET/POST /api/v1/skills, /{slug}, /{slug}/versions, /{slug}/status); mode ini demo karena probe gagal. Perubahan hanya berlaku pada tab ini dan tidak tercatat di mana pun. Tidak ada skill yang benar-benar dipublikasikan, diverifikasi, atau dijalankan.</div></div>';
+          '<div><b>Data demo.</b> Endpoint Skill Registry ada di backend v2 (router skills, backend/dextra/main.py:67, GET/POST /api/v1/skills, /{slug}, /{slug}/versions, /{slug}/status); mode ini demo karena probe gagal. Perubahan hanya berlaku pada tab ini dan tidak tercatat di mana pun. Tidak ada skill yang benar-benar dipublikasikan, diverifikasi, atau dijalankan.</div></div>';
       }
 
       var tabs = [['katalog', 'Katalog'], ['review', 'Review'], ['detail', 'Detail'], ['kontrak', 'Kontrak API']];

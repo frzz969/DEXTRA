@@ -197,7 +197,7 @@ async function main() {
    * yang sedang diubah.
    */
   if (await probe(`http://127.0.0.1:${MCP_PORT}/health`)) {
-    console.error(`GAGAL: port ${MCP_PORT} sudah dipakai. Hentikan server MCP lain dulu — uji ini menjalankan servernya sendiri.`);
+    console.error(`GAGAL: port ${MCP_PORT} sudah dipakai. Hentikan server MCP lain dulu, uji ini menjalankan servernya sendiri.`);
     return 1;
   }
   if (await probe(`http://127.0.0.1:${DASH_PORT}/`)) {
@@ -279,7 +279,7 @@ async function main() {
       failures.push(`server tidak mengikat principal ke token ops (principal = ${JSON.stringify(booted.principal)})`);
     }
     if (!booted.chip || /^Token /.test(booted.chip) || booted.chip === 'Farhan Pratama') {
-      failures.push(`chip pengguna menampilkan "${booted.chip}" — bukan principal yang dinyatakan server`);
+      failures.push(`chip pengguna menampilkan "${booted.chip}", bukan principal yang dinyatakan server`);
     }
     console.log(`ok     boot: mode ${booted.mode}, #view-root ${booted.rootLength} karakter, chip "${booted.chip}"`);
 
@@ -410,13 +410,13 @@ async function main() {
         };
       })()`);
       if (board.count < 1) {
-        failures.push('/board: 0 kartu padahal server punya plan — papan tidak mencerminkan data');
+        failures.push('/board: 0 kartu padahal server punya plan, papan tidak mencerminkan data');
       }
       if (!board.hasPlan) {
         failures.push(`/board tidak memuat plan ${chain.planId} yang baru dibuat`);
       }
       if (board.fabricated > 0) {
-        failures.push(`/board: ${board.fabricated} kartu berlabel "Workforce Dispatcher" — atribusi yang tidak ada di data`);
+        failures.push(`/board: ${board.fabricated} kartu berlabel "Workforce Dispatcher", atribusi yang tidak ada di data`);
       }
       console.log(`ok     /board: ${board.count} kartu, ${board.unassigned} "tanpa penugasan", ${board.fabricated} atribusi karangan`);
 
@@ -483,7 +483,7 @@ async function main() {
           failures.push('/security: tidak ada satu pun event audit yang terverifikasi');
         }
         if (security.integrity.checkpoint_status !== 'matches') {
-          failures.push(`/security: checkpoint ${security.integrity.checkpoint_status}, bukan matches — pemotongan ekor tidak akan terdeteksi`);
+          failures.push(`/security: checkpoint ${security.integrity.checkpoint_status}, bukan matches, pemotongan ekor tidak akan terdeteksi`);
         }
       }
       if (!security.hasVerdict) {
@@ -549,7 +549,7 @@ async function main() {
       };
     })()`);
     if (!noHit.empty || noHit.rows > 0) {
-      failures.push(`/explorer: pencarian tanpa hasil menampilkan ${noHit.rows} baris — filter tidak dijalankan server`);
+      failures.push(`/explorer: pencarian tanpa hasil menampilkan ${noHit.rows} baris, filter tidak dijalankan server`);
     } else {
       console.log('ok     /explorer: kata kunci tanpa hasil menghasilkan keadaan kosong, bukan halaman penuh');
     }

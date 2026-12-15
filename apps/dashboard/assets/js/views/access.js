@@ -106,7 +106,7 @@
       }
       ui.confirm({
         title: verb + ' anggota?',
-        subtitle: 'Demo lokal — tidak tercatat di backend',
+        subtitle: 'Demo lokal, tidak tercatat di backend',
         body: 'Keanggotaan <b>' + esc(m.displayName) + '</b> (' + esc(m.email) + ') akan ditandai <b>' + esc(STATUS_LABEL[next]) + '</b> di tab ini saja (demo).',
         confirmLabel: verb + ' (demo)',
         tone: next === 'suspended' ? 'danger' : 'primary'
@@ -115,7 +115,7 @@
         state.pending = true; paint();
         api.updateMember(m.id, { status: next }).then(function (r) {
           state.pending = false;
-          ui.toast(r.message + ' — status diubah di tab ini.', 'warning');
+          ui.toast(r.message + ', status diubah di tab ini.', 'warning');
           load();
         }).catch(function (err) { state.pending = false; ui.toast(err.message || 'Gagal mengubah status.', 'error'); paint(); });
       });
@@ -138,7 +138,7 @@
             '<dt>Tenant</dt><dd>' + esc(state.tenant && state.tenant.id ? state.tenant.id : 'Kenari Group') + '</dd>' +
             '<dt>Peran</dt><dd>' + esc(roleLabel(m.role)) + ' <span class="mono tiny faint">' + esc(m.role) + '</span></dd>' +
             '<dt>Status</dt><dd><span class="badge badge--' + (STATUS_TONE[m.status] || '') + '">' + esc(STATUS_LABEL[m.status] || m.status) + '</span></dd>' +
-            '<dt>Accepted at</dt><dd>' + esc(m.acceptedAt ? U.fmtDate(m.acceptedAt) : '— (undangan belum diterima)') + '</dd>' +
+            '<dt>Accepted at</dt><dd>' + esc(m.acceptedAt ? U.fmtDate(m.acceptedAt) : 'tidak tersedia (undangan belum diterima)') + '</dd>' +
             '<dt>Sumber</dt><dd>' + esc(m.source || (live ? 'backend' : 'demo fixture')) + '</dd>' +
           '</dl>' +
           '<div class="u-mt-3"><div class="small strong u-mb-2">Kapabilitas peran</div>' +
@@ -207,7 +207,7 @@
       var head = ui.pageHead({
         eyebrow: 'Administration · P9 Authorization',
         title: 'Access Management',
-        desc: 'Anggota tenant, peran, dan matriks izin. Mode ditentukan probe: ' + (live ? 'LIVE dari backend (/api/v1/users, /api/v1/roles).' : 'DEMO — backend tak tercapai.'),
+        desc: 'Anggota tenant, peran, dan matriks izin. Mode ditentukan probe: ' + (live ? 'LIVE dari backend (/api/v1/users, /api/v1/roles).' : 'DEMO, backend tak tercapai.'),
         actions: modeChip()
       });
 
@@ -258,7 +258,7 @@
                       '<td class="mono tiny">' + esc(m.email) + '</td>' +
                       '<td class="small">' + esc(roleLabel(m.role)) + '</td>' +
                       '<td><span class="badge badge--' + (STATUS_TONE[m.status] || '') + '">' + esc(STATUS_LABEL[m.status] || m.status) + '</span></td>' +
-                      '<td class="small">' + esc(m.acceptedAt ? U.fmtDay(m.acceptedAt) : '—') + '</td>' +
+                      '<td class="small">' + esc(m.acceptedAt ? U.fmtDay(m.acceptedAt) : 'tidak tersedia') + '</td>' +
                       '<td class="tiny muted">' + esc(m.source) + '</td></tr>';
                   }).join('')
                 : '<tr><td colspan="6">' + ui.empty({ title: 'Tidak ada anggota cocok', body: 'Ubah kata kunci atau filter status.', icon: 'search_off' }) + '</td></tr>') +
@@ -293,14 +293,14 @@
                 var cells = roleIds.map(function (r) {
                   var v = (state.matrix[r] || {})[p.id] || (live ? (state.capabilities.indexOf(p.id) >= 0 ? 'yes' : 'no') : 'no');
                   var cls = v === 'yes' ? 'yes' : (v === 'lim' ? 'lim' : 'no');
-                  var label = v === 'yes' ? '✓' : (v === 'lim' ? 'terbatas' : '—');
+                  var label = v === 'yes' ? '✓' : (v === 'lim' ? 'terbatas' : 'tidak tersedia');
                   return '<td class="' + cls + '">' + label + '</td>';
                 }).join('');
                 return '<tr class="' + (p.backed ? '' : 'ent-unbacked') + '"><td>' + esc(p.label || p.id) +
                   (p.backed ? '' : ' <span class="tiny faint">(belum tersedia)</span>') + '</td>' + cells + '</tr>';
               }).join('') +
             '</tbody></table></div>' +
-            '<p class="ent-matrix-note">' + (live ? '✓ = capability dipegang pemanggil (server: /api/v1/permissions) · — = tidak dipegang. Baris redup = capability belum punya penegak server (unbacked), bukan ditolak. Keputusan otorisasi nyata tetap dibuat server.' : '✓ = diizinkan (fixture) · terbatas = dibatasi mandat/konteks · — = tidak diizinkan. Baris redup belum diimplementasikan server (“belum tersedia”), bukan ditolak. Keputusan otorisasi nyata tetap dibuat server, bukan peramban.') + '</p>'
+            '<p class="ent-matrix-note">' + (live ? '✓ = capability dipegang pemanggil (server: /api/v1/permissions) · tidak tersedia = tidak dipegang. Baris redup = capability belum punya penegak server (unbacked), bukan ditolak. Keputusan otorisasi nyata tetap dibuat server.' : '✓ = diizinkan (fixture) · terbatas = dibatasi mandat/konteks · tidak tersedia = tidak diizinkan. Baris redup belum diimplementasikan server (“belum tersedia”), bukan ditolak. Keputusan otorisasi nyata tetap dibuat server, bukan peramban.') + '</p>'
         });
       }
 

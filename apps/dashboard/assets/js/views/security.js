@@ -98,7 +98,7 @@
         matches: 'Checkpoint cocok: jumlah dan kepala rantai sama dengan saat terakhir ditulis.',
         missing: 'Belum ada checkpoint. Rantai tetap diperiksa, tetapi pemotongan di ekor tidak bisa dideteksi tanpa pembanding.',
         truncated: 'Log lebih pendek daripada checkpoint: ada event yang hilang dari ekor.',
-        ahead: 'Ada event setelah checkpoint terakhir. Biasanya proses berhenti di antara tulis dan checkpoint — bukan bukti pemalsuan.',
+        ahead: 'Ada event setelah checkpoint terakhir. Biasanya proses berhenti di antara tulis dan checkpoint, bukan bukti pemalsuan.',
         head_mismatch: 'Jumlah event sama, tetapi hash terakhir berbeda dari checkpoint.'
       }[integrity.checkpoint_status] || 'Status checkpoint tidak dikenal.';
 
@@ -110,14 +110,14 @@
             (integrity.ok
               ? 'Tidak ada baris yang berubah sejak ditulis.'
               : integrity.malformed_at !== null
-                ? 'Satu baris tidak dapat dibaca — biasanya penulisan yang terpotong. Event sebelum baris itu tetap sah dan tetap ditampilkan.'
+                ? 'Satu baris tidak dapat dibaca, biasanya penulisan yang terpotong. Event sebelum baris itu tetap sah dan tetap ditampilkan.'
                 : integrity.checkpoint_status === 'truncated'
                   ? 'Jumlah event lebih sedikit daripada yang tercatat di checkpoint. Isi berkas audit kemungkinan dipotong.'
                   : 'Event pada indeks ' + integrity.broken_index + ' tidak cocok dengan hash pendahulunya.') +
           '</div></div>' +
           '<dl class="def-list u-mt-3">' +
             '<dt>Event terverifikasi</dt><dd>' + integrity.verified + '</dd>' +
-            '<dt>Event lama tanpa hash</dt><dd>' + integrity.unchained + (integrity.unchained ? ' <span class="tiny muted">(ditulis sebelum rantai ada — tidak terverifikasi, bukan berarti rusak)</span>' : '') + '</dd>' +
+            '<dt>Event lama tanpa hash</dt><dd>' + integrity.unchained + (integrity.unchained ? ' <span class="tiny muted">(ditulis sebelum rantai ada, tidak terverifikasi, bukan berarti rusak)</span>' : '') + '</dd>' +
             '<dt>Checkpoint</dt><dd>' + (integrity.checkpoint
               ? '<span class="mono tiny">' + integrity.checkpoint.event_count + ' event · ' + esc(integrity.checkpoint.head_hash.slice(0, 12)) + '…</span>'
               : '<span class="faint">belum ada</span>') + '</dd>' +
@@ -159,7 +159,7 @@
       ui.pageHead({
         eyebrow: 'Governance · Security',
         title: 'Security Center',
-        desc: 'Penolakan, karantina, mandat kedaluwarsa, dan integritas rekaman. Semua angka berasal dari event yang sudah tercatat — tidak ada skor risiko yang dihitung di sini.',
+        desc: 'Penolakan, karantina, mandat kedaluwarsa, dan integritas rekaman. Semua angka berasal dari event yang sudah tercatat, tidak ada skor risiko yang dihitung di sini.',
         actions: '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit trail</a>'
       }) +
       '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">info</span><div>' +
@@ -201,11 +201,11 @@
             ? '<dl class="def-list">' +
                 expired.slice(0, 5).map(function (m) {
                   return '<dt class="mono tiny">' + esc(m.mandate_id) + '</dt><dd><span class="badge badge--danger">kedaluwarsa</span> ' +
-                    '<span class="tiny muted">' + esc(m.plan_id || '—') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
+                    '<span class="tiny muted">' + esc(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
                 }).join('') +
                 soon.slice(0, 5).map(function (m) {
                   return '<dt class="mono tiny">' + esc(m.mandate_id) + '</dt><dd><span class="badge badge--warning">segera</span> ' +
-                    '<span class="tiny muted">' + esc(m.plan_id || '—') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
+                    '<span class="tiny muted">' + esc(m.plan_id || 'tidak tersedia') + ' · ' + esc(U.fmtDate(m.expires_at)) + '</span></dd>';
                 }).join('') +
               '</dl>'
             : ui.empty({ icon: 'task_alt', title: 'Tidak ada mandat kedaluwarsa', body: 'Semua mandat aktif masih dalam masa berlaku.' })
@@ -252,14 +252,14 @@
           }},
           { key: 'actor', label: 'Aktor', width: '140px', render: function (e) { return '<span class="small">' + esc(U.actorName(e.actor)) + '</span>'; } },
           { key: 'subject', label: 'Subjek', width: '170px', render: function (e) {
-            var s = e.plan_id || e.mandate_id || '—';
+            var s = e.plan_id || e.mandate_id || 'tidak tersedia';
             return '<span class="mono tiny">' + esc(s) + '</span>';
           }},
           { key: 'reason_code', label: 'Reason code', width: '160px', render: function (e) {
-            return e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '<span class="faint tiny">—</span>';
+            return e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '<span class="faint tiny">tidak tersedia</span>';
           }},
           { key: 'detail', label: 'Detail', render: function (e) {
-            return '<span class="tiny muted truncate cell-truncate-block">' + esc(U.detailText(e.detail) || '—') + '</span>';
+            return '<span class="tiny muted truncate cell-truncate-block">' + esc(U.detailText(e.detail) || 'tidak tersedia') + '</span>';
           }}
         ],
         rows: rows(), pageSize: 12,
@@ -268,12 +268,12 @@
             eyebrow: 'Security event', title: e.type.replace(/_/g, ' '), subtitle: U.fmtDate(e.at),
             body: '<dl class="def-list">' +
               '<dt>Aktor</dt><dd>' + esc(U.actorName(e.actor)) + '</dd>' +
-              '<dt>Work package</dt><dd class="mono">' + esc(e.plan_id || '—') + '</dd>' +
-              '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || '—') + '</dd>' +
-              '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || '—') + '</dd>' +
-              '<dt>Reason code</dt><dd>' + (e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : '—') + '</dd>' +
-              '<dt>Detail</dt><dd>' + esc(U.detailText(e.detail) || '—') + '</dd>' +
-              '<dt>Event ID</dt><dd class="mono tiny">' + esc(e.event_id || '—') + '</dd>' +
+              '<dt>Work package</dt><dd class="mono">' + esc(e.plan_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Mandat</dt><dd class="mono">' + esc(e.mandate_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Tindakan</dt><dd class="mono">' + esc(e.action_id || 'tidak tersedia') + '</dd>' +
+              '<dt>Reason code</dt><dd>' + (e.reason_code ? '<span class="badge badge--danger">' + esc(e.reason_code) + '</span>' : 'tidak tersedia') + '</dd>' +
+              '<dt>Detail</dt><dd>' + esc(U.detailText(e.detail) || 'tidak tersedia') + '</dd>' +
+              '<dt>Event ID</dt><dd class="mono tiny">' + esc(e.event_id || 'tidak tersedia') + '</dd>' +
               '<dt>Hash</dt><dd class="mono tiny">' + esc(e.hash ? e.hash.slice(0, 16) + '…' : 'tanpa hash (event lama)') + '</dd>' +
             '</dl>' +
             (e.plan_id ? '<div class="u-mt-3"><a class="btn btn--secondary btn--sm" href="#/work-packages/' + esc(e.plan_id) + '">Buka work package</a></div>' : ''),

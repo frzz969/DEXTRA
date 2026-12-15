@@ -59,7 +59,7 @@
       integrityStatus: 'verified', source: 'demo fixture' },
     { id: 'evt_p12_012', type: 'audit.integrity_checked', severity: 'critical', actor: 'system', tenant: 'org_kenari',
       target: 'audit:chain', at: '2026-11-04T11:00:00+07:00',
-      metadata: { verified: 0, checkpoint: 'head_mismatch', malformedRows: 0, note: 'contoh skenario gagal — bukan kejadian nyata' },
+      metadata: { verified: 0, checkpoint: 'head_mismatch', malformedRows: 0, note: 'contoh skenario gagal, bukan kejadian nyata' },
       integrityStatus: 'unverified', source: 'demo fixture' }
   ];
 
@@ -162,7 +162,7 @@
       criticalEvents: countBy(events, function (e) { return e.severity === 'critical'; })
     },
     demo: true,
-    source: 'fixture DEMO di peramban — dihitung dari 12 peristiwa contoh, bukan dari server',
+    source: 'fixture DEMO di peramban, dihitung dari 12 peristiwa contoh, bukan dari server',
     generatedAt: '2026-11-04T12:00:00+07:00'
   };
 
