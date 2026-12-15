@@ -1239,7 +1239,7 @@ body.is-bare .page { max-width: none; }
    Reduced-motion block lives here so surfaces that load only the design
    system (auth/enterprise static pages) inherit it without globals.css. */
 @media (pointer: coarse) {
-  .btn, .input, .select, .textarea, .nav-item, .chip, .icon-btn, .menu-btn { min-height: 44px; }
+  .btn, .input, .select, .textarea, .nav-item, .chip, .icon-btn, .menu-btn, .tab__x { min-height: 44px; }
   .icon-btn, .tab__x, .menu-btn { min-width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {

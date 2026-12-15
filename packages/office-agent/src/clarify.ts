@@ -60,7 +60,7 @@ export function buildClarificationSession(input: ClarifyInput): ClarificationSes
         item_id: item.item_id,
         prompt: `Ada ${resolution.candidates.length} kandidat penerima untuk "${item.description}". Pilih salah satu.`,
         options: resolution.candidates.map((candidate) =>
-          option(candidate.contact_id, candidate.display_name, `${candidate.department} — ${candidate.masked_address}`),
+          option(candidate.contact_id, candidate.display_name, `${candidate.department} · ${candidate.masked_address}`),
         ),
         blocking: true,
       });
