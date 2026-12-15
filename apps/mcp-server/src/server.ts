@@ -2,8 +2,6 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolveScope, isAllowed, toolsForScope } from './auth.ts';
 import { handleTool } from './handlers.ts';
-import { ensureStoreFiles } from '../../../packages/store/src/json-file.ts';
-import { appendAudit } from '../../../packages/store/src/repository.ts';
 import { OFFICE_AGENT_INPUT_SCHEMA } from '../../../packages/office-agent/src/integration.ts';
 import { evaluateRequest, parseAllowedOrigins, type OriginPolicy } from './origin-policy.ts';
 
@@ -24,20 +22,24 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-async function logUnauthorized(tool: string, scope: string | null, tokenHint: string) {
-  try {
-    await ensureStoreFiles();
-    await appendAudit({
-      event_id: `evt_${Date.now()}`,
-      at: new Date().toISOString(),
-      type: 'action_blocked',
-      actor: 'agent',
-      reason_code: 'ACTION_NOT_ALLOWED',
-      detail: { tool, scope: scope ?? 'none', token_hint: '[redacted]' },
-    } as any);
-  } catch {
-    // audit failure must not crash the server
-  }
+/**
+ * Unauthorized/forbidden tool calls go to stderr as one structured JSON line.
+ * Gap: these events are not yet in the backend DB hash-chain; recording them
+ * there needs an authenticated ingest endpoint (backend follow-up). Until
+ * then this log line is the record — do not resurrect a local audit store.
+ * The token is never logged (`_tokenHint` is accepted only to keep the call
+ * sites unchanged; the value is deliberately unused beyond redaction).
+ */
+function logUnauthorized(tool: string, scope: string | null, _tokenHint: string) {
+  console.error(JSON.stringify({
+    event: 'action_blocked',
+    at: new Date().toISOString(),
+    type: 'unauthorized_mcp_call',
+    tool,
+    scope: scope ?? 'none',
+    reason: 'ACTION_NOT_ALLOWED',
+    token_hint: '[redacted]',
+  }));
 }
 
 async function handleRpc(req: IncomingMessage, res: ServerResponse, body: any) {
@@ -176,7 +178,6 @@ export interface ServerOptions {
 }
 
 export function startServer(options: ServerOptions = {}) {
-  ensureStoreFiles().catch(() => {});
   const policy: OriginPolicy = {
     port: options.port ?? PORT,
     allowedOrigins: new Set(

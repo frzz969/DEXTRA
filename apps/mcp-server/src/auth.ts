@@ -10,7 +10,6 @@ import {
   type ToolName,
 } from '../../../packages/contracts/src/authorization.ts';
 import type { Principal } from '../../../packages/contracts/src/identity.ts';
-import { getPrincipal } from '../../../packages/store/src/principals.ts';
 
 export type { Scope };
 export { toolsForScope };
@@ -100,14 +99,28 @@ export interface CallerContext {
   tools: ToolName[];
 }
 
-export async function resolvePrincipal(scope: Scope): Promise<Principal | null> {
-  const id =
+/**
+ * Principal for a scope, without the retired JSON-store roster.
+ *
+ * Mapping: the env binding names the expected principal (`DEXTRA_OPS_PRINCIPAL`,
+ * default `usr_nadia`; `DEXTRA_AGENT_PRINCIPAL`, default none), and the backend
+ * session (`callerContext`) must report that same `principal_id`. The backend
+ * principal is returned only on that match. An id that existed only in the old
+ * roster file, an empty binding, or a backend that rejects the call all fail
+ * closed to null — exactly as a missing roster entry did before — so callers
+ * keep refusing instead of acting for an unverified identity.
+ */
+export async function resolvePrincipal(scope: Scope, token?: string): Promise<Principal | null> {
+  const id = (
     scope === 'ops'
       ? (process.env.DEXTRA_OPS_PRINCIPAL ?? 'usr_nadia')
-      : (process.env.DEXTRA_AGENT_PRINCIPAL ?? '');
-  if (id.trim() === '') return null;
+      : (process.env.DEXTRA_AGENT_PRINCIPAL ?? '')
+  ).trim();
+  if (id === '') return null;
   try {
-    return await getPrincipal(id.trim());
+    const ctx = await callerContext(scope, token);
+    if (!ctx?.principal || ctx.principal.principal_id !== id) return null;
+    return ctx.principal;
   } catch {
     return null;
   }
