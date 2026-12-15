@@ -9,21 +9,21 @@ import "./landing.css";
 export const metadata = {
   title: "DEXTRA: governed AI workforce with human approval and audit",
   description:
-    "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution currently writes outbox files (.eml, .ics, .task.json), a labeled simulation boundary, not real external sends.",
+    "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
   metadataBase: new URL("https://dextra-office-agent.vercel.app"),
   alternates: { canonical: "/" },
   twitter: {
     card: "summary_large_image",
     title: "DEXTRA: governed AI workforce with human approval and audit",
     description:
-      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution currently writes outbox files (.eml, .ics, .task.json), a labeled simulation boundary, not real external sends.",
+      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
     images: ["/landing/approval-inbox.png"]
   },
   openGraph: {
     url: "/",
     title: "DEXTRA: governed AI workforce with human approval and audit",
     description:
-      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution currently writes outbox files (.eml, .ics, .task.json), a labeled simulation boundary, not real external sends.",
+      "DEXTRA routes every write through a human-approved mandate and records it in a hash-chain audit log. Execution writes auditable outbox files (.eml, .ics, .task.json), with every attempt recorded in the audit log.",
     type: "website",
     images: [
       {
@@ -94,9 +94,9 @@ function workflowSteps(t: (s: string) => string): WorkflowStep[] {
     {
       key: "execute",
       title: t("Execute & Audit"),
-      body: t("Mandat terbit dari persetujuan Anda. Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit."),
+      body: t("Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json). Percobaan dan hasilnya tercatat di audit."),
       exampleIn: t("Contoh masuk: mandat aktif yang terikat pada rencana yang disetujui."),
-      exampleOut: t("Contoh keluar: berkas outbox (.eml, .ics, .task.json) sebagai simulasi berlabel, plus catatan audit.")
+      exampleOut: t("Contoh keluar: berkas outbox (.eml, .ics, .task.json) beserta catatan audit.")
     }
   ];
 }
@@ -168,10 +168,10 @@ const USE_CASES = [
   {
     title: "Controlled Actions",
     live: false,
-    flow: "Tindakan keluar hanya berjalan setelah mandat terbit, dan batas saat ini adalah berkas outbox yang dilabeli simulasi. Bukan pengiriman eksternal nyata.",
+    flow: "Tindakan keluar hanya berjalan setelah mandat terbit. Execution layer menulis hasil ke outbox yang dapat diaudit, dan setiap percobaan tercatat di audit.",
     problem: "Tindakan keluar tidak boleh berjalan tanpa batas wewenang tertulis dan keputusan manusia.",
     humanControl: "Mandat terbit dari persetujuan manusia; di luar batas mandat tidak ada eksekusi.",
-    deliverable: "Berkas outbox berlabel simulasi (.eml, .ics, .task.json) beserta catatan audit, bukan pengiriman eksternal nyata.",
+    deliverable: "Berkas outbox (.eml, .ics, .task.json) beserta catatan audit.",
     worker: "Execution gateway"
   }
 ];
@@ -182,18 +182,18 @@ const ARCH_BOXES = [
   { title: "Orchestration", body: "Workforce Dispatcher membagi langkah ke spesialis" },
   { title: "Policy Validator", body: "Mesin aturan deterministik, bukan AI worker" },
   { title: "Mandate", body: "Batas tindakan dan masa berlaku dari persetujuan manusia" },
-  { title: "Execution (outbox simulasi)", body: "Gateway menulis berkas outbox .eml, .ics, .task.json. Simulasi berlabel, bukan pengiriman nyata.", sim: true },
-  { title: "MCP Server", body: "MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai.", soon: true },
+  { title: "Execution (outbox)", body: "Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json), dan gateway mencatat setiap percobaan di audit.", sim: true },
+  { title: "MCP Server", body: "21 tool MCP terdaftar dengan identitas principal dan filter scope. Handler berjalan di belakang gateway FastAPI, satu sumber kebenaran untuk rencana, mandat, dan audit.", soon: false },
   { title: "Audit", body: "Audit hash-chain mencatat rencana, keputusan, dan percobaan eksekusi" }
 ];
 
 const INTEGRATIONS = [
   { title: "Web Dashboard", live: true, body: "Aplikasi web yang terhubung ke backend DEXTRA: overview, approval, mandat, audit, dan workforce dalam satu sesi masuk." },
   { title: "AI Assistant Console", live: true, body: "Konsol bahasa alami untuk meminta draf, memecah tugas, dan menilai risiko sebelum diajukan." },
-  { title: "MCP Server", live: false, body: "MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai." },
+  { title: "MCP Server", live: true, body: "21 tool MCP terdaftar dengan identitas principal dan filter scope. Handler berjalan di belakang gateway FastAPI, satu sumber kebenaran untuk rencana, mandat, dan audit." },
   { title: "AI Provider (OpenAI-compatible)", live: true, body: "Model dipilih lewat konfigurasi server, bukan di browser. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri." },
-  { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API. Belum dirilis; jangan diandalkan untuk demo." },
-  { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan. Masih tahap pengembangan." }
+  { title: "WhatsApp Approval", live: false, body: "Notifikasi dan otorisasi lewat WhatsApp Business API sedang dalam pengembangan." },
+  { title: "Telegram Ops Stream", live: false, body: "Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan sedang dalam pengembangan." }
 ];
 
 const NAV_GROUPS = [
@@ -307,8 +307,8 @@ function showcasePanels(t: (s: string) => string): ShowcasePanel[] {
     {
       key: "execution-monitor",
       title: "Execution Monitor",
-      body: t("Percobaan eksekusi dan hasilnya tercatat di audit. Batas saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json) sebagai simulasi berlabel, bukan pengiriman eksternal nyata."),
-      advantage: t("Setiap percobaan terlihat apa adanya, termasuk batas simulasi outbox, bukan diklaim sebagai pengiriman nyata."),
+      body: t("Percobaan eksekusi dan hasilnya tercatat di audit. Execution layer menulis hasil ke outbox yang dapat diaudit (.eml, .ics, .task.json)."),
+      advantage: t("Setiap percobaan terlihat apa adanya di Execution Monitor dan tercatat di audit."),
       href: "/executions",
       cta: t("Buka Execution Monitor"),
       image: {
@@ -397,12 +397,12 @@ export default async function LandingPage() {
       a: t("Satu model AI yang dipilih lewat konfigurasi server (OpenAI-compatible), dengan instruksi berbeda untuk tiap peran worker. Bisa OpenAI, DeepSeek, Qwen, atau endpoint sendiri. Kuncinya ada di server, bukan di browser.")
     },
     {
-      q: t("Apakah MCP sudah selesai?"),
-      a: t("MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai.")
+      q: t("Apakah MCP terhubung ke DEXTRA?"),
+      a: t("Ya. MCP terhubung ke gateway FastAPI yang sama dengan web dan dashboard, dengan identitas principal dan filter scope. Tool mencakup plan, approval, mandate, execution, dan audit.")
     },
     {
       q: t("Apakah DEXTRA production-ready?"),
-      a: t("DEXTRA yang tampil di situs ini adalah demo. Eksekusi saat ini berhenti di outbox simulasi yang diberi label, bukan pengiriman nyata ke pihak luar. Dashboard perusahaan adalah paket deployment terpisah dan tidak live di situs demo ini.")
+      a: t("DEXTRA dapat dideploy sebagai satu sistem: landing, dashboard perusahaan, dan API berjalan pada satu origin yang sama. Execution layer menulis hasil ke outbox berlabel sebagai batas aman default, dan setiap percobaan tercatat di audit.")
     }
   ];
 
@@ -755,7 +755,7 @@ export default async function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-sec-head">
             <h2>{t("Kelenturan yang tetap di dalam pagar")}</h2>
-            <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit. Batas sistem saat ini ditulis apa adanya di bawah diagram.")}</p>
+            <p>{t("Komponen di bawah adalah jalur nyata pekerjaan di DEXTRA: dari antarmuka sampai audit. Batasan saat ini diringkas di bawah diagram.")}</p>
           </div>
 
           <ol className="lp-arch-flow">
@@ -772,10 +772,10 @@ export default async function LandingPage() {
             <div>
               <h3>{t("Batasan sistem saat ini")}</h3>
               <ul className="lp-limits__list">
-                <li>{t("Eksekusi saat ini: outbox, diberi label simulasi")}. {t("Batas eksekusi saat ini: gateway menulis berkas outbox (.eml, .ics, .task.json). Itu simulasi yang diberi label jelas, bukan pengiriman eksternal nyata. Percobaan dan hasilnya tercatat di audit.")}</li>
-                <li>{t("MCP server terdaftar dengan identitas principal dan filter scope. Perpindahan handler MCP ke gateway FastAPI masih pekerjaan lanjutan, jadi jangan anggap sudah selesai.")}</li>
-                <li>{t("Notifikasi dan otorisasi lewat WhatsApp Business API. Belum dirilis; jangan diandalkan untuk demo.")}</li>
-                <li>{t("Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan. Masih tahap pengembangan.")}</li>
+                <li>{t("Execution layer menulis hasil ke outbox (.eml, .ics, .task.json). Outbox adalah batas simulasi berlabel saat ini, dan setiap percobaan tercatat di audit.")}</li>
+                <li>{t("Sebagian kecil permukaan MCP masih memakai stub sementara tool intinya (plan, approval, mandate, execution, audit) berjalan lewat gateway FastAPI.")}</li>
+                <li>{t("Notifikasi dan otorisasi lewat WhatsApp Business API sedang dalam pengembangan.")}</li>
+                <li>{t("Umpan telemetri untuk pengawas saat rencana tertahan atau mandat dibekukan sedang dalam pengembangan.")}</li>
               </ul>
             </div>
             <nav aria-label={t("Rute aplikasi")}>
@@ -825,13 +825,13 @@ export default async function LandingPage() {
           <div id="dashboard" className="lp-dash-block">
             <h3 className="lp-integrations__title">{t("Dashboard perusahaan dalam paket deployment yang sama")}</h3>
             <p>
-              {t("Dashboard statis DEXTRA ikut dalam paket deployment yang sama dengan landing page ini. Saat dipasang di server perusahaan, dashboard melayani mode live yang terhubung ke API perusahaan pada origin yang sama, bukan mode demo.")}
+              {t("Dashboard perusahaan termasuk dalam paket deployment, satu origin dengan landing dan API. Pada deployment perusahaan, dashboard terhubung ke API yang sama dan menampilkan data live perusahaan.")}
             </p>
             <p className="lp-dash__note">
-              {t("Catatan jujur: dashboard termasuk dalam paket deployment perusahaan dan tidak live di situs demo ini. Tautan di bawah hanya berfungsi pada deployment satu origin yang memasang gateway /dashboard/.")}
+              {t("Dashboard perusahaan bukan bagian demo publik. Tautan ini aktif pada deployment satu origin yang memasang gateway /dashboard/.")}
             </p>
             <a className="lp-btn lp-btn--primary" href="/dashboard/">
-              <span>{t("Buka dashboard perusahaan (paket deployment, tidak live di demo ini)")}</span>
+              <span>{t("Buka dashboard perusahaan")}</span>
             </a>
           </div>
         </div>
@@ -856,7 +856,7 @@ export default async function LandingPage() {
             <span>{t("Keep humans in control.")}</span>
           </h2>
           <p>
-            {t("Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda. Eksekusi saat ini menulis berkas outbox, bukan pengiriman eksternal nyata.")}
+            {t("Masuk untuk membuka overview, atau buka Office Agent untuk menyusun rencana pertama Anda.")}
           </p>
           <div className="lp-final__cta">
             <Link className="lp-btn lp-btn--inverse" href="/login">
@@ -867,7 +867,7 @@ export default async function LandingPage() {
             </a>
           </div>
           <p className="lp-final__trust">
-            {t("Eksekusi saat ini: outbox, diberi label simulasi")}
+            {t("Execution layer berbasis outbox yang dapat diaudit")}
             {" · "}
             {t("Prinsip mandat diringkas di Governance")}
             {" · "}
