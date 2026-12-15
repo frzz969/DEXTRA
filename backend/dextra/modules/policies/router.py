@@ -9,7 +9,9 @@ dipahami dengan versi aturan yang berlaku saat itu.
 """
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,6 +24,7 @@ from ...database.base import new_id
 from ...database.session import get_db
 from ...governance import policy as policy_engine
 from ...models.governance import Policy, PolicyEvaluation, PolicyVersion
+from ...models.tenant import Tenant
 
 router = APIRouter(tags=["policies"])
 
@@ -50,6 +53,77 @@ class PolicyUpdate(BaseModel):
     #: Bila diisi, dibuat `PolicyVersion` baru — bukan menimpa versi sebelumnya.
     rules_json: str | None = Field(default=None, max_length=20000)
     change_note: str = Field(default="", max_length=500)
+
+
+def _parse_hhmm(value) -> time | None:
+    if not isinstance(value, str):
+        return None
+    parts = value.strip().split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        return time(int(parts[0]), int(parts[1]))
+    except (TypeError, ValueError):
+        return None
+
+
+def _derive_server_flags(db: Session, tenant_id: str, payload: EvaluateRequest) -> tuple[bool, bool, bool]:
+    """Server-derived flags; client is_holiday/is_friday_prayer are never trusted.
+
+    Holidays and the Friday-prayer window come from
+    ``settings_json["org"]`` (``holidays``: ISO dates; ``friday_prayer``:
+    {"start": "HH:MM", "end": "HH:MM"}). Timezone is ``org.timezones[0]``
+    when present, else UTC. Without a prayer window, any Friday in that
+    timezone counts. Without ``at``, both flags are False.
+    """
+    if payload.at is None:
+        is_holiday = is_friday_prayer = False
+    else:
+        org: dict = {}
+        tenant = db.get(Tenant, tenant_id)
+        if tenant is not None:
+            try:
+                settings = json.loads(tenant.settings_json or "{}")
+            except (TypeError, ValueError):
+                settings = {}
+            if isinstance(settings, dict) and isinstance(settings.get("org"), dict):
+                org = settings["org"]
+        tz_name = ""
+        timezones = org.get("timezones")
+        if isinstance(timezones, list) and timezones and isinstance(timezones[0], str):
+            tz_name = timezones[0]
+        try:
+            tz = ZoneInfo(tz_name) if tz_name else timezone.utc
+        except (ZoneInfoNotFoundError, ValueError):
+            tz = timezone.utc
+        at = payload.at if payload.at.tzinfo is not None else payload.at.replace(tzinfo=timezone.utc)
+        local = at.astimezone(tz)
+        holidays = org.get("holidays")
+        is_holiday = isinstance(holidays, list) and local.date().isoformat() in holidays
+        is_friday_prayer = False
+        if local.weekday() == 4:  # Friday
+            prayer = org.get("friday_prayer")
+            if isinstance(prayer, dict):
+                start, end = _parse_hhmm(prayer.get("start")), _parse_hhmm(prayer.get("end"))
+                if start is not None and end is not None:
+                    is_friday_prayer = start <= local.time() < end
+                else:
+                    is_friday_prayer = True
+            else:
+                is_friday_prayer = True
+
+    # Deferred: approval imports policy engine; router-level import avoids any cycle risk at module load.
+    from ...governance.approval import _server_contains_injection
+
+    server_injection = _server_contains_injection(
+        {
+            "recipients": list(payload.recipients),
+            "to": list(payload.allowed_recipients),
+            "text": payload.action_type,
+            "message": payload.plan_id,
+        }
+    )
+    return is_holiday, is_friday_prayer, bool(payload.contains_injection or server_injection)
 
 
 def _resolve_policy(db: Session, slug: str, caller: CallerContext) -> Policy:
@@ -182,6 +256,7 @@ def evaluate(
         )
         if db.scalar(statement) is None:
             raise HTTPException(status_code=404, detail="Policy tidak ditemukan.")
+    is_holiday, is_friday_prayer, contains_injection = _derive_server_flags(db, tenant_id, payload)
     result = policy_engine.evaluate(
         policy_engine.PlanInput(
             action_type=payload.action_type,
@@ -189,11 +264,11 @@ def evaluate(
             allowed_recipients=tuple(payload.allowed_recipients),
             recipient_candidates=payload.recipient_candidates,
             at=payload.at,
-            is_holiday=payload.is_holiday,
-            is_friday_prayer=payload.is_friday_prayer,
+            is_holiday=is_holiday,
+            is_friday_prayer=is_friday_prayer,
             recipient_count=payload.recipient_count,
             bulk_threshold=payload.bulk_threshold,
-            contains_injection=payload.contains_injection,
+            contains_injection=contains_injection,
         )
     )
     db.add(

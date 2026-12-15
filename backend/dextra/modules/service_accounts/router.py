@@ -97,7 +97,10 @@ def create_service_account(
             created_by_user_id=caller.principal_id,
         )
     except cred.CredentialError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail={"code": getattr(exc, "code", "CREDENTIAL_ERROR"), "message": str(exc)},
+        ) from exc
 
     security_repo.record_event(
         db,

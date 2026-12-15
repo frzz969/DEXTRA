@@ -159,6 +159,11 @@ def decide(
         # Commit consumption before mandate issuance: a later failure must not un-burn a used challenge.
         db.commit()
     else:
+        if caller.auth_kind != "session":
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi untuk pemanggil non-sesi."},
+            )
         now = datetime.now(timezone.utc)
         pending = db.scalars(
             select(ApprovalChallenge).where(

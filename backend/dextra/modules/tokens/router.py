@@ -148,7 +148,10 @@ def create_token(
             created_by_user_id=caller.principal_id,
         )
     except cred.CredentialError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail={"code": getattr(exc, "code", "CREDENTIAL_ERROR"), "message": str(exc)},
+        ) from exc
 
     _record(db, event_type="token_created", caller=caller, token_id=token.id, detail={"name": token.name})
     db.commit()
@@ -209,7 +212,10 @@ def rotate_token(
             created_by_user_id=caller.principal_id if caller.auth_kind == "session" else None,
         )
     except cred.CredentialError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=409,
+            detail={"code": getattr(exc, "code", "CREDENTIAL_ERROR"), "message": str(exc)},
+        ) from exc
 
     _record(
         db,
