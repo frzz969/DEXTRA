@@ -2,6 +2,7 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { AgentAvatar, CapabilityChips } from "@/components/agents";
 import PlanIntakeForm from "./PlanIntakeForm";
+import NlIntakeForm from "./NlIntakeForm";
 import { WORKERS, WORKER_FLOW, WORKER_PRINCIPLES, findWorker, type Worker } from "@/lib/workers";
 import "./worker-picker.css";
 
@@ -210,6 +211,8 @@ export default async function OfficeAgentPage({
           </p>
         </div>
       </section>
+
+      <NlIntakeForm />
 
       {/* key: berganti worker harus mengulang formulir, supaya tipe tindakan awal ikut worker baru. */}
       <PlanIntakeForm key={worker.slug} worker={worker} />

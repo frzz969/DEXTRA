@@ -103,6 +103,116 @@ export async function createOfficePlanAction(input: {
   return { ok: true, plan_id: plan.plan_id, request_id: plan.request_id, status: plan.status };
 }
 
+/* ---- Intake teks bebas (POST /office-agent/intake + clarify) ---- */
+
+export type IntakeQuestion = { field: string; question: string };
+
+/* Bentuk _serialize_intake di backend/dextra/modules/office_agent/router.py.
+ * plan_id nullable: terisi hanya setelah state menjadi planned. */
+export type OfficeIntake = {
+  id: string;
+  request_id: string;
+  intent: string;
+  state: string;
+  fields: Record<string, string>;
+  questions: IntakeQuestion[];
+  plan_id: string | null;
+  provider: string;
+};
+
+export type IntakeResult =
+  | { ok: true; intake: OfficeIntake }
+  | { ok: false; error: string; status?: number; field?: string };
+
+function parseIntake(data: unknown): OfficeIntake | null {
+  if (!data || typeof data !== "object") return null;
+  const row = data as Record<string, unknown>;
+  if (
+    typeof row.id !== "string" ||
+    typeof row.request_id !== "string" ||
+    typeof row.intent !== "string" ||
+    typeof row.state !== "string" ||
+    typeof row.provider !== "string" ||
+    !(typeof row.plan_id === "string" || row.plan_id === null) ||
+    !row.fields ||
+    typeof row.fields !== "object" ||
+    Array.isArray(row.fields) ||
+    !Array.isArray(row.questions)
+  ) {
+    return null;
+  }
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(row.fields)) {
+    if (typeof value !== "string") return null;
+    fields[key] = value;
+  }
+  const questions: IntakeQuestion[] = [];
+  for (const item of row.questions) {
+    if (!item || typeof item !== "object") return null;
+    const q = item as Record<string, unknown>;
+    if (typeof q.field !== "string" || typeof q.question !== "string") return null;
+    questions.push({ field: q.field, question: q.question });
+  }
+  return {
+    id: row.id,
+    request_id: row.request_id,
+    intent: row.intent,
+    state: row.state,
+    fields,
+    questions,
+    plan_id: row.plan_id,
+    provider: row.provider,
+  };
+}
+
+async function intakeCall(path: string, body: unknown): Promise<IntakeResult> {
+  const result = await apiWrite<unknown>("POST", path, body);
+  if (!result.ok) return { ok: false, error: result.error, status: result.status };
+  const intake = parseIntake(result.data);
+  if (!intake) return { ok: false, error: "Respons server tidak dikenal. Periksa kembali sebelum mengirim ulang." };
+  return { ok: true, intake };
+}
+
+export async function submitOfficeIntakeAction(input: {
+  request_id: string;
+  text: string;
+  timezone: string;
+}): Promise<IntakeResult> {
+  const request_id = input.request_id.trim();
+  const text = input.text.trim();
+  const timezone = input.timezone.trim();
+  if (request_id.length < 4 || request_id.length > 96) {
+    return { ok: false, error: "Request ID wajib 4 sampai 96 karakter." };
+  }
+  if (!text) return { ok: false, error: "Teks permintaan wajib diisi." };
+  if (text.length > 4000) return { ok: false, error: "Teks permintaan maksimal 4000 karakter." };
+  /* Backend menolak zona waktu di luar allowlist dengan 422 INVALID_TIMEZONE.
+   * Pemeriksaan yang sama di sini supaya penolakan tampil sebagai error pada
+   * field zona waktu, bukan sebagai pesan umum. Penegakan tetap di server. */
+  if (!TIMEZONES.includes(timezone)) {
+    return { ok: false, error: "Zona waktu tidak dikenal. Pilih WIB, WITA, atau WIT.", field: "timezone" };
+  }
+  /* Zona waktu hanya lewat context.timezone, sesuai kontrak intake. */
+  return intakeCall("/office-agent/intake", { request_id, text, context: { timezone } });
+}
+
+export async function clarifyOfficeIntakeAction(input: {
+  intake_id: string;
+  answers: Record<string, string>;
+}): Promise<IntakeResult> {
+  const intake_id = input.intake_id.trim();
+  if (!intake_id) return { ok: false, error: "Intake wajib dipilih dulu." };
+  const answers: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input.answers)) {
+    const trimmed = value.trim();
+    if (key.trim() && trimmed) answers[key.trim()] = trimmed;
+  }
+  if (Object.keys(answers).length === 0) {
+    return { ok: false, error: "Isi jawaban dulu sebelum mengirim." };
+  }
+  return intakeCall(`/office-agent/intake/${encodeURIComponent(intake_id)}/clarify`, { answers });
+}
+
 export type ApproveActionResult =
   | { ok: true; approval_id: string; mandate_id: string | null; decision: string }
   | { ok: false; error: string; status?: number };
