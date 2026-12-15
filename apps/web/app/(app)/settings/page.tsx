@@ -107,7 +107,7 @@ function OrgField({ label, value, missing }: { label: string; value: string; mis
   return (
     <div>
       <div className="tiny muted">{label}</div>
-      <div className={`small ${missing ? "muted" : "strong"}`} style={{ marginTop: 2 }}>
+      <div className={`small set-field-value ${missing ? "muted" : "strong"}`}>
         {value}
       </div>
     </div>
@@ -138,7 +138,7 @@ function CardHead({
 function ReadOnlyBadge() {
   return (
     <span className="badge badge--outline">
-      <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 13 }}>
+      <span className="material-symbols-outlined set-lock-icon" aria-hidden="true">
         lock
       </span>
       Read-only
@@ -213,19 +213,19 @@ function TimeWindow({
               <span style={{ left: `${left + width}%` }}>{friday.end}</span>
             </>
           ) : null}
-          <span style={{ left: "100%" }}>{window.end}</span>
+          <span className="set-scale-end">{window.end}</span>
         </div>
       </div>
 
-      <div className="row row--wrap" style={{ gap: 16, marginTop: 14 }}>
-        <span className="row" style={{ gap: 6 }}>
+      <div className="row row--wrap set-legend">
+        <span className="row set-legend-item">
           <span className="dot dot--brand" aria-hidden="true" />
           <span className="tiny muted">
             Jam kerja {window.start}–{window.end}
           </span>
         </span>
         {friday && fridayDrawable && !outside ? (
-          <span className="row" style={{ gap: 6 }}>
+          <span className="row set-legend-item">
             <span className="dot dot--danger" aria-hidden="true" />
             <span className="tiny muted">
               Salat Jumat {friday.start}–{friday.end} · tidak dapat dijadwalkan
@@ -235,7 +235,7 @@ function TimeWindow({
       </div>
 
       {friday && outside ? (
-        <div className="banner banner--warning" role="status" style={{ marginTop: 14 }}>
+        <div className="banner banner--warning set-banner-mt14" role="status">
           <span className="material-symbols-outlined" aria-hidden="true">
             error
           </span>
@@ -248,12 +248,12 @@ function TimeWindow({
 
       {holidays.length > 0 ? (
         <>
-          <div className="divider" style={{ margin: "14px 0 10px" }} />
-          <div className="row row--wrap" style={{ gap: 8 }}>
-            <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 15, color: "var(--muted)" }}>
+          <div className="divider set-holiday-divider" />
+          <div className="row row--wrap set-holiday-row">
+            <span className="material-symbols-outlined set-holiday-icon" aria-hidden="true">
               event_busy
             </span>
-            <span className="tiny muted" style={{ flex: 1 }}>
+            <span className="tiny muted set-fill">
               Hari libur tersimpan
             </span>
             {holidays.map((day) => (
@@ -264,7 +264,7 @@ function TimeWindow({
           </div>
         </>
       ) : (
-        <p className="field__hint" style={{ marginTop: 14 }}>
+        <p className="field__hint set-note">
           Tidak ada hari libur berbentuk teks pada kunci <code className="mono">holidays</code>, jadi tidak ada tanggal
           yang ditandai. Bentuk lain tidak ditafsirkan.
         </p>
@@ -322,7 +322,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         </div>
         <div className="page-head__actions">
-          <Link className="btn btn--secondary" href="/integrations" style={{ minHeight: 44 }}>
+          <Link className="btn btn--secondary set-touch" href="/integrations">
             <span className="material-symbols-outlined" aria-hidden="true">
               extension
             </span>
@@ -336,10 +336,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <form
         method="get"
         action="/settings"
-        className="segmented"
+        className="segmented set-block-spacing"
         role="group"
         aria-label="Bagian settings"
-        style={{ marginBottom: "var(--s-4)" }}
       >
         {TABS.map((tab) => (
           <button
@@ -356,7 +355,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </form>
 
       {!settings.ok ? (
-        <div style={{ marginBottom: "var(--s-4)" }}>
+        <div className="set-block-spacing">
           <Unavailable title="Pengaturan tenant" error={settings.error} />
         </div>
       ) : null}
@@ -371,7 +370,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               aside={<ReadOnlyBadge />}
             />
             <div className="card__body">
-              <div className="grid grid--2" style={{ gap: 16 }}>
+              <div className="grid grid--2 set-org-grid">
                 <OrgField
                   label="Organisasi"
                   value={settingsData ? settingsData.tenant_name : "tidak tersedia"}
@@ -420,7 +419,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 />
               </div>
 
-              <div className="banner banner--info" style={{ marginTop: 16 }}>
+              <div className="banner banner--info set-banner-mt16">
                 <span className="material-symbols-outlined" aria-hidden="true">
                   info
                 </span>
@@ -438,7 +437,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <section className="card" aria-label="Kunci settings tersimpan" style={{ marginTop: 16 }}>
+          <section className="card set-card-gap" aria-label="Kunci settings tersimpan">
             <CardHead title="Kunci tersimpan" desc="Isi settings_json apa adanya, tanpa penafsiran" />
             <div className="card__body">
               {Object.keys(values).length === 0 ? (
@@ -446,7 +445,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ) : (
                 <dl className="def-list">
                   {Object.entries(values).map(([key, value]) => (
-                    <div key={key} style={{ display: "contents" }}>
+                    <div key={key} className="set-contents">
                       <dt className="mono">{key}</dt>
                       <dd className="mono mono--wrap">
                         {typeof value === "string" ? value : JSON.stringify(value)}
@@ -458,7 +457,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <section className="card" aria-label="Kebijakan aktif" style={{ marginTop: 16 }}>
+          <section className="card set-card-gap" aria-label="Kebijakan aktif">
             <CardHead
               title="Kebijakan aktif"
               desc="Ringkas; kelola di halaman Policies"
@@ -470,24 +469,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             />
             <div className="card__body card__body--flush">
               {!policies.ok ? (
-                <div style={{ padding: "var(--s-4)" }}>
+                <div className="set-padded">
                   <Unavailable title="Kebijakan" error={policies.error} />
                 </div>
               ) : policies.data.items.length === 0 ? (
-                <p className="muted" style={{ padding: "var(--s-4)" }}>
+                <p className="muted set-padded">
                   Belum ada policy di tenant ini.
                 </p>
               ) : (
                 policies.data.items.slice(0, 4).map((policy) => (
                   <div
                     key={policy.id}
-                    className="row"
-                    style={{ padding: "11px 16px", borderBottom: "1px solid var(--border)" }}
+                    className="row set-policy-row"
                   >
-                    <span className="mono tiny faint truncate" style={{ width: 64 }}>
+                    <span className="mono tiny faint truncate set-policy-slug">
                       {policy.slug}
                     </span>
-                    <span className="small" style={{ flex: 1 }}>
+                    <span className="small set-fill">
                       {policy.title}
                     </span>
                     {policy.is_active ? (
@@ -501,41 +499,41 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <h2 style={{ fontSize: 15, margin: "var(--s-5) 0 var(--s-3)" }}>Halaman terkait</h2>
+          <h2 className="set-related-title">Halaman terkait</h2>
           <section className="grid grid--2" aria-label="Halaman terkait">
             <div className="card card--pad">
-              <h3 style={{ fontSize: 14 }}>Kebijakan</h3>
-              <p className="field__hint" style={{ marginTop: 4 }}>
+              <h3 className="set-card-title">Kebijakan</h3>
+              <p className="field__hint set-hint-mt4">
                 Policy yang aktif dan versinya. Dikelola di halaman Policies, bukan di sini.
               </p>
-              <Link className="btn btn--secondary" href="/policies" style={{ minHeight: 44, marginTop: "var(--s-3)" }}>
+              <Link className="btn btn--secondary set-related-link" href="/policies">
                 Buka Policies
               </Link>
             </div>
             <div className="card card--pad">
-              <h3 style={{ fontSize: 14 }}>Keamanan</h3>
-              <p className="field__hint" style={{ marginTop: 4 }}>
+              <h3 className="set-card-title">Keamanan</h3>
+              <p className="field__hint set-hint-mt4">
                 Sesi, MFA, dan peristiwa keamanan. Dikelola di Security Center.
               </p>
-              <Link className="btn btn--secondary" href="/security" style={{ minHeight: 44, marginTop: "var(--s-3)" }}>
+              <Link className="btn btn--secondary set-related-link" href="/security">
                 Buka Security Center
               </Link>
             </div>
             <div className="card card--pad">
-              <h3 style={{ fontSize: 14 }}>Akses</h3>
-              <p className="field__hint" style={{ marginTop: 4 }}>
+              <h3 className="set-card-title">Akses</h3>
+              <p className="field__hint set-hint-mt4">
                 Anggota dan peran tenant. Read-only sampai endpoint mutasi ada.
               </p>
-              <Link className="btn btn--secondary" href="/access" style={{ minHeight: 44, marginTop: "var(--s-3)" }}>
+              <Link className="btn btn--secondary set-related-link" href="/access">
                 Buka Akses
               </Link>
             </div>
             <div className="card card--pad">
-              <h3 style={{ fontSize: 14 }}>Token</h3>
-              <p className="field__hint" style={{ marginTop: 4 }}>
+              <h3 className="set-card-title">Token</h3>
+              <p className="field__hint set-hint-mt4">
                 Token API dan service account. Buat dan cabut dari sana.
               </p>
-              <Link className="btn btn--secondary" href="/tokens" style={{ minHeight: 44, marginTop: "var(--s-3)" }}>
+              <Link className="btn btn--secondary set-related-link" href="/tokens">
                 Buka Token
               </Link>
             </div>
@@ -560,7 +558,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <section className="card" aria-label="Yang ditegakkan engine" style={{ marginTop: 16 }}>
+          <section className="card set-card-gap" aria-label="Yang ditegakkan engine">
             <CardHead title="Yang ditegakkan engine" desc="Bukan klaim: reason code dan masukannya nyata" />
             <div className="card__body">
               <dl className="def-list">
@@ -579,7 +577,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <dd className="mono mono--wrap">backend/dextra/governance/policy.py:44, 98-113</dd>
               </dl>
 
-              <div className="banner banner--warning" style={{ marginTop: 16 }} role="status">
+              <div className="banner banner--warning set-banner-mt16" role="status">
                 <span className="material-symbols-outlined" aria-hidden="true">
                   info
                 </span>
@@ -593,11 +591,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
               <div className="divider" />
 
-              <h3 style={{ fontSize: 13, margin: "0 0 var(--s-2)" }}>Policy yang menyebut jendela waktu</h3>
+              <h3 className="set-engine-title">Policy yang menyebut jendela waktu</h3>
               {!policies.ok ? (
                 <Unavailable title="Daftar policy" error={policies.error} />
               ) : timePolicies.length === 0 ? (
-                <p className="small muted" style={{ lineHeight: 1.6 }}>
+                <p className="small muted set-body-copy">
                   Tidak ada policy di tenant ini yang menyebut waktu, Jumat, atau hari libur. Kebijakan{" "}
                   <code className="mono">TIME-03</code> pada acuan hanya hidup di prototipe dashboard
                   (apps/dashboard/assets/js/data.js:316) dan tidak punya padanan di backend.
@@ -626,18 +624,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <Unavailable title="Ringkasan keamanan" error={security.error} />
               ) : (
                 <>
-                  <div className="stack" style={{ gap: 14 }}>
-                    <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                  <div className="stack set-security-stack">
+                    <div className="row set-security-row">
                       <span
-                        className="material-symbols-outlined"
+                        className="material-symbols-outlined set-check-icon"
                         aria-hidden="true"
-                        style={{ fontSize: 18, color: "var(--success-600)", marginTop: 1 }}
                       >
                         check_circle
                       </span>
                       <div>
                         <div className="small strong">Wewenang diperiksa server, bukan prompt</div>
-                        <div className="tiny muted" style={{ lineHeight: 1.5 }}>
+                        <div className="tiny muted set-security-desc">
                           {permissions.ok ? (
                             <>
                               {permissions.data.enforced_capabilities.length} dari{" "}
@@ -652,53 +649,50 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       </div>
                     </div>
 
-                    <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                    <div className="row set-security-row">
                       <span
-                        className="material-symbols-outlined"
+                        className="material-symbols-outlined set-check-icon"
                         aria-hidden="true"
-                        style={{ fontSize: 18, color: "var(--success-600)", marginTop: 1 }}
                       >
                         check_circle
                       </span>
                       <div>
                         <div className="small strong">Kredensial mesin terpisah dari sesi manusia</div>
-                        <div className="tiny muted" style={{ lineHeight: 1.5 }}>
+                        <div className="tiny muted set-security-desc">
                           Token aktif {security.data.tokens.active} dari {security.data.tokens.total}; service account
                           aktif {security.data.service_accounts.active}; sesi aktif {security.data.sessions.active}.
                         </div>
                       </div>
                     </div>
 
-                    <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                    <div className="row set-security-row">
                       <span
-                        className="material-symbols-outlined"
+                        className="material-symbols-outlined set-check-icon"
                         aria-hidden="true"
-                        style={{ fontSize: 18, color: "var(--success-600)", marginTop: 1 }}
                       >
                         check_circle
                       </span>
                       <div>
                         <div className="small strong">MFA dihitung dari tabel anggota</div>
-                        <div className="tiny muted" style={{ lineHeight: 1.5 }}>
+                        <div className="tiny muted set-security-desc">
                           {security.data.members.mfa_enabled} dari {security.data.members.active} anggota aktif punya
                           MFA. Anggota tanpa MFA tidak bisa memakai capability sensitif.
                         </div>
                       </div>
                     </div>
 
-                    <div className="divider" style={{ margin: "2px 0" }} />
+                    <div className="divider set-security-divider" />
 
-                    <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                    <div className="row set-security-row">
                       <span
-                        className="material-symbols-outlined"
+                        className="material-symbols-outlined set-warn-icon"
                         aria-hidden="true"
-                        style={{ fontSize: 18, color: "var(--warning-600)", marginTop: 1 }}
                       >
                         info
                       </span>
                       <div>
                         <div className="small strong">Bukan jaminan absolut</div>
-                        <div className="tiny muted" style={{ lineHeight: 1.5 }}>
+                        <div className="tiny muted set-security-desc">
                           24 jam terakhir: {security.data.last_24h.failed_logins} login gagal/ditahan dan{" "}
                           {security.data.last_24h.denied} permintaan ditolak. Angka nol berarti tidak ada peristiwa
                           tercatat, bukan berarti tidak ada percobaan. Diambil {fmtDateTime(security.data.generated_at)}.
@@ -711,7 +705,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <section className="card" aria-label="Sesi saat ini" style={{ marginTop: 16 }}>
+          <section className="card set-card-gap" aria-label="Sesi saat ini">
             <CardHead title="Sesi saat ini" desc="Konteks pemanggil dari GET /meta dan GET /permissions" />
             <div className="card__body">
               {meta.ok && permissions.ok ? (
@@ -742,8 +736,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         : "tidak diketahui (overview gagal)"}
                     </dd>
                   </dl>
-                  <div className="row" style={{ justifyContent: "flex-end", marginTop: "var(--s-3)" }}>
-                    <Link className="btn btn--secondary" href="/security" style={{ minHeight: 44 }}>
+                  <div className="row set-actions-end">
+                    <Link className="btn btn--secondary set-touch" href="/security">
                       <span className="material-symbols-outlined" aria-hidden="true">
                         shield
                       </span>
@@ -765,7 +759,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
 
-          <section className="card" aria-label="Status layanan" style={{ marginTop: 16 }}>
+          <section className="card set-card-gap" aria-label="Status layanan">
             <CardHead title="Status layanan" desc="GET /health (publik, tanpa auth)" />
             <div className="card__body">
               {health.ok ? (
@@ -801,7 +795,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <CardHead title="Data & prototipe" desc="Transparansi sumber data dan aksi yang benar-benar ada" />
             <div className="card__body">
               {meta.ok && health.ok ? (
-                <div className="banner banner--success" style={{ marginBottom: 14 }}>
+                <div className="banner banner--success set-data-banner">
                   <span className="material-symbols-outlined" aria-hidden="true">
                     cloud_done
                   </span>
@@ -812,7 +806,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   </span>
                 </div>
               ) : (
-                <div className="banner banner--warning" style={{ marginBottom: 14 }} role="alert">
+                <div className="banner banner--warning set-data-banner" role="alert">
                   <span className="material-symbols-outlined" aria-hidden="true">
                     cloud_off
                   </span>
@@ -846,7 +840,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
               <DataTools tenantSlug={tenantSlug} canReset={canManageIntegrations} />
 
-              <p className="tiny muted" style={{ marginTop: 10, lineHeight: 1.5 }}>
+              <p className="tiny muted set-reset-note">
                 Reset hanya menghapus conversation dan pesannya. Governance, audit, identitas, dan tenant tidak pernah
                 disentuh endpoint itu, karena itu ia tidak bisa dipakai menghancurkan data demo inti.
               </p>

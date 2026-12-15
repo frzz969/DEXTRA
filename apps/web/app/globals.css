@@ -310,3 +310,42 @@ body.is-bare .copilot-panel {
     min-height: 44px;
   }
 }
+
+/* --- Settings page (apps/web/app/(app)/settings/page.tsx) -----------------
+ * Layout values moved verbatim from inline styles. Data-driven timebar
+ * positions (left/width percentages from stored times) stay inline. */
+.set-field-value { margin-top: 2px; }
+.set-lock-icon { font-size: 13px; }
+.set-scale-end { left: 100%; }
+.set-legend { gap: 16px; margin-top: 14px; }
+.set-legend-item { gap: 6px; }
+.set-banner-mt14 { margin-top: 14px; }
+.set-holiday-divider { margin: 14px 0 10px; }
+.set-holiday-row { gap: 8px; }
+.set-holiday-icon { font-size: 15px; color: var(--muted); }
+.set-fill { flex: 1; }
+.set-note { margin-top: 14px; }
+.set-touch { min-height: 44px; }
+.set-block-spacing { margin-bottom: var(--s-4); }
+.set-org-grid { gap: 16px; }
+.set-banner-mt16 { margin-top: 16px; }
+.set-card-gap { margin-top: 16px; }
+.set-contents { display: contents; }
+.set-padded { padding: var(--s-4); }
+.set-policy-row { padding: 11px 16px; border-bottom: 1px solid var(--border); }
+.set-policy-slug { width: 64px; }
+.set-related-title { font-size: 15px; margin: var(--s-5) 0 var(--s-3); }
+.set-card-title { font-size: 14px; }
+.set-hint-mt4 { margin-top: 4px; }
+.set-related-link { min-height: 44px; margin-top: var(--s-3); }
+.set-engine-title { font-size: 13px; margin: 0 0 var(--s-2); }
+.set-body-copy { line-height: 1.6; }
+.set-security-stack { gap: 14px; }
+.set-security-row { align-items: flex-start; gap: 10px; }
+.set-check-icon { font-size: 18px; color: var(--success-600); margin-top: 1px; }
+.set-warn-icon { font-size: 18px; color: var(--warning-600); margin-top: 1px; }
+.set-security-desc { line-height: 1.5; }
+.set-security-divider { margin: 2px 0; }
+.set-actions-end { justify-content: flex-end; margin-top: var(--s-3); }
+.set-data-banner { margin-bottom: 14px; }
+.set-reset-note { margin-top: 10px; line-height: 1.5; }
