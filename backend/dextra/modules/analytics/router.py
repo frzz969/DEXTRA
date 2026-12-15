@@ -49,3 +49,80 @@ def analytics_daily(days: int = 7, db: Session = Depends(get_db), caller: Caller
         if row.status in _STATUSES:
             bucket[row.status] += 1
     return {"tenant_id": tenant_id, "days": day_count, "items": [buckets[d.isoformat()] for d in days]}
+
+
+# "cancelled" is a newer terminal execution status (set by the execution
+# cancel endpoint). It is counted here even though older rows never carry it:
+# the column is a free string, so no schema change is needed to aggregate it.
+_AGENT_TERMINAL_STATUSES = ("succeeded", "failed", "blocked", "cancelled")
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
+
+
+@router.get("/analytics/agents")
+def analytics_agents(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
+    """Per-agent execution aggregates for the caller's tenant only.
+
+    Auth mirrors /analytics/daily exactly: caller authentication, no extra
+    capability, tenant fail-closed via require_tenant + scope_to_tenant.
+    Window mirrors daily: ?days= default 7, clamped 1..90, anchored to the
+    start of day (UTC) `days - 1` days ago. Rows are windowed on
+    started_at when present, else created_at (pending rows may have no
+    started_at; daily excludes those, this endpoint counts them by created_at).
+    success_rate is succeeded / terminal (succeeded+failed+blocked+cancelled)
+    and null when there are no terminal rows — never fabricated as 0 or 1.
+    avg_duration_ms uses only rows that carry duration_ms; null if none do.
+    """
+    tenant_id = require_tenant(caller)
+    day_count = min(max(days, 1), 90)
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    start_date = today - timedelta(days=day_count - 1)
+    start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+    rows = db.scalars(scope_to_tenant(select(Execution), Execution, caller)).all()
+    groups: dict[str, dict] = {}
+    for row in rows:
+        ref = row.started_at or row.created_at
+        if ref is None or _aware(ref) < start:
+            continue
+        agent_id = row.agent_id or "unknown"
+        group = groups.get(agent_id)
+        if group is None:
+            group = {
+                "agent_id": agent_id,
+                "total": 0,
+                "succeeded": 0,
+                "failed": 0,
+                "blocked": 0,
+                "cancelled": 0,
+                "running": 0,
+                "_terminal": 0,
+                "_duration_sum": 0,
+                "_duration_count": 0,
+                "_last": None,
+            }
+            groups[agent_id] = group
+        group["total"] += 1
+        if row.status in ("succeeded", "failed", "blocked", "cancelled", "running"):
+            group[row.status] += 1
+        if row.status in _AGENT_TERMINAL_STATUSES:
+            group["_terminal"] += 1
+        if row.duration_ms is not None:
+            group["_duration_sum"] += row.duration_ms
+            group["_duration_count"] += 1
+        if group["_last"] is None or _aware(ref) > _aware(group["_last"]):
+            group["_last"] = ref
+    items = []
+    for group in groups.values():
+        terminal = group.pop("_terminal")
+        duration_count = group.pop("_duration_count")
+        duration_sum = group.pop("_duration_sum")
+        last = group.pop("_last")
+        group["success_rate"] = round(group["succeeded"] / terminal, 4) if terminal else None
+        group["avg_duration_ms"] = round(duration_sum / duration_count, 2) if duration_count else None
+        group["last_execution_at"] = _aware(last).isoformat() if last is not None else None
+        items.append(group)
+    items.sort(key=lambda item: (-item["total"], item["agent_id"]))
+    return {"tenant_id": tenant_id, "days": day_count, "items": items}
