@@ -11,11 +11,11 @@ Aturan yang berlaku untuk seluruh operasi tulis di modul ini:
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,7 @@ from ...database.session import get_db
 from ...models.governance import Mandate
 from ...models.tasks import WORK_STATUSES, Task, WorkPackage
 from ...models.workforce import Agent, AgentAssignment
+from ...repositories import audit as audit_repo
 
 router = APIRouter(tags=["tasks"])
 
@@ -73,8 +74,14 @@ def _require_mandate_for_nonhuman(
 ) -> None:
     """Non-session callers need a usable, tenant-scoped, task-action mandate.
 
-    Session (human) callers unchanged. This module has no audit-append
-    pattern, so denials here are not audited (follow-up if audit added).
+    Session (human) callers unchanged. Mandates are single-use by design:
+    each nonhuman task write needs its own mandate. The nonce is consumed
+    atomically (``nonce_used_at IS NULL`` guard, rowcount must be 1) so a
+    mandate cannot be replayed across two writes, even concurrently.
+    Consumption and reuse-denial are audited (this module previously had
+    no audit-append pattern; pattern follows the mandates router: deny
+    events are committed before raising, allow events ride the caller's
+    business-write commit).
     """
     if caller.auth_kind == "session":
         return
@@ -94,6 +101,46 @@ def _require_mandate_for_nonhuman(
             status_code=403,
             detail={"code": "MANDATE_NOT_FOUND", "message": "Mandate tidak ditemukan atau tidak berlaku untuk aksi task."},
         )
+    actor = caller.principal_id or caller.email or caller.scope
+    result = db.execute(
+        update(Mandate)
+        .where(Mandate.id == mandate.id, Mandate.nonce_used_at.is_(None))
+        .values(nonce_used_at=datetime.now(timezone.utc))
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        audit_repo.append_event(
+            db,
+            event_type="mandate_reuse_denied",
+            actor=actor,
+            scope=caller.scope,
+            action="consume_mandate",
+            resource=mandate.id,
+            decision="deny",
+            plan_id=mandate.plan_id,
+            mandate_id=mandate.id,
+            tenant_id=caller.tenant_id,
+            detail={"code": "MANDATE_REUSED"},
+        )
+        db.commit()  # deny audit must survive; no business write follows
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "MANDATE_REUSED", "message": "Mandate sudah pernah dipakai; setiap penulisan task non-sesi memerlukan mandate tersendiri."},
+        )
+    audit_repo.append_event(
+        db,
+        event_type="mandate_consumed",
+        actor=actor,
+        scope=caller.scope,
+        action="consume_mandate",
+        resource=mandate.id,
+        decision="allow",
+        plan_id=mandate.plan_id,
+        mandate_id=mandate.id,
+        tenant_id=caller.tenant_id,
+        detail={"code": "MANDATE_CONSUMED"},
+    )
+    db.flush()
 
 
 def _resolve_package(db: Session, package_id: str, caller: CallerContext) -> WorkPackage:

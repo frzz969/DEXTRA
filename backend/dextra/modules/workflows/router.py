@@ -176,7 +176,7 @@ def start_run(
             idempotency_key=payload.idempotency_key,
             created_by_user_id=caller.principal_id,
         )
-        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow")
+        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow", user_id=caller.principal_id or "")
     except engine.WorkflowError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": exc.message}) from exc
@@ -234,7 +234,7 @@ def approve_gate(
             capabilities=caller.capabilities,
             actor=caller.email or "workflow",
         )
-        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow")
+        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow", user_id=caller.principal_id or "")
     except engine.WorkflowError as exc:
         if exc.code == "SELF_APPROVAL_DENIED":
             # Audit deny sudah di-append engine; commit agar tidak ikut
@@ -253,13 +253,19 @@ def resume_run(
     db: DbSession = Depends(get_db),
     caller: CallerContext = Depends(require_capability("create_request")),
 ) -> dict:
-    """Lanjutkan run dari checkpoint. Langkah yang sudah berhasil tidak diulang."""
+    """Lanjutkan run dari checkpoint. Langkah yang sudah berhasil tidak diulang.
+
+    Tidak ada pemeriksaan creator tambahan: ``user_id`` pemanggil diteruskan
+    ke Execution Gateway, yang menolak langkah ``execute`` bila mandate
+    bukan milik principal ini (owner check aktif setiap kali principal_id
+    diteruskan).
+    """
     tenant_id = require_tenant(caller)
     run = db.get(WorkflowRun, run_id)
     if run is None or run.tenant_id != tenant_id:
         raise HTTPException(status_code=404, detail="Workflow run tidak ditemukan.")
     try:
-        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow")
+        engine.advance(db, run, capabilities=caller.capabilities, actor=caller.email or "workflow", user_id=caller.principal_id or "")
     except engine.WorkflowError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": exc.message}) from exc

@@ -21,6 +21,7 @@ from ...governance import approval as approval_service
 from ...governance.approval import ApprovalChallengeError, PolicyDenied
 from ...governance.mandate import MandateError
 from ...models.governance import Approval, ApprovalChallenge, Mandate
+from ...models.identity import Session as AuthSession
 from ...models.office import OfficePlanRequest
 
 router = APIRouter(tags=["approvals"])
@@ -164,6 +165,18 @@ def decide(
                 status_code=409,
                 detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi untuk pemanggil non-sesi."},
             )
+        # MFA step-up (S6): CallerContext carries no mfa_verified field
+        # (only pending_mfa, which require_capability already rejects), so
+        # the verified flag is read from the session row. A session approval
+        # without a completed MFA step on this session must present an
+        # approval challenge token; verified sessions keep the legacy rule.
+        if payload.decision == "approved":
+            session_row = db.get(AuthSession, caller.session_id) if caller.session_id else None
+            if session_row is None or not session_row.mfa_verified:
+                raise HTTPException(
+                    status_code=409,
+                    detail={"code": "APPROVAL_CHALLENGE_REQUIRED", "message": "approval_token wajib diisi: persetujuan sesi menuntut verifikasi MFA atau challenge."},
+                )
         now = datetime.now(timezone.utc)
         pending = db.scalars(
             select(ApprovalChallenge).where(

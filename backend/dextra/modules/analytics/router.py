@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...core.authz import require_tenant, scope_to_tenant
-from ...core.security import CallerContext, get_caller
+from ...core.security import CallerContext, require_capability
 from ...database.session import get_db
 from ...models.execution import Execution
 
@@ -22,7 +22,7 @@ _STATUSES = ("succeeded", "failed", "blocked", "pending", "running", "skipped")
 
 
 @router.get("/analytics/daily")
-def analytics_daily(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
+def analytics_daily(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(require_capability("view_own"))) -> dict:
     tenant_id = require_tenant(caller)
     day_count = min(max(days, 1), 90)
     now = datetime.now(timezone.utc)
@@ -62,11 +62,13 @@ def _aware(moment: datetime) -> datetime:
 
 
 @router.get("/analytics/agents")
-def analytics_agents(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(get_caller)) -> dict:
+def analytics_agents(days: int = 7, db: Session = Depends(get_db), caller: CallerContext = Depends(require_capability("view_own"))) -> dict:
     """Per-agent execution aggregates for the caller's tenant only.
 
-    Auth mirrors /analytics/daily exactly: caller authentication, no extra
-    capability, tenant fail-closed via require_tenant + scope_to_tenant.
+    Auth mirrors /analytics/daily exactly: explicit ``view_own`` capability
+    (AGENTS §7; every role and both token scopes carry it, and
+    require_capability also rejects pending-MFA sessions), tenant
+    fail-closed via require_tenant + scope_to_tenant.
     Window mirrors daily: ?days= default 7, clamped 1..90, anchored to the
     start of day (UTC) `days - 1` days ago. Rows are windowed on
     started_at when present, else created_at (pending rows may have no

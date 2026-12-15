@@ -146,10 +146,9 @@ def execute(
              audit_code="MANDATE_TENANT_MISMATCH")
 
     # Pemilik mandate mengeksekusi sendiri, hanya bila principal eksplisit
-    # diteruskan (jalur HTTP/MCP dari CallerContext). Pemanggil internal
-    # (workflow engine) tidak mengirim principal_id: actor di sana adalah
-    # email, bukan principal id pemilik, jadi pemeriksaan owner dilewati
-    # dan jalur itu tetap tunduk pada capability gate workflow + tenant.
+    # diteruskan (jalur HTTP/MCP dari CallerContext dan workflow engine
+    # yang meneruskan principal_id pemanggil/resumer). Tanpa principal
+    # eksplisit, jalur tetap tunduk pada capability gate + tenant.
     # NULL owner (baris lama): tenant+capability saja.
     if principal_id is not None:
         try:

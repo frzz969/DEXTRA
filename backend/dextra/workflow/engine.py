@@ -195,8 +195,16 @@ def advance(
     *,
     capabilities: tuple[str, ...],
     actor: str = "workflow",
+    user_id: str = "",
 ) -> WorkflowRun:
-    """Jalankan langkah yang siap sampai berhenti, gagal, atau selesai."""
+    """Jalankan langkah yang siap sampai berhenti, gagal, atau selesai.
+
+    ``user_id`` adalah principal pemanggil HTTP (diteruskan router); langkah
+    ``execute`` meneruskannya sebagai ``principal_id`` ke Execution Gateway
+    sehingga kepemilikan mandate ditegakkan juga pada jalur workflow —
+    termasuk resume, yang karena itu tidak butuh pemeriksaan creator
+    tambahan di router: execution owner check menolak non-owner.
+    """
     definition = db.get(WorkflowDefinition, run.workflow_id)
     if definition is None:
         raise WorkflowError("WORKFLOW_NOT_FOUND", "Definisi workflow hilang.")
@@ -258,7 +266,7 @@ def advance(
         db.flush()
 
         try:
-            output = _run_step(db, run, step, actor=actor)
+            output = _run_step(db, run, step, actor=actor, user_id=user_id)
         except Exception as exc:  # noqa: BLE001 - kegagalan langkah harus tercatat
             # Yang disimpan/ditampilkan hanya kode aman + teks generik.
             # Teks exception bisa memuat pesan upstream berisi path/SQL/detail
@@ -322,7 +330,7 @@ def advance(
     return run
 
 
-def _run_step(db: Session, run: WorkflowRun, step: Step, *, actor: str) -> dict:
+def _run_step(db: Session, run: WorkflowRun, step: Step, *, actor: str, user_id: str = "") -> dict:
     if step.type == "noop":
         return {"ok": True, "step": step.id}
 
@@ -341,6 +349,7 @@ def _run_step(db: Session, run: WorkflowRun, step: Step, *, actor: str) -> dict:
                 action_type=params.get("action_type", "send_email"),
                 params=params.get("payload", {}),
                 actor=actor,
+                principal_id=user_id,
                 correlation_id=run.id,
                 tenant_id=run.tenant_id,
             )
