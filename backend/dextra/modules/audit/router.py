@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from ...core.security import CallerContext, require_capability
 from ...database.session import get_db
 from ...models.audit import AuditEvent
 from ...repositories import audit as audit_repo
+from ...repositories.audit_export import build_export
 
 router = APIRouter(tags=["audit"])
 
@@ -72,6 +74,38 @@ def list_audit_events(
             for e in events
         ]
     }
+
+
+@router.get("/audit-events/export")
+def export_audit_events(
+    manifest: bool = False,
+    db: Session = Depends(get_db),
+    caller: CallerContext = Depends(require_capability("view_audit")),
+) -> Response:
+    """P4 export: tenant audit rows (seq ASC) as TS-canonical JSONL (format 1.0.0).
+
+    `?manifest=1` returns the strict manifest.ts manifest JSON instead of the
+    JSONL download. Exported hashes are recomputed TS canonical hashes chained
+    within this export; DB entry_hash consistency is checked in build_export
+    but is not a manifest field (the TS schema is strict)."""
+    tenant_id = require_tenant(caller)
+    rows = db.scalars(
+        select(AuditEvent)
+        .where(AuditEvent.tenant_id == tenant_id)
+        .order_by(AuditEvent.seq.asc())
+    ).all()
+    exported_by = caller.principal_id or f"scope:{caller.scope}"
+    result = build_export(rows, exported_by=exported_by)
+    if manifest:
+        return JSONResponse(result["manifest"])
+    export_id = result["manifest"]["export_id"]
+    return Response(
+        content="".join(result["lines"]),
+        media_type="application/x-ndjson",
+        headers={
+            "Content-Disposition": f'attachment; filename="{export_id}.jsonl"',
+        },
+    )
 
 
 @router.get("/audit-events/verify")
