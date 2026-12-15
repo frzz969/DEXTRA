@@ -23,7 +23,7 @@ token → scope → capability → tool → (governance) → mandate → eksekus
 
 Rantai itu ditulis di `README.md` §Model otorisasi, dan implementasinya ada di `backend/dextra/core/security.py` (`CAPABILITIES`, `SCOPE_CAPABILITIES`, `ROLE_CAPABILITIES`, `require_capability`) serta `backend/dextra/governance/` (`policy.py`, `mandate.py`, `approval.py`). Pemisahan token-nya konkret: scope `agent` hanya boleh baca, susun rencana, dan validasi rencana, sedangkan scope `ops` memegang approve, terbitkan/cabut mandat, eksekusi, dan baca audit log.
 
-Di atas otoritas itu berdiri lima lapis governance yang semuanya punya endpoint nyata di FastAPI (`backend/dextra/main.py`, prefix `/api/v1`, 17 router):
+Di atas otoritas itu berdiri lima lapis governance yang semuanya punya endpoint nyata di FastAPI (`backend/dextra/main.py`, prefix `/api/v1`; jumlah router kanonik di `AGENTS.md` §2):
 
 - **Policy** (`POST /policies/evaluate`, `GET /policies`) — evaluasi deterministik lewat `governance/policy.py`, dengan reason code seperti `RECIPIENT_NOT_ALLOWED`, `AMBIGUOUS_RECIPIENT`, `OUTSIDE_OFFICE_HOURS`, `HOLIDAY_CONFLICT`, `FRIDAY_PRAYER_CONFLICT`, `BULK_EGRESS_SUSPECTED`, dan `INJECTION_QUARANTINED`. Masukan sama selalu menghasilkan keputusan sama, tanpa panggilan model.
 - **Approval** (`POST /approvals`, `GET /approvals` di `modules/approvals/router.py`) — keputusan manusia yang mengikat satu `action_id` dan hash parameter. Approver yang tercatat adalah `principal_id` dari sesi/token terverifikasi, bukan string kiriman klien.
@@ -85,7 +85,7 @@ flowchart TB
     EX --> AU[Audit chain append-only<br/>repositories/audit.py<br/>GET /audit-events/verify]
     AP --> AU
     MD --> AU
-    WEB[apps/web Next.js :3000<br/>app/page.tsx Overview] -->|DEXTRA_API_URL + token<br/>server-side| API[FastAPI :8000<br/>/api/v1, 17 router]
+    WEB[apps/web Next.js :3000<br/>app/page.tsx Overview] -->|DEXTRA_API_URL + token<br/>server-side| API[FastAPI :8000<br/>/api/v1; jumlah router kanonik di AGENTS.md §2]
     API --> DB[(Database<br/>SQLite dev / PostgreSQL target)]
 ```
 

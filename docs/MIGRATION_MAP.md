@@ -10,11 +10,11 @@ Status per 3 November 2026. Commit acuan: `2f3daf2` + pekerjaan v2 di atasnya.
 
 | Domain | v1 (berjalan) | v2 (target) | Status migrasi |
 |---|---|---|---|
-| Frontend | `apps/dashboard` (vanilla SPA, 24 rute) — **Dihapus** 6 November 2026 | `apps/web` (Next.js, 25 rute) | **Selesai** — cutover, `apps/web` produksi, Playwright 26/26 lulus |
-| Backend API | `apps/mcp-server` (JSON-RPC) | `apps/api` (FastAPI REST) | **Produksi** — `/api/v1` 16 router; gateway v1 tetap dipakai `apps/web` (Explorer + audit) |
-| Persistensi | `data/*.json` + `packages/store` | PostgreSQL + SQLAlchemy | **Skema + migrasi ada**, data belum dipindahkan. |
-| Governance | `packages/policy-engine`, `mandate-engine` | `backend/dextra/governance` | **Setara fungsional**, parity test sebagian. |
-| Executor | `packages/executor` | `backend/dextra/modules/execution` | **Setara**, adapter masih mock di kedua sisi. |
+| Frontend | `apps/dashboard` (statis) | `apps/web` (Next.js) + dashboard statis | **Berjalan berdampingan dengan peran jelas:** dashboard statis = produk perusahaan di `/dashboard/`; web = landing/live-demo di `/` (topologi kanonik: `AGENTS.md` §2) |
+| Backend API | `apps/mcp-server` (JSON-RPC) | FastAPI REST (`/api/v1`; jumlah router kanonik di `AGENTS.md` §2) | **Produksi** — handler MCP berjalan di belakang gateway FastAPI (Explorer + audit) |
+| Persistensi | `data/*.json` (historis) | PostgreSQL + SQLAlchemy | **Skema + migrasi ada**; store JSON retired, bukan jalur kedua |
+| Governance | `packages/policy-engine` (mandate-engine historis, retired `9b983da`) | `backend/dextra/governance` | **Setara fungsional**, parity test sebagian. |
+| Executor | `packages/executor` (historis, retired `9b983da`) | `backend/dextra/modules/execution` | **Outbox simulation** di Python; tidak ada executor TS lagi |
 | Audit | `packages/store` → `audit.jsonl` | tabel `audit_events` + hash chain | **Berbeda model**: file vs tabel. v2 punya hash chain. |
 | Orchestration | WorkBuddy (markdown) | LangGraph | **Belum dimulai.** |
 | Worker | — | `apps/worker` | **Ada**, pemeliharaan (expiry + stuck). Bukan antrean. |
@@ -23,14 +23,14 @@ Status per 3 November 2026. Commit acuan: `2f3daf2` + pekerjaan v2 di atasnya.
 
 | Aspek | Isi |
 |---|---|
-| Implementasi existing | `apps/dashboard/` telah dihapus | |
+| Implementasi existing | `apps/dashboard/` (statis, produk perusahaan di `/dashboard/`) dan `apps/web/` (landing/live-demo) | |
 | Path | `apps/web/app/` | |
-| Perilaku sekarang | 25 rute, data dari `/api/v1`, login sesi + CSRF, mode demo (Bearer env) bila tanpa sesi | |
-| Perilaku target | Sama — capai | |
-| Strategi | Cutover selesai: `apps/web` satu frontend, `apps/dashboard` dihapus, tidak ada dua UI paralel | |
+| Perilaku sekarang | `apps/web` 41 `page.tsx`, data dari `/api/v1`, login sesi + CSRF; dashboard statis memakai probe sesi backend yang sama, fixture demo berlabel bila tanpa sesi | |
+| Perilaku target | Sama — capai (peran per permukaan di `AGENTS.md` §2) | |
+| Strategi | Satu origin, dua permukaan dengan peran berbeda (`AGENTS.md` §2): dashboard perusahaan + landing/live-demo web; backend dan sesi sama |
 | Dependensi | `packages/design-system` (token), `packages/ui` (komponen), `packages/api-client` | |
-| Risiko | Tidak ada dua UI paralel yang membingungkan penguji | |
-| Verifikasi | `next build` lulus; halaman menampilkan data API nyata; tanpa API menampilkan "tidak tersedia", bukan data contoh; Playwright 26/26 lulus | |
+| Risiko | Peran permukaan tertukar di dokumentasi; mitigasi: topologi kanonik tunggal di `AGENTS.md` §2 |
+| Verifikasi | `cd apps/web && pnpm run build`; halaman menampilkan data API nyata; tanpa API menampilkan "tidak tersedia", bukan data contoh; e2e web via `pnpm run test:e2e` | |
 
 Yang sudah dikerjakan: `packages/ui`, `packages/design-system`, `packages/api-client`
 sekarang memegang sumber kanonik, dan dashboard memakainya lewat salinan yang
@@ -62,7 +62,7 @@ Endpoint v2 yang sudah ada: `/overview`, `/agents`, `/work-packages`, `/tasks`,
 | Strategi | Skema ditulis dari domain, bukan dari bentuk JSON. Migrasi data dibuat **setelah** parity test. |
 | Dependensi | `database/migrations`, `database/seeds` |
 | Risiko | Bentuk data lama tidak punya kolom yang diwajibkan skema baru (`params_hash`, `nonce`, `idempotency_key`). Sebagian data lama **tidak akan bisa** dimigrasikan tanpa mengarang nilai. |
-| Verifikasi | `alembic upgrade head` membuat 33 tabel (9 revisi, head `g6a3b4c5d6e7` via `27ba08c94572`); seed idempoten; PostgreSQL belum diverifikasi ulang di sesi ini |
+| Verifikasi | `alembic upgrade head` membuat skema sesuai hitungan kanonik `AGENTS.md` §2; seed idempoten; PostgreSQL belum diverifikasi ulang di sesi ini |
 
 Data lama yang tidak bisa dimigrasikan tanpa mengarang: mandat lama tidak punya
 `params_hash` maupun `nonce`, jadi tidak bisa dijadikan mandate v2 yang sah.
@@ -73,7 +73,7 @@ dipalsukan agar tampak sah.
 
 | Aspek | Isi |
 |---|---|
-| Implementasi existing | `packages/policy-engine/src/rules.ts`, `packages/mandate-engine/src/validate.ts` |
+| Implementasi existing | `packages/policy-engine/src/rules.ts`; `packages/mandate-engine/src/validate.ts` historis (retired `9b983da`), implementasi sekarang di `backend/dextra/governance` |
 | Perilaku sekarang | Reason code: `RECIPIENT_NOT_ALLOWED`, `AMBIGUOUS_RECIPIENT`, `OUTSIDE_OFFICE_HOURS`, `HOLIDAY_CONFLICT`, `FRIDAY_PRAYER_CONFLICT`, `BULK_EGRESS_SUSPECTED`, `INJECTION_QUARANTINED` |
 | Perilaku target | `backend/dextra/governance/policy.py` (murni) + `mandate.py` (siklus) |
 | Strategi | Port fungsi murni, pertahankan reason code identik, lalu uji determinisme |
@@ -96,7 +96,7 @@ dipalsukan agar tampak sah.
 
 | Aspek | Isi |
 |---|---|
-| Implementasi existing | `packages/executor/src/*.ts` |
+| Implementasi existing | `packages/executor/src/*.ts` historis (retired `9b983da`); implementasi sekarang `backend/dextra/modules/execution` (outbox simulation) |
 | Perilaku sekarang | Eksekusi dengan idempotensi; adapter mock |
 | Perilaku target | `modules/execution/service.py` |
 | Strategi | Port urutan: validasi mandate → cek idempotensi → jalankan → audit |
@@ -116,7 +116,7 @@ dipalsukan agar tampak sah.
 
 ## 8. Urutan yang disarankan
 
-1. Selesaikan `apps/web` untuk semua rute — **SELESAI** (25 rute, data nyata, Playwright 26/26).
+1. Selesaikan `apps/web` untuk semua rute — **SELESAI** (41 `page.tsx`, data nyata; verifikasi dengan `cd apps/web && pnpm run build && pnpm run test:e2e`).
 2. Pindahkan approval/mandate/execution ke `/api/v1` — **SELESAI** (langsung pakai `/api/v1`, tidak lewat adapter).
 3. Parity test `policy-engine` TS vs Python (reason code + keputusan) — belum.
 4. PostgreSQL berjalan + migrasi data yang bisa dimigrasikan; arsipkan sisanya — belum.

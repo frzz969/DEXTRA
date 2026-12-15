@@ -4,17 +4,15 @@ Status: **implemented; skema terverifikasi di SQLite pada sesi ini. PostgreSQL b
 (tidak ada klaim "PG 16.2 terverifikasi" / "206 tes lulus di PostgreSQL" tanpa bukti sesi ini).
 
 Dokumen ini menjelaskan skema yang benar-benar ada di `backend/dextra/models/`
-dan dibuat oleh sembilan migrasi di `database/migrations/versions/` (skema awal, P7,
-P8, P9, Skill Registry + workflow, Office Agent, atribusi tenant pada audit,
-backfill idempotensi FASE 2, lalu ciphertext MFA FASE 4). Rantai revisi:
-`d9cd32b89961 → b1f7c2a9d4e6 → c4d8e1f6a2b3 → d2a6b8c41f07 → e7b3c9d51a84 → f5a2d7e93c18 → a8c1e5f70b92 → 27ba08c94572 → g6a3b4c5d6e7` (head).
+dan dibuat oleh migrasi Alembic di `database/migrations/versions/`. Jumlah migrasi,
+head rantai, dan jumlah tabel adalah hitungan kanonik di [`AGENTS.md` §2](../AGENTS.md);
+dokumen ini tidak menyalin angka itu supaya tidak ada hitungan yang saling bertentangan.
 Isinya bukan rancangan aspirasional: setiap tabel di sini bisa diperiksa dengan
 `alembic upgrade head` lalu `\dt`.
 
-Verifikasi pada sesi ini (SQLite): `py -m pytest tests/integration/test_migrations.py -q --tb=short`
-lulus; `grep __tablename__ backend/dextra/models` = 33 tabel. Verifikasi
-PostgreSQL historis (upgrade→33, downgrade→0, upgrade→33) **tidak** diulang di sesi ini
-dan tidak dipertahankan sebagai klaim sesi ini. Perilaku transaksional PostgreSQL
+Perintah verifikasi migrasi di SQLite: `py -m pytest tests/integration/test_migrations.py -q --tb=short`
+dan `grep -rn __tablename__ backend/dextra`. Hasil hitungan mengikuti `AGENTS.md` §2.
+Klaim verifikasi PostgreSQL historis **tidak** dipertahankan sebagai klaim sesi ini. Perilaku transaksional PostgreSQL
 diuji di `tests/integration/test_postgres_runtime.py` (dilewati bila
 `DEXTRA_TEST_DATABASE_URL` bukan PostgreSQL).
 
@@ -28,14 +26,15 @@ diuji di `tests/integration/test_postgres_runtime.py` (dilewati bila
 | Security | `security_events`, `login_throttles` |
 | Catalog | `skills`, `skill_versions` |
 | Orchestration | `workflow_definitions`, `workflow_runs`, `workflow_step_runs` |
-| Office Agent | `office_plan_requests` |
+| Office Agent | `office_plan_requests`, `office_intakes` |
+| Conversations | `conversations`, `conversation_messages` |
 | Workforce | `agents`, `agent_capabilities`, `agent_versions`, `agent_assignments` |
 | Work management | `work_packages`, `tasks` |
 | Execution | `executions`, `execution_steps`, `action_records` |
-| Governance | `policies`, `policy_versions`, `policy_evaluations`, `approvals`, `mandates` |
+| Governance | `policies`, `policy_versions`, `policy_evaluations`, `approvals`, `approval_challenges`, `mandates` |
 | Audit | `audit_events` |
 
-Total 33 tabel aplikasi + `alembic_version`.
+Total tabel aplikasi mengikuti hitungan kanonik di `AGENTS.md` §2, ditambah `alembic_version`.
 
 ## 2. Keputusan yang perlu dijelaskan
 
@@ -155,12 +154,12 @@ daftar tebakan.
 
 | Hal | Status | Konsekuensi |
 |---|---|---|
-| Verifikasi terhadap PostgreSQL | **Belum diverifikasi ulang di sesi ini** | Sembilan migrasi (head `g6a3b4c5d6e7` via `27ba08c94572`) terverifikasi di SQLite pada sesi ini (`tests/integration/test_migrations.py` lulus). Klaim lama "PG 16.2, 206 tes lulus di PostgreSQL" **dicabut** tanpa bukti sesi ini. Yang belum: verifikasi PostgreSQL nyata, uji beban, uji failover, dan PostgreSQL terkelola (RDS/Cloud SQL). |
+| Verifikasi terhadap PostgreSQL | **Belum diverifikasi ulang di sesi ini** | Rantai migrasi mengikuti `AGENTS.md` §2; verifikasi SQLite dijalankan dengan `tests/integration/test_migrations.py` pada sesi yang melaporkannya. Klaim lama "PG 16.2, 206 tes lulus di PostgreSQL" **dicabut** tanpa bukti sesi ini. Yang belum: verifikasi PostgreSQL nyata, uji beban, uji failover, dan PostgreSQL terkelola (RDS/Cloud SQL). |
 | `JSONB` | **Belum** | Metadata memakai `TEXT` berisi JSON; tidak bisa diindeks. |
 | Row-level security | **Belum** | Pemisahan tenant ditegakkan di repository (setiap query menerima `tenant_id`), bukan oleh RLS PostgreSQL. Repository yang lupa memfilter tetap bisa bocor. |
 | Tenant pada audit chain | **Selesai (berversi)** | `tenant_id` ada dan ikut di-hash pada rantai versi 2; baris versi 1 tetap sah tanpa ditulis ulang. Yang belum: filter `tenant_id` pada `GET /audit-events` — rantai sengaja dibaca utuh agar verifikasi tidak bisa dipersempit per tenant. |
 | Retention/partisi audit | **Belum** | Tabel tumbuh tanpa batas; belum ada kebijakan arsip. |
-| Migrasi data dari `data/*.json` | **Belum** | Data dashboard lama belum dipindahkan. |
+| Migrasi data dari `data/*.json` | **Store pensiun** | Store JSON lama sudah retired; data lama tidak dimigrasikan sebagai mandate v2 yang sah (lihat `docs/MIGRATION_MAP.md`). |
 | Backup & restore teruji | **Belum** | Belum ada prosedur yang dijalankan. |
 
 Baris-baris di atas sengaja ditulis sebagai "belum", bukan "akan datang", karena

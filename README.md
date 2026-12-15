@@ -18,7 +18,6 @@ Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
 - [Struktur](#struktur)
 - [Stack produksi](#stack-produksi-a6-a9--ditetapkan-tanpa-refactor-besar)
 - [Menjalankan](#menjalankan)
-- [Menjalankan DEXTRA v2](#menjalankan-dextra-v2-fastapi--postgresql--nextjs)
 - [Model otorisasi](#model-otorisasi)
 - [Status per rute](#status-per-rute)
 - [Tes](#tes)
@@ -36,6 +35,16 @@ Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
 DEXTRA adalah platform asisten operasional dan manajemen pekerjaan berbasis Artificial Intelligence (AI) yang dirancang untuk membantu individu maupun organisasi menjalankan aktivitas kantor, mengelola komunikasi, mengatur pekerjaan, dan mengoordinasikan tenaga kerja AI dalam satu ekosistem terintegrasi.
 
 DEXTRA bukan sekadar chatbot yang hanya menjawab pertanyaan atau kumpulan AI tools. DEXTRA merupakan platform operasional yang memungkinkan AI memahami instruksi, membantu merencanakan pekerjaan, mengakses kemampuan sistem, mengoordinasikan AI worker, serta menjalankan tindakan nyata sesuai izin dan kewenangan pengguna.
+
+Status kemampuan di bagian ini, supaya visi tidak dibaca sebagai klaim selesai:
+
+| Kemampuan | Status sekarang |
+|---|---|
+| Intake bahasa alami | **Terimplementasi (deterministik):** backend `POST /office-agent/intake` + formulir `NlIntakeForm` di `apps/web`; bukan LLM |
+| Planner TS (`packages/office-agent`) | **Library saja:** intake→decompose→clarify→policy sebagai library, bukan service runtime |
+| Execution | **Terimplementasi sebagai simulasi outbox:** adapter menulis berkas `.eml`/`.ics`/`.task.json`; bukan pengiriman eksternal nyata |
+| WhatsApp / Telegram | **Saluran terbatas:** adapter Telegram post-MVP, WhatsApp belum terimplementasi (lihat `docs/CHANNEL-SETUP.md`) |
+| Approval, mandate, audit | **Terimplementasi server-side** di FastAPI (lihat topologi kanonik di `AGENTS.md` §2) |
 
 DEXTRA menghubungkan tiga hal utama:
 
@@ -165,26 +174,25 @@ DEXTRA bukan sekadar chatbot. DEXTRA adalah pusat koordinasi antara manusia, AI,
 
 ## Struktur
 
+Topologi kanonik (satu origin: landing web di `/`, dashboard perusahaan statis di `/dashboard/`, API di `/api/v1`, handler MCP di belakang gateway FastAPI) dan hitungan kanonik router/tabel/migrasi ada di [`AGENTS.md` §2](AGENTS.md). Dokumen ini tidak menyalin angka itu.
+
 ```
 dextra/
 ├── apps/
-│   ├── web/                # FRONTEND UTAMA (v2): Next.js 16, terhubung FastAPI /api/v1,
-│   │                       # login sesi nyata, 25 rute, Explorer via MCP gateway
-│   ├── dashboard/          # v1 SPA — DIGANTIKAN oleh apps/web (referensi historis, tidak dilayani)
+│   ├── web/                # Landing + permukaan live-demo (Next.js 16, 41 page.tsx),
+│   │                       # terhubung FastAPI /api/v1, login sesi nyata, Explorer via MCP gateway
+│   ├── dashboard/          # Produk perusahaan: dashboard statis di /dashboard/ (tanpa build)
 │   ├── api/                # Entrypoint ASGI -> backend/dextra/main.py
 │   ├── worker/             # Pemeliharaan: expire mandate, rekap eksekusi macet
-│   ├── mcp-server/         # Gateway JSON-RPC v1 di 127.0.0.1:8765
+│   ├── mcp-server/         # Handler MCP di belakang gateway FastAPI (127.0.0.1:8765)
 │   └── telegram-adapter/   # Channel adapter (post-MVP)
 ├── backend/
-│   └── dextra/             # FastAPI (NON-PROD): core, database, models, repositories,
-│                           # governance, mcp, modules (16 domain), main.py
+│   └── dextra/             # FastAPI: core, database, models, repositories,
+│                           # governance, mcp, modules, main.py (jumlah router: AGENTS.md §2)
 ├── packages/
 │   ├── contracts/          # Skema Plan, Mandate, ActionResult + kontrak otorisasi
 │   ├── policy-engine/      # Aturan deterministik + reason code (v1)
 │   ├── plan/               # Penyusunan rencana + hash parameter
-│   ├── mandate-engine/     # Validasi siklus mandat (v1)
-│   ├── executor/           # Eksekusi terkontrol + idempotensi (v1)
-│   ├── replay/             # Rekonstruksi jejak eksekusi
 │   ├── alerts/             # Deteksi, retry, dedup notifikasi (transport palsu)
 │   ├── audit-export/       # Ekspor audit JSONL + verifier independen
 │   ├── skill-registry/     # Validasi manifest skill (metadata, belum tersambung)
@@ -192,9 +200,9 @@ dextra/
 │   ├── ui/                 # Komponen UI — sumber kanonik
 │   ├── design-system/      # tokens.json + dashboard.css — sumber kanonik
 │   ├── api-client/         # Klien JSON-RPC — sumber kanonik
-│   └── office-agent/       # Office Agent (v2 NON-PROD): rencana rute kantor
+│   └── office-agent/       # Office Agent TS planner (library, bukan runtime)
 ├── database/
-│   ├── migrations/         # Alembic (9 revisi, head g6a3b4c5d6e7 via 27ba08c94572, 33 tabel)
+│   ├── migrations/         # Alembic (jumlah revisi/head/tabel: AGENTS.md §2)
 │   └── seeds/              # Seed idempoten: 4 spesialis, role, policy
 ├── tests/                  # pytest: unit, integration, security
 ├── infra/docker/           # compose + Dockerfile api/web + init SQL audit
@@ -203,32 +211,26 @@ dextra/
 └── docs/                   # PRD, audit, model otorisasi, skema DB, peta migrasi
 ```
 
+Catatan historis: paket TS `mandate-engine`, `executor`, dan `replay` pensiun di commit `9b983da` dan tidak lagi ada di struktur ini. Eksekusi sekarang hanya gateway Python (adapter outbox, simulasi).
+
 ## Stack produksi (A6-A9 — ditetapkan tanpa refactor besar)
 
 | Jalur | Status | Bukti |
 | --- | --- | --- |
-| **v2 Python + apps/web** (`backend/dextra` FastAPI `/api/v1` + Next.js 16) | **PRODUCTION** — frontend utama; 25 rute terhubung backend nyata; login sesi + CSRF; Explorer via MCP gateway | `cd apps/web && pnpm run build` · `cd apps/web && pnpm run test:e2e` (regression Playwright) |
-| **v1 TypeScript** (`apps/dashboard` + `apps/mcp-server`) | **DIGANTIKAN** — dashboard v1 digantikan apps/web; MCP gateway **tetap** dipakai apps/web (Explorer, audit) | `pnpm run dev:mcp` (untuk Explorer & mode demo), `apps/dashboard/README.md` |
+| **v2 Python + apps/web** (`backend/dextra` FastAPI `/api/v1` + Next.js 16) | **PRODUCTION** — landing dan permukaan live-demo; halaman terhubung backend nyata; login sesi + CSRF; Explorer via MCP gateway | `cd apps/web && pnpm run build` · `cd apps/web && pnpm run test:e2e` (regression Playwright) |
+| **Dashboard statis + MCP** (`apps/dashboard` + `apps/mcp-server`) | **PRODUK PERUSAHAAN** — dashboard statis di `/dashboard/`; handler MCP berjalan di belakang gateway FastAPI (Explorer, audit) | `pnpm run dev:mcp` (untuk Explorer & mode demo), `apps/dashboard/README.md` |
 
-Klaim basi yang diperbaiki (A6-A9): FastAPI **16 router** (`main.py:67-85`, bukan 9);
-skema **33 tabel** (`grep __tablename__ backend/dextra/models`, bukan 21); Alembic
-**9 revisi, head `g6a3b4c5d6e7`** (rantai: `d9cd32b89961 → b1f7c2a9d4e6 → c4d8e1f6a2b3 → d2a6b8c41f07 → e7b3c9d51a84 → f5a2d7e93c18 → a8c1e5f70b92 → 27ba08c94572 → g6a3b4c5d6e7`,
-bukan 1 revisi / head lama `27ba08c94572`); PostgreSQL: **belum diverifikasi ulang di
-sesi ini** — tidak ada klaim "PG 16.2 terverifikasi" atau "206 tes lulus di PostgreSQL"
-tanpa bukti sesi ini. `packages/office-agent` kini masuk daftar package (baris di atas).
+Jumlah router, tabel, dan revisi migrasi adalah hitungan kanonik di [`AGENTS.md` §2](AGENTS.md); dokumen ini sengaja tidak menyalinnya supaya tidak ada angka yang saling bertentangan. PostgreSQL: **belum diverifikasi ulang di sesi ini** — tidak ada klaim "PG 16.2 terverifikasi" atau "206 tes lulus di PostgreSQL" tanpa bukti sesi ini.
 
 ### Modul non-prod eksplisit (jangan dianggap produksi)
 
 - `apps/telegram-adapter/` — TODO/post-MVP: channel adapter belum lengkap (1 file `index.ts`).
 - `apps/worker/` — bukan queue (bukan antrean job): hanya pemeliharaan berkala (expire mandate, rekap eksekusi macet).
-- Mock executor: `packages/executor/src/mocks.ts` + `backend/dextra/modules/execution/service.py`
-  adapter `provider:'mock'` — tidak memanggil sistem eksternal; UI wajib label mock.
-- `apps/dashboard` rute demo (8): `/account`, `/access`, `/tokens`,
-  `/data-management`, `/service-identities`, `/security-center`, `/skills`,
-  `/workflow` — `sources.js state:'demo'`, fixture berlabel jelas; backend v2
-  untuk semuanya SUDAH ada (`/api/v1/auth/*`, `/users`, `/roles`, `/tokens`,
-  `/service-accounts`, `/security/*`, `/skills`, `/workflows`) tetapi dashboard
-  v1 tidak memanggilnya.
+- Execution adalah simulasi outbox: `backend/dextra/modules/execution/service.py`
+  adapter `provider:'outbox'` menulis berkas lokal — tidak memanggil sistem eksternal; UI wajib melabelinya simulasi.
+- `apps/dashboard` rute demo di `sources.js` (7): `/account`, `/access`, `/tokens`,
+  `/data-management`, `/service-identities`, `/skills`, `/workflow` —
+  fixture berlabel DEMO bila probe sesi backend gagal; bila sesi valid, dashboard membaca backend FastAPI yang sama.
 - Google OAuth (`/api/v1/auth/google*`) — dicabut eksplisit, 503 jujur (A15),
   sampai sesi bisa diterbitkan dengan validasi state/exp/email_verified.
 
@@ -267,37 +269,9 @@ pnpm run dev:mcp
 ./scripts/dev-web.sh        # DEXTRA_API_URL / DEXTRA_API_TOKEN dari environment
 ```
 
-Produksi: `cd apps/web && pnpm run build && pnpm run start`. Cutover selesai:
-**apps/web adalah frontend utama**; dashboard v1 digantikan. Peta rute ada di `docs/MIGRATION_MAP.md`.
+Produksi (web): `cd apps/web && pnpm run build && pnpm run start`. Dashboard perusahaan disajikan statis di `/dashboard/` tanpa build (lihat `apps/dashboard/README.md`). Peta rute ada di `docs/MIGRATION_MAP.md`.
 
-## Menjalankan DEXTRA v2 (FastAPI + PostgreSQL + Next.js)
-
-Fondasi v2 berdampingan dengan v1: gateway MCP dan dashboard lama tetap jalan
-sampai parity tercapai. Yang tersedia sekarang: API REST, skema database dengan
-migrasi Alembic, seed idempoten, worker pemeliharaan, dan dua halaman Next.js.
-
-```bash
-# 1. Database — PostgreSQL adalah target, SQLite hanya untuk pengembangan
-export DATABASE_URL=sqlite+pysqlite:///./data/dextra-v2.db
-python -m alembic -c database/alembic.ini upgrade head
-python database/seeds/seed.py
-
-# 2. API
-./scripts/dev-api.sh            # http://127.0.0.1:8000/docs
-
-# 3. Web (dependensi sudah dipasang di root lewat pnpm install, lihat catatan di bawah)
-./scripts/dev-web.sh            # http://127.0.0.1:3000
-
-# 4. Pemeriksaan
-./scripts/test-all.sh
-```
-
-`apps/web` ikut pnpm workspace root: symlink workspace berfungsi di NTFS drive
-`D:` (`D:\dextra`), jadi dependensinya dipasang bersama di root:
-
-```bash
-pnpm install
-```
+`apps/web` ikut pnpm workspace root, jadi dependensinya dipasang bersama di root lewat `pnpm install` di atas.
 
 Catatan jujur: PostgreSQL belum berjalan di mesin pengembangan (tidak terpasang,
 Docker tidak tersedia), sehingga migrasi dan tes dijalankan di SQLite. Perilaku
@@ -342,24 +316,26 @@ Detail lengkap: `docs/IDENTITY_AUTHORIZATION_MODEL.md`.
 | --- | --- | --- |
 | `live` | 18 | Bisa menampilkan data server nyata |
 | `partial` | 3 | Sebagian data nyata, sisanya demo (tidak ada endpoint daftar/agregat) |
-| `demo` | 8 | Halaman demo berlabel jelas (backend v2 ada, dashboard tidak memanggilnya) |
+| `demo` | 7 | Halaman demo berlabel DEMO bila probe sesi backend gagal |
 | `none` | 3 | Bukan rute data (login, error) |
 
-Total 32 rute. Halaman `/integrations` menampilkan tabel ini supaya klaim "terhubung"
-bisa diperiksa sendiri. Angka ini dihitung dari `sources.js`, bukan dari ingatan:
-`grep -c "route: '" apps/dashboard/assets/js/sources.js`.
+Total 31 rute di `sources.js`. Halaman `/integrations` menampilkan tabel ini supaya klaim "terhubung"
+bisa diperiksa sendiri. Angka ini dihitung dari deklarasi `state:` di `sources.js`, bukan dari ingatan.
 
 ## Tes
 
 ```bash
-pnpm test          # seluruh workspace, terisolasi per paket — 349 tes
-pnpm run test:inproc  # semua tes dalam satu proses — 349 tes
-pnpm run test:http    # verifikasi batas HTTP (origin policy, token, tools/list) — 16 tes
-pnpm run lint          # typecheck semua workspace + node --check seluruh JS (66 berkas)
-pnpm run test:e2e      # e2e dashboard via Chrome headless + CDP (tanpa dependensi)
+pnpm test          # seluruh workspace, terisolasi per paket
+pnpm run test:inproc  # semua tes dalam satu proses
+pnpm run test:http    # verifikasi batas HTTP (origin policy, token, tools/list)
+pnpm run lint          # typecheck semua workspace + node --check seluruh JS
+pnpm run test:e2e      # e2e web: Playwright untuk apps/web (butuh apps/web + backend)
+pnpm run test:e2e:dashboard  # e2e dashboard statis via Chrome headless + CDP
 ```
 
-E2E (`pnpm run test:e2e`, `apps/dashboard/tests/e2e/run.mjs`): butuh Chrome/Chromium
+Jumlah tes tidak ditulis di sini karena cepat basi; jalankan perintahnya dan laporkan hasil sesi itu apa adanya.
+
+E2E dashboard (`pnpm run test:e2e:dashboard`, `apps/dashboard/tests/e2e/run.mjs`): butuh Chrome/Chromium
 terpasang; tanpa Chrome ia mencetak `LEWATI` dan exit 0. Set `DEXTRA_CHROME` untuk
 path eksplisit. Ia menjalankan MCP server sendiri di direktori data sementara,
 port 8765/8899/9333 — hentikan proses lain di port itu dulu. Lihat header run.mjs.
@@ -372,15 +348,19 @@ Tidak ada jalur dari agen ke executor.
 ## Keamanan & Eksposur (klaim yang jujur)
 
 - **Local-Only Service Exposure**: MCP server listen di `127.0.0.1`, tidak terbuka ke jaringan.
-- **Scoped Execution Authorization**: pemisahan token `agent` vs `ops` ditegakkan di server,
-  bukan di prompt. Token tidak membawa identitas orang — hanya kemampuan.
+- **Sesi manusia = cookie + CSRF, bukan token di browser**: jalur REST/FastAPI memakai cookie sesi httpOnly
+  dan token CSRF (`backend/dextra/core/security.py`, middleware CSRF); sesi dipulihkan server-side lewat
+  `GET /auth/session`. Tidak ada token manusia yang disimpan di `sessionStorage`/`localStorage` untuk jalur REST.
+  Pengecualian jujur: jembatan MCP lama di dashboard menyimpan bearer token MCP ops di `sessionStorage` saja
+  (hilang saat tab ditutup, tidak pernah `localStorage`; lihat `apps/dashboard/assets/js/api-client.js`).
+- **Scoped Execution Authorization**: pemisahan scope `agent` vs `ops` dan capability per-principal ditegakkan di server,
+  bukan di prompt. Sesi manusia terikat ke principal server-side; roster principal lama (`data/principals.json`) sudah pensiun.
+- **Resource scope lewat kolom owner**: mandat mencatat `owner_principal_id` dan `approver_id`. Eksekusi oleh principal eksplisit
+  hanya boleh oleh pemilik mandat; pencabutan hanya oleh pemilik atau issuer (approver). Baris lama tanpa pemilik
+  (`owner_principal_id` NULL) diperlakukan tenant+capability saja untuk eksekusi dan dicocokkan ke approver untuk pencabutan.
 - **Origin/Host policy**: hanya origin loopback yang diizinkan, tanpa wildcard CORS,
   dengan kontrol DNS-rebinding. Request tanpa `Origin` (klien non-browser) tetap bisa
   melakukan `initialize`, tapi tidak mendapat keuntungan otorisasi apa pun.
-- **Token disimpan di browser**: dashboard menyimpan token yang Anda masukkan saat login di
-  `sessionStorage` (dan `localStorage` bila "ingat saya" dicentang). Artinya siapa pun yang
-  memakai profil browser itu bisa bertindak dengan scope tersebut. Ini konsekuensi dari
-  tidak adanya sistem identitas, bukan fitur.
 - **Bukan "anti-eksfiltrasi absolut"**: respons error tidak membocorkan data sensitif, tapi
   pemegang token `ops` tetap bisa membaca seluruh workspace.
 
@@ -388,21 +368,18 @@ Tidak ada jalur dari agen ke executor.
 
 Ini didokumentasikan, bukan disembunyikan:
 
-- **Identitas per pengguna baru sebagian.** Token kini terikat ke principal server-side
-  (`data/principals.json` → `DEXTRA_OPS_PRINCIPAL`/`DEXTRA_AGENT_PRINCIPAL`), dan `create_plan`
-  merekam `requester_id`/`assignee_id` dari principal itu (bukan dari klien). Tetapi token
-  masih tidak punya expiry/revocation, dan resource-scope (mandat milik siapa) belum ditegakkan
-  — `execute_action`/`revoke_mandate` menerima mandate apa pun. Satu token = satu orang,
-  tapi pencabutan rotasi masih manual (ganti env var).
-- **Resource scope belum ada.** Satu scope `ops` berlaku global: `execute_action` dan
-  `revoke_mandate` menerima mandate apa pun tanpa memeriksa kepemilikan.
-- **Token belum punya expiry/revocation.** Rotasi = ganti environment variable.
+- **Identitas per pengguna server-side.** Sesi manusia terikat ke principal di server, dan `create_plan`
+  merekam `requester_id`/`assignee_id` dari principal itu (bukan dari klien). Roster lama `data/principals.json` sudah pensiun.
+  Sesi manusia bisa dicabut server-side; token gateway bearer (setup lokal) rotasinya masih manual lewat environment variable.
+- **Resource scope ada lewat kolom owner, dengan pengecualian baris lama.** Mandat mencatat `owner_principal_id`;
+  eksekusi oleh principal eksplisit hanya oleh pemilik, pencabutan hanya oleh pemilik/issuer. Baris lama tanpa pemilik
+  ditangani lewat jalur tenant+capability (eksekusi) dan kecocokan approver (pencabutan), bukan akses global tanpa tenant.
 - **Halaman admin belum berotoritas.** `/users`, `/permissions`, `/integrations` terkunci
   karena capability-nya belum punya backend.
 - **Workforce registry & specialist** masih demo: belum ada sumber data server, dan tidak
   dibangun dari prosa Markdown.
-- **Status produksi (A6-A9 → cutover):** v2 FastAPI + apps/web = PRODUCTION;
-  dashboard v1 digantikan; migration `data/*.json` ke database belum dilakukan — lihat `docs/MIGRATION_MAP.md`.
+- **Status produksi:** FastAPI + `apps/web` (landing/live-demo) dan dashboard statis perusahaan (`/dashboard/`) adalah jalur berjalan;
+  store JSON `data/*.json` sudah pensiun (bukan "belum dimigrasi" lagi) — lihat `docs/MIGRATION_MAP.md`.
 
 ## Dokumen rujukan
 
@@ -417,7 +394,7 @@ Ini didokumentasikan, bukan disembunyikan:
 | `docs/MONOREPO-MAP.md` | Struktur aktual vs target arsitektur |
 | `docs/REPOSITORY_AUDIT.md` | Audit kondisi aktual, penyimpangan, dan bug yang ditemukan |
 | `docs/MIGRATION_MAP.md` | Peta v1 → v2 per domain: strategi, risiko, verifikasi |
-| `docs/DATABASE_SCHEMA.md` | Skema 33 tabel (9 revisi, head `g6a3b4c5d6e7`; PG belum diverifikasi ulang sesi ini), index, batas transaksi, yang belum ada |
+| `docs/DATABASE_SCHEMA.md` | Skema database (jumlah tabel/revisi kanonik di `AGENTS.md` §2; PG belum diverifikasi ulang sesi ini), index, batas transaksi, yang belum ada |
 
 ## Author
 

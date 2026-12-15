@@ -137,24 +137,32 @@ server {
 - `scripts/seed-admin.py` defaults (path, password) are unsuitable as-is for
   production - see Prerequisites.
 
-### Local run (legacy MCP flow)
+### Local run (FastAPI topology)
+
+There is no legacy MCP-only flow. Locally, the pieces are the FastAPI backend
+(session probe decides live vs demo), the MCP handlers behind that gateway
+(optional, for Explorer), and this static dashboard:
 
 ```bash
-# terminal 1 - MCP server on 127.0.0.1:8765
+# terminal 1 - FastAPI backend on 127.0.0.1:8000 (after migrate + seed, see Prerequisites)
+./scripts/dev-api.sh
+
+# terminal 2 - MCP handlers behind the gateway (optional, for Explorer tools)
 pnpm run dev:mcp
 
-# terminal 2 - static dashboard on 127.0.0.1:8899
+# terminal 3 - static dashboard on 127.0.0.1:8899
 pnpm run dev:dashboard
 # http://127.0.0.1:8899
 ```
 
-Without a token the dashboard runs in **demo mode** and says so on every screen.
-The store starts empty - plans are only created through the assistant:
+Live = the backend session probe succeeds (`assets/js/enterprise/api.js`:
+`GET /auth/session`, then permissions). Without a valid session, or when the
+backend is unreachable, the dashboard runs in **demo mode** with labeled
+fixtures and says so on every screen; nothing in demo mode is recorded
+server-side. Persistence is the backend database (SQLAlchemy; PostgreSQL is
+the production target, SQLite the local fallback). The former `data/*.json`
+store is retired.
 
-```bash
-pnpm run demo:flow    # create -> approve -> execute, plus one waiting and one policy finding
-pnpm run demo:reset   # reseed the backend database (drops tables first)
-```
 
 Useful query parameters:
 
@@ -232,27 +240,26 @@ hand-rolls a table or a dialog.
 
 ## Route ↔ backend contract
 
-`sources.js` is the single source of truth for what backs each route. Every route declares its
-domain, its MCP tool(s), the repo modules that support it, and a state:
+`sources.js` is the route contract for this dashboard. Every route declares its
+domain, its gateway tool(s), the repo modules that support it, and a state.
+Tool handlers run behind the FastAPI gateway (`apps/mcp-server` →
+`backend/dextra`), so a `tool` name in `sources.js` resolves to the same
+backend data the API serves; there is no separate JSON-store state behind it.
 
 | State | Meaning |
 |---|---|
-| `live` | Renders real server data when the MCP server is running |
-| `partial` | Some data is real; the rest is demo because no list/aggregate tool exists |
-| `demo` | No backend surface exists yet: demo data only, and the UI says so |
+| `live` | Renders real server data when the backend session probe succeeds |
+| `partial` | Some data is real; the rest is demo because no list/aggregate surface exists |
+| `demo` | Demo fixture only, labeled DEMO on screen (shown when there is no valid backend session) |
 | `none` | Not a data route (login, forbidden, not-found) |
 
-Current split across 21 routes: **15 live · 3 partial · 0 demo · 3 non-data**.
-
-`/requests`, `/my-work`, and `/board` moved from `partial` to `live` once the server began
-recording `requester_id`/`assignee_id`; without a bound principal they degrade to the whole
-workspace and say so, which is a stated limitation rather than missing backend surface.
-
-There is no `demo` route left. Each one was either given a real backend surface or removed:
-`/workforce` now reads the roster through `list_specialists`; `/permissions` renders the
-capabilities the server reports for the token; `/users` and `/specialists` were deleted rather
-than filled, because the identity model has no per-user roles and the roster was already covered
-by `/workforce`.
+Current split across 31 routes in `sources.js`: **18 live · 3 partial · 7 demo · 3 non-data**
+(counted from the `state:` declarations). Demo routes: `/account`, `/access`,
+`/tokens`, `/data-management`, `/service-identities`, `/skills`, `/workflow`.
+Live vs demo is decided at runtime by the probe in
+`assets/js/enterprise/api.js` (`GET /auth/session`, then permissions), not by
+whether a local MCP process happens to be up. Demo fixtures are in-memory
+(`assets/js/enterprise/fixtures.js`), labeled DEMO, and never persisted.
 
 Each route also declares its `intents`: what the Copilot may offer while the operator is
 standing on that screen. The same rule applies: an intent may only name a tool that exists, a
@@ -260,7 +267,7 @@ compute that is implemented, and a route that is registered. `pnpm run test:dash
 build if any of those stops being true, so a chip can never be dead.
 
 `/integrations` renders this table in the UI, so the claim can be checked rather than trusted.
-Adding a route means adding an entry there; adding a tool to the MCP server means updating it.
+Adding a route means adding an entry there; adding a tool to the MCP-backed gateway means updating it.
 
 ## Copilot: one assistant, every route
 
@@ -271,8 +278,8 @@ it: the conversation does not.
 
 Two rules decide what it may do, and they are the product's rules:
 
-1. **It answers with what the server said.** `tool` intents call the same MCP bridge the page
-   uses. When the server is not live it refuses and says so; it never substitutes a plausible
+1. **It answers with what the server said.** `tool` intents call the same gateway bridge the page
+   uses (MCP handlers behind FastAPI). When the backend session probe is not live it refuses and says so; it never substitutes a plausible
    number. A governance product cannot ship an assistant that guesses.
 2. **It never decides.** `submit_approval`, `issue_mandate`, `execute_action` and
    `revoke_mandate` are unreachable from the assistant. Those intents are `handoff`: they open
@@ -284,7 +291,7 @@ Intent kinds, as declared per route in `sources.js`:
 | Kind | Behaviour |
 |---|---|
 | `answer` | Computed from the store the page already hydrated. No write. |
-| `tool` | Calls one MCP tool. Refuses when the server is not live. |
+| `tool` | Calls one gateway tool (handler behind FastAPI). Refuses when the backend session probe is not live. |
 | `go` | Navigates. |
 | `handoff` | Deliberately does not act; explains why a human must. |
 
@@ -297,8 +304,8 @@ page uses, which is why the two surfaces can never disagree.
 
 The dashboard never implies a backend call that did not happen.
 
-- `D.store.mode` is `demo` unless the local MCP server is detected.
-- In demo mode a persistent banner states the data is example data and no real operation runs.
+- `D.store.mode` is `demo` unless the backend session probe (`assets/js/enterprise/api.js`: `GET /auth/session`, then permissions) succeeds.
+- In demo mode a persistent banner states the data is example data and no real operation runs. Demo fixtures are labeled DEMO and are never written server-side.
 - Every state-changing action shows a toast that names demo vs live explicitly.
 - Metrics are derived from work packages and the audit log. No model performance metrics
   (accuracy, latency, utilisation) are invented: the backend does not expose them, so those
@@ -326,7 +333,7 @@ apps/dashboard/
   index.html               shell host
   assets/css/dashboard.css design system + all component styles
   assets/js/core.js        router, store, permissions, formatting, theme
-  assets/js/sources.js     route ↔ MCP tool ↔ module contract (route states)
+  assets/js/sources.js     route ↔ gateway tool ↔ module contract (route states)
   assets/js/data.js        demo dataset (org, plans, mandates, policies, audit)
   assets/js/ui.js          component library
   assets/js/shell.js       sidebar, topbar, breadcrumbs, tabs, command palette
@@ -341,13 +348,12 @@ apps/dashboard/
 
 Honest list of what is **not** finished, so it is not read as working:
 
-- **Storage is files, not a database.** Every mutation goes through the local MCP server and is
-  written to `data/*.json` (atomic write, serialized per file). It survives a refresh and a
-  restart, but there is no concurrency control beyond a single process, no transactions, and no
-  PostgreSQL yet: the schema for that exists in `database/` and has never been run against a
-  live database.
+- **Persistence is the backend database.** The former `data/*.json` store is retired.
+  Mutations go through FastAPI (MCP handlers behind the gateway included) into SQLAlchemy
+  storage: PostgreSQL is the production target, SQLite the local fallback. PostgreSQL has
+  not been re-verified in the current session; no claim is made for it here.
 - **Ownership is only partly recorded.** `requester_id`/`assignee_id` are filled by the server
-  from the principal bound to the token, so plans created before that binding have neither. Those
+  from the authenticated session principal, so plans created before that binding have neither. Those
   routes say so on screen instead of guessing.
 - **`/board` drag is deliberately local.** The column is governance state, and governance state is
   decided by the policy engine plus a human approval: not by dragging a card. Persisting a move
@@ -358,18 +364,19 @@ Honest list of what is **not** finished, so it is not read as working:
   so the page is gated and adapter status is descriptive only.
 - **Settings preferences are browser-local.** Organisation rules come from the server; theme and
   display choices do not.
-- **The token has no expiry and no revocation.** One token maps to one principal; rotating it means
-  changing an environment variable.
+- **Human sessions are server-side; gateway bearer tokens still rotate manually.** Login
+  sessions are issued, expired, and revocable by the backend. The local gateway bearer
+  tokens used by setup scripts still rotate by changing an environment variable.
 
 ## Tests
 
 ```bash
 pnpm run test:dashboard   # contract: no intent points at a missing tool/compute/route
-pnpm run test:e2e         # opens the real dashboard in Chrome, checks every route
+pnpm run test:e2e:dashboard  # opens the real dashboard in Chrome, checks every route (root test:e2e is the web Playwright suite)
 pnpm run test:all         # the full gate, including both of the above
 ```
 
-`test:e2e` needs a Chrome or Chromium install (`DEXTRA_CHROME` overrides the path). It starts the
+`test:e2e:dashboard` needs a Chrome or Chromium install (`DEXTRA_CHROME` overrides the path). It starts the
 MCP server and the static server itself if they are not already running, then fails on any runtime
 exception, any console error, or any route that renders an empty `#view-root`. It prints `LEWATI`
 and exits 0 when no browser is found, so CI without Chrome stays green: which is why it is not the

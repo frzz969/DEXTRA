@@ -8,19 +8,19 @@ Diperiksa pada: 6 November 2026. Angka di dokumen ini dihitung dari kode, bukan 
 
 ## 0. Mana yang benar-benar berjalan (jawaban singkat)
 
-Status resmi: **`apps/web` = PRODUCTION** (Next.js 16, 25 rute, terhubung FastAPI `/api/v1`, login sesi + CSRF, Explorer via MCP gateway). `apps/dashboard` (v1 SPA) telah dihapus. `apps/mcp-server` tetap dipakai `apps/web` (Explorer, audit). `backend/dextra` (FastAPI) adalah backend produksi.
+Status resmi: **satu origin** — `apps/web` = landing/live-demo di `/`, `apps/dashboard` statis = produk perusahaan di `/dashboard/`, FastAPI di `/api/v1` (topologi kanonik di `AGENTS.md` §2). Handler MCP di belakang gateway FastAPI. Hitungan router/tabel/migrasi mengikuti `AGENTS.md` §2 dan tidak disalin di sini.
 
 **PRODUCTION:**
-- `apps/web` (Next.js 16, 25 rute) → `backend/dextra` (FastAPI `/api/v1`, 16 router) + `apps/mcp-server` (JSON-RPC 127.0.0.1:8765, 19 tool untuk Explorer/audit).
+- `apps/web` (Next.js 16) → `backend/dextra` (FastAPI `/api/v1`; jumlah router kanonik di `AGENTS.md` §2) + `apps/mcp-server` (handler MCP di belakang gateway FastAPI, untuk Explorer/audit).
 - Login sesi (`/auth/login`, cookie httpOnly + CSRF) + mode demo (Bearer token env) bila tidak ada sesi.
-- State disimpan di PostgreSQL/SQLite via Alembic; `data/*.json` masih ada sebagai artefak legacy (belum dimigrasi, lihat `/data-management`).
+- State disimpan di PostgreSQL/SQLite via Alembic; store `data/*.json` retired (bukan jalur persistensi kedua).
 
 **Referensi / fondasi:**
-- `backend/dextra/**` (FastAPI, 16 router) + `database/` (Alembic, 33 tabel, 9 revisi head `g6a3b4c5d6e7` via `27ba08c94572`; PostgreSQL **belum diverifikasi ulang di sesi ini**) + `tests/` (pytest).
+- `backend/dextra/**` (FastAPI) + `database/` (Alembic; PostgreSQL **belum diverifikasi ulang di sesi ini**) + `tests/` (pytest). Jumlah-jumlah kanonik: `AGENTS.md` §2.
 - `apps/worker` (pemeliharaan berkala — expire mandate + rekap eksekusi macet; **bukan queue**).
 - `apps/telegram-adapter` (post-MVP).
 
-Yang **belum terbukti**: Docker, migrasi data `data/*.json` → PostgreSQL, LangGraph.
+Yang **belum terbukti**: Docker, LangGraph. (Store `data/*.json` retired; tidak ada migrasi data dari sana.)
 
 ---
 
@@ -29,17 +29,17 @@ Yang **belum terbukti**: Docker, migrasi data `data/*.json` → PostgreSQL, Lang
 | Area | Status | Catatan |
 |---|---|---|
 | TypeScript monorepo (pnpm workspaces) | ADA | `pnpm-workspace.yaml` → `["packages/*", "apps/*"]` (termasuk `apps/mcp-server`). `apps/web` ikut workspace: symlink berfungsi di NTFS drive `D:`. |
-| Domain packages (15) | ADA | contracts, store, policy-engine, plan, mandate-engine, executor, replay, ui, design-system, api-client, workflow, skill-registry, alerts, audit-export, **office-agent** |
+| Domain packages | ADA | contracts, policy-engine, plan, ui, design-system, api-client, workflow, skill-registry, alerts, audit-export, **office-agent** (historis retired: `mandate-engine`, `executor`, `replay` — commit `9b983da`) |
 | MCP gateway | ADA | `apps/mcp-server`, JSON-RPC di `127.0.0.1:8765`, 19 tool |
-| Dashboard v1 | **DIHAPUS** | `apps/dashboard` telah dihapus setelah cutover ke `apps/web`. |
-| Next.js + design-system | ADA | `apps/web` Next.js 16, 25 rute, styling token `packages/design-system` (tanpa Tailwind/shadcn). |
-| FastAPI + Pydantic | ADA | `backend/dextra` + `apps/api`, 16 router di `/api/v1`. |
-| PostgreSQL + SQLAlchemy + Alembic | **SEBAGIAN** | Skema + migrasi Alembic ada (33 tabel, 9 revisi head `g6a3b4c5d6e7` via `27ba08c94572`); PostgreSQL **belum diverifikasi ulang di sesi ini**; suite SQLite dijalankan di sesi ini |
+| Dashboard statis | **ADA** | Produk perusahaan di `/dashboard/`; peran kanonik di `AGENTS.md` §2. |
+| Next.js + design-system | ADA | `apps/web` Next.js 16 (41 `page.tsx`), styling token `packages/design-system`. |
+| FastAPI + Pydantic | ADA | `backend/dextra` + `apps/api` di `/api/v1` (jumlah router kanonik di `AGENTS.md` §2). |
+| PostgreSQL + SQLAlchemy + Alembic | **SEBAGIAN** | Skema + migrasi Alembic ada (hitungan kanonik di `AGENTS.md` §2); PostgreSQL **belum diverifikasi ulang di sesi ini** |
 | LangGraph | **BELUM** | Orkestrasi dipegang WorkBuddy, bukan LangGraph |
 | Worker | **ADA** | `apps/worker` — expire mandate + rekap eksekusi macet |
 | Tests Python | **ADA** | `tests/` pytest (unit, integration, security); PostgreSQL-only dilewati bila `DEXTRA_TEST_DATABASE_URL` tidak diset |
 
-**Kesimpulan:** satu jalur frontend (`apps/web`), satu backend (`backend/dextra` + `apps/mcp-server` untuk gateway Explorer). Tidak ada dua UI paralel.
+**Kesimpulan:** satu backend (`backend/dextra` + handler MCP di belakangnya), dua permukaan dengan peran jelas di satu origin (`AGENTS.md` §2).
 
 ---
 
@@ -49,23 +49,20 @@ Yang **belum terbukti**: Docker, migrasi data `data/*.json` → PostgreSQL, Lang
 dextra/
 ├── apps/
 │   ├── api/                entrypoint ASGI -> backend/dextra/main.py
-│   ├── web/                Next.js 16 (frontend utama): 25 rute, login sesi, Copilot, Explorer
+│   ├── web/                Next.js 16 (landing/live-demo di /): login sesi, Copilot, Explorer
+│   ├── dashboard/          dashboard statis perusahaan di /dashboard/
 │   ├── worker/             worker pemeliharaan
 │   ├── mcp-server/         gateway JSON-RPC + auth + origin policy
 │   └── telegram-adapter/   channel adapter (post-MVP)
 ├── backend/dextra/         FastAPI: core, database, models, repositories,
-│                           governance, mcp, modules (16 domain), main.py
-├── database/               migrations (Alembic, 9 revisi) + seeds
+│                           governance, mcp, modules, main.py
+├── database/               migrations (Alembic) + seeds
 ├── tests/                  pytest: unit, integration, security
 ├── infra/docker/           compose + Dockerfile.api + Dockerfile.web + init SQL audit
 ├── packages/
 │   ├── contracts/          skema Plan, Mandate, Approval, Audit, Execution, Risk
-│   ├── store/              repository + JSON file store + masking + seed
 │   ├── policy-engine/      rules, risk, time window, validator
 │   ├── plan/               builder, hash, validate
-│   ├── mandate-engine/     validate (siklus + scope)
-│   ├── executor/           eksekusi terkontrol
-│   ├── replay/             rekonstruksi jejak
 │   ├── alerts/             deteksi, retry, dedup notifikasi (transport palsu)
 │   ├── skill-registry/     validasi manifest skill (metadata; belum tersambung)
 │   ├── workflow/           registry definisi workflow + catatan run
@@ -74,7 +71,6 @@ dextra/
 │   ├── api-client/         bridge JSON-RPC (kanonik)
 │   └── office-agent/       Office Agent: rencana rute kantor
 ├── workbuddy/              agents/, knowledge/, mcp.json, connector-meta.json
-├── data/                   state runtime: plans, mandates, approvals, audit.jsonl, … (artefak legacy)
 ├── docs/                   PRD + audit + verifikasi
 ├── scripts/                dev-api.sh, dev-web.sh, migrate.sh, test-all.sh,
 │                           sync-packages.mjs, verify-packages.mjs
@@ -91,17 +87,17 @@ dextra/
 
 | Target | Aktual | Verdict |
 |---|---|---|
-| `apps/web` (Next.js) | `apps/web` (Next.js 16, 25 rute) | **ADA** — frontend utama, lulus `next build` + Playwright 26/26 |
-| `apps/api` (FastAPI) | `apps/api` → `backend/dextra/main.py` | **ADA** — `/api/v1`, 16 router, Pydantic (production) |
+| `apps/web` (Next.js) | `apps/web` (Next.js 16, 41 `page.tsx`) | **ADA** — landing/live-demo; verifikasi `cd apps/web && pnpm run build` |
+| `apps/api` (FastAPI) | `apps/api` → `backend/dextra/main.py` | **ADA** — `/api/v1`, Pydantic (production; jumlah router kanonik di `AGENTS.md` §2) |
 | `apps/worker` | `apps/worker` | **ADA** — expire mandate + rekap eksekusi macet |
 | `packages/ui` | `packages/ui` (kanonik) | **SESUAI** — satu sumber, diverifikasi `scripts/verify-packages.mjs` |
 | `packages/design-system` | `packages/design-system` (token CSS + `tokens.json`) → disalin ke `apps/web` | **SESUAI** — 44 token, satu kontrak, light + dark |
 | `packages/api-client` | `packages/api-client` (kanonik) | **SESUAI** — satu bridge JSON-RPC |
 | `packages/contracts` | `packages/contracts` | **SESUAI** |
-| `backend/dextra/modules/*` | `backend/dextra/modules/` — 16 domain | **SESUAI** — approvals, audit, auth, execution, identity, mandates, office_agent, overview, policies, security_center, service_accounts, skills, tasks, tokens, workforce, workflows |
-| `backend/dextra/governance` | `backend/dextra/governance/` + `policy-engine` + `mandate-engine` | **SETARA** — TS dan Python berbagi kontrak, bukan logika yang disalin |
+| `backend/dextra/modules/*` | `backend/dextra/modules/` | **SESUAI** — satu router per modul di `main.py` (jumlah kanonik di `AGENTS.md` §2) |
+| `backend/dextra/governance` | `backend/dextra/governance/` + `policy-engine` (TS) | **SETARA** — berbagi kontrak; mandate-engine TS retired (`9b983da`) |
 | `backend/dextra/mcp` | `backend/dextra/mcp/` + `apps/mcp-server` | **SETARA** — registry Python dibandingkan ke `authorization.ts` oleh `tests/security/test_authorization_parity.py` |
-| `database/migrations` | `database/migrations/` (Alembic, 33 tabel, 9 revisi head `g6a3b4c5d6e7` via `27ba08c94572`) + `database/seeds/seed.py` | **ADA** — PostgreSQL **belum diverifikasi ulang di sesi ini** |
+| `database/migrations` | `database/migrations/` (Alembic; hitungan kanonik di `AGENTS.md` §2) + `database/seeds/seed.py` | **ADA** — PostgreSQL **belum diverifikasi ulang di sesi ini** |
 | `tests/` (pytest) | `tests/` pytest **dan** `packages/*/tests`, `apps/mcp-server/tests` (node:test) | **ADA** — dua runner, keduanya dijalankan `scripts/test-all.mjs` |
 | `infra/docker` | `infra/docker/` — compose, Dockerfile.api, Dockerfile.web, init SQL | **ADA** — belum pernah di-build; Docker tidak tersedia di mesin ini |
 | `pnpm-workspace.yaml` + Turborepo + uv (§11.3) | `pnpm-workspace.yaml` (deklarasi) + pnpm + pip | **BERBEDA** — package manager yang benar-benar dipakai sekarang pnpm; belum ada Turborepo; Python memakai pip, bukan uv |
@@ -115,25 +111,25 @@ atau diuji.
 
 ## 4. Rute apps/web → modul backend
 
-25 rute di `apps/web/app/` masing-masing memanggil backend nyata (`/api/v1` atau MCP gateway), tanpa data contoh:
+`apps/web` memiliki 41 `page.tsx` (terverifikasi dengan `find apps/web -name page.tsx | wc -l`); halaman memanggil backend nyata (`/api/v1` atau gateway MCP di belakangnya). Contoh rute:
 
 `/`, `/account`, `/access`, `/admin`, `/agents`, `/analytics`, `/approvals`, `/assistant`, `/audit`, `/board`, `/data-management`, `/executions`, `/explorer`, `/login`, `/mandates`, `/office-agent`, `/office-agent/[planId]`, `/policies`, `/security`, `/skills`, `/skills/[slug]`, `/tokens`, `/work-packages`, `/workflows`, `/workflows/runs`, `/_not-found`.
 
-Verifikasi: `cd apps/web && pnpm run build && pnpm run test:e2e` (Playwright, backend:8001 + MCP:8765).
+Verifikasi: `cd apps/web && pnpm run build && pnpm run test:e2e` (Playwright; backend:8001 adalah port khusus konfigurasi e2e di `apps/web/playwright.config.ts`, bukan backend dev lokal :8000; MCP:8765).
 
 ---
 
 ## 5. Satu jalur, bukan dua
 
-Sebelum cutover: jalur v1 (`apps/dashboard` + `apps/mcp-server`) sebagai production dan jalur v2 (`apps/web` + `backend/dextra`) sebagai fondasi non-prod berdampingan. Setelah cutover (6 November 2026): `apps/dashboard` dihapus, `apps/web` adalah satu-satunya frontend. `apps/mcp-server` tetap dipakai oleh `apps/web` (Explorer + audit) — bukan duplikasi, karena MCP gateway tetap satu proses yang dibagikan.
+Topologi kanonik satu origin (`AGENTS.md` §2): dashboard statis adalah produk perusahaan di `/dashboard/`, `apps/web` adalah landing/live-demo di `/`, dan handler MCP berjalan di belakang gateway FastAPI yang sama. Bukan dua jalur produk yang bersaing.
 
 Yang masih **belum** benar, dan tidak disembunyikan:
 
 | Belum | Akibatnya |
 |---|---|
-| PostgreSQL **belum diverifikasi ulang di sesi ini**; suite SQLite dijalankan di sini | Skema + migrasi Alembic ada (33 tabel, 9 revisi); klaim verifikasi PG lama tidak dipertahankan tanpa bukti sesi ini; PG di CI dilewati bila `DEXTRA_TEST_DATABASE_URL` tidak diset. |
+| PostgreSQL **belum diverifikasi ulang di sesi ini** | Skema + migrasi Alembic ada (hitungan kanonik di `AGENTS.md` §2); klaim verifikasi PG lama tidak dipertahankan tanpa bukti sesi ini; PG di CI dilewati bila `DEXTRA_TEST_DATABASE_URL` tidak diset. |
 | Docker belum tersedia | `infra/docker/*` belum pernah di-build. Berkasnya ada, tapi belum dieksekusi. |
-| Data `data/*.json` belum dimigrasi | `apps/web` menampilkan artefak legacy sebagai informasi (`/data-management`), bukan sebagai sumber data utama. Tidak ada jalur impor dari state v1. |
+| Store `data/*.json` retired | Persistensi hanya database backend; tidak ada jalur impor dari state JSON lama. |
 | LangGraph belum dipakai | Orkestrasi masih dipegang WorkBuddy. |
 
 ---
@@ -148,10 +144,10 @@ node -e "console.log(require('./package.json').workspaces.join(', '))"
 # 19 tool MCP yang diklaim
 grep -o "case '[a-z_]*'" apps/mcp-server/src/handlers.ts | sort -u | wc -l
 
-# 25 rute Next.js + typecheck
+# 41 page.tsx Next.js + typecheck
 cd apps/web && pnpm run build && pnpm run typecheck
 
-# regresi per-rute (butuh backend:8001 + MCP:8765)
+# regresi per-rute (butuh backend e2e :8001 — khusus konfigurasi Playwright, bukan backend dev :8000 — + MCP:8765)
 cd apps/web && pnpm run test:e2e
 
 # salinan package tidak menyimpang dari sumber kanonik (gagal = exit 1)

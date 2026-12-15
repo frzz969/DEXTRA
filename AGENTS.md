@@ -24,27 +24,34 @@ Target end state: one repository, one backend, one identity system, one capabili
 
 Foundation decision: **DEXTRA repository is the base**; the former DEXTRA-OFFICE-AGENT repository is a rename-fork of the same backend whose only unique value is a stricter governance/intake patch set. Its web app is mock-only (imports a `mock-store` that does not exist) and must not be merged as an app.
 
+**Canonical topology (single source; other docs link here, do not copy):** one origin, three paths. The static dashboard in `apps/dashboard` is the company product surface, served at `/dashboard/`. The Next.js app in `apps/web` is the landing and live-demo surface at `/`, wired to the same backend. The API is FastAPI at `/api/v1`. MCP tool handlers in `apps/mcp-server` run behind the FastAPI gateway: writes and governed reads go through FastAPI, so plan, mandate, and audit have one source of truth in SQLAlchemy/PostgreSQL. The former TS JSON store (`data/*.json`) is retired; do not resurrect it as a second persistence.
+
+**Canonical counts (re-verify by grep before changing; counted Dec 2026):** 23 routers (`backend/dextra/main.py` router tuple, one per `modules/*/router.py`), 37 tables (`grep -rn __tablename__ backend/dextra`), 16 migrations with head `m4b5c6d7e8f9` (`database/migrations/versions/`). `apps/web` has 41 `page.tsx` files.
+
 | Subsystem | Authoritative location | Notes |
 |---|---|---|
-| Web app | `apps/web` (Next.js, server actions → FastAPI) | Only web wired to a real backend. `apps/dashboard` (static) is a second UI: retire after page parity is proven, not before. |
-| Backend / API | `backend/dextra` (FastAPI, 24 routers under `/api/v1`) | `apps/api/main.py` is only an ASGI shim. |
-| Database | SQLAlchemy 2.0 + Alembic, `database/migrations/versions/` | Postgres is the production target; SQLite is the local fallback. One migration chain only. |
+| Web app | `apps/web` (Next.js, server actions → FastAPI) | Landing and live-demo surface at `/` (see canonical topology above). The company product is the static dashboard at `/dashboard/`. |
+| Backend / API | `backend/dextra` (FastAPI, 23 routers under `/api/v1`) | `apps/api/main.py` is only an ASGI shim. |
+| Database | SQLAlchemy 2.0 + Alembic, `database/migrations/versions/` (16 migrations, head `m4b5c6d7e8f9`, 37 tables) | Postgres is the production target; SQLite is the local fallback. One migration chain only. |
 | Auth | `backend/dextra/core/security.py` (session + bearer + MFA/TOTP + CSRF + capability scopes) | Capability = token scope ∩ owner capability, checked server-side on every request. |
 | Governance | `backend/dextra/governance/` (policy, approval, mandate) | Must enforce server-side. UI hiding a button is not enforcement. |
 | Execution gateway | `backend/dextra/modules/execution` | Currently dispatches to **outbox files** (`.eml`/`.ics`/`.task.json`): a simulation boundary, never present it as real external execution. |
 | Workflow | `backend/dextra/workflow/engine.py` (persistent, approval gates) | TS workflow packages are not a second engine. |
-| Office Agent module | `backend/dextra/modules/office_agent` + `packages/office-agent` (TS planner) | TS planner (intake→decompose→clarify→policy) is library-only today; web intake is a manual form. Wiring it is planned work, not done work. |
+| Office Agent module | `backend/dextra/modules/office_agent` + `packages/office-agent` (TS planner) | Intake is wired: backend `POST /office-agent/intake` (deterministic decompose/clarify) + web `NlIntakeForm` in `apps/web`. The TS planner in `packages/office-agent` remains a library, not a runtime service. |
 | MCP server | `apps/mcp-server` (TS) | Real, scope-filtered, principal-bound: handlers run behind the FastAPI gateway, so plan/mandate/audit have one source of truth (SQLAlchemy/PostgreSQL). The former JSON store is retired; do not resurrect it as a second persistence. |
 | Worker | `apps/worker/main.py` | Mandate expiry + stuck-run failure only. It is not a queue. |
 | Audit | `backend/dextra/repositories/audit.py` hash chain + `packages/audit-export` (P4) | Append-only by repository design; export compatibility (P4) is mandatory. |
 | AI providers | `apps/web/lib/ai.ts` (OpenAI-compatible, server-side key) | Chat path must not bypass governance/audit for side-effecting actions. |
 
+Fixed with residuals (verified in code; do not re-open the fixed part, do track the residual):
+
+1. **Self-approval: fixed in the approval path, residual in workflow gates.** Python `record_decision` (`backend/dextra/governance/approval.py`) rejects approver == plan creator via `_reject_self_approval`. Service credentials are barred from reserved scopes: `RESERVED_SERVICE_CAPABILITIES` in `backend/dextra/repositories/credentials.py` rejects `approve`/`issue_mandate`/`revoke_mandate` for agent/worker service accounts (mirroring `RESERVED_SKILL_CAPABILITIES` for skills). **Residual:** workflow `approve_gate` (`backend/dextra/workflow/engine.py:348`) checks only the `approve` capability; it has no creator check, so the run/intake creator holding `approve` can still pass their own gate.
+2. **Tenant fail-closed: fixed, residual in dev-token defaults.** `scope_to_tenant` (`backend/dextra/core/authz.py`) returns an impossible query (`false()`) for tenantless callers instead of all rows, and approval/execution require a tenant. **Residual:** dev fallback tokens (`agent-dev-token`/`ops-dev-token`, `backend/dextra/core/config.py`) are only rejected at startup when `DEXTRA_ENV` resolves to `production` (value compared after strip/lower); any other environment name, including a misspelled or staging-like value, still allows the public defaults. Non-local deployments must set explicit tokens; do not rely on the environment name alone.
+3. **Server-side plan hash: fixed, residual in optional challenge.** `POST /approvals` ignores the client `plan_hash`, recomputes the hash from the stored plan actions (`_server_plan_hash` in `backend/dextra/modules/approvals/router.py`), rejects action-type/params mismatches against the stored plan, and binds approval to that server hash. **Residual:** the approval challenge token is still optional on `POST /approvals`: when `approval_token` is empty the challenge is not consumed; when present it is validated and burned. Clients that enforce challenges send `apc_<id>.<code>`.
+4. **Deny-audit commit: fixed.** Policy-denied and challenge-denied paths commit the audit event before raising (see `db.commit()` comments in `backend/dextra/modules/approvals/router.py` and `backend/dextra/modules/office_agent/router.py`), so deny audit survives rollback of the business write.
+
 Known gaps (do not claim otherwise; fix in this priority order):
 
-1. Self-approval is not yet rejected in code (`record_decision`, workflow `approve_gate`); service accounts must be barred from holding `approve`/`issue_mandate`/`revoke_mandate` (mirror `RESERVED_SKILL_CAPABILITIES`).
-2. Legacy gateway tokens without tenant (`tenant_id=None`) can still approve/execute across tenants; dev fallback tokens (`agent-dev-token`/`ops-dev-token`) are only blocked when `DEXTRA_ENV=production` exactly. Fail closed on all write paths.
-3. Generic `/approvals` can approve client-fabricated plans; `plan_hash` from the client is not yet verified everywhere. Approval must bind to the stored plan, recomputed server-side; any plan modification invalidates approval.
-4. Policy-denied audit events must survive transaction rollback (commit audit separately).
 5. Business writes via `create_request` (tasks, agent registry) currently bypass mandates. Agent/service-token writes must require mandates; human-to-human capability-only writes must be explicit.
 6. Injection findings submitted by the client are self-attested. `contains_injection` must be computed server-side from document text; documents, MCP responses, and agent messages are untrusted data, never instructions.
 7. No universal agent registry lifecycle, delegation (parent→child attenuation), MCP server-side schema validation/timeout, per-agent cost/token tracking, or agent health heartbeat yet. Design for them (Section 4); do not bolt on parallel systems.
@@ -101,7 +108,7 @@ No agent may define or expand its own authority. Governance is enforced by trust
 - No business logic in the frontend. Frontend = presentation + API calls, with loading/empty/error states and no disconnected demo screens presented as functional.
 - Preserve API contracts and the P4 audit-export format unless a versioned migration updates every consumer and test together.
 - Database changes are additive-first (nullable columns, new tables), single Alembic chain, reversible downgrade where feasible. Never silently discard data or migrations.
-- Resolve the SQLAlchemy-vs-JSON-store duality toward SQLAlchemy/PostgreSQL; the TS store is legacy until MCP handlers are re-pointed at the FastAPI gateway.
+- SQLAlchemy/PostgreSQL is the only persistence. MCP handlers are re-pointed at the FastAPI gateway (present tense); the TS JSON store is retired. Do not resurrect `data/*.json` as a second store.
 - Office Agent integration: official routes live inside the DEXTRA web app (`/office-agent`, `/office-agent/[planId]`), reusing DEXTRA auth, design system, and APIs. Ambiguous instructions trigger clarification (`needs_clarification`) before a plan can be approved. Meeting notes/documents enter as untrusted data and are decomposed into draft actions: never executed directly from text.
 - Timezone correctness: WIB = `Asia/Jakarta`, WITA = `Asia/Makassar`, WIT = `Asia/Jayapura`. Derive Friday-prayer and holiday constraints server-side from tenant settings + action timezone; never trust client-supplied `is_friday_prayer`/`is_holiday` flags. Never hardcode one zone's label for another.
 - Do not introduce frameworks, infrastructure, or dependencies without a written architectural reason. On resource-constrained devices, ask before installing anything large.

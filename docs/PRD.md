@@ -2,11 +2,11 @@
 ## Product Requirements Document (PRD)
 ### Version 2.0.0 — Full Product Specification
 
-**Product Name:** DEXTRA  
-**Product Category:** Governed Enterprise AI Workforce & Operations Platform  
-**Document Status:** Target Product Specification  
-**Previous Baseline:** DEXTRA PRD v1.4.0  
-**Implementation Approach:** Incremental Migration with Functional Parity  
+**Product Name:** DEXTRA
+**Product Category:** Governed Enterprise AI Workforce & Operations Platform
+**Document Status:** Target Product Specification
+**Previous Baseline:** DEXTRA PRD v1.4.0
+**Implementation Approach:** Incremental Migration with Functional Parity
 **Primary Principle:** Baca boleh otomatis, tulis harus lewat mandat.
 
 ---
