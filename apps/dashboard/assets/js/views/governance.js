@@ -884,7 +884,9 @@
         eyebrow: 'Governance · Policies',
         title: 'Policies',
         desc: 'Aturan yang dievaluasi Policy Validator sebelum manusia melihat work package. Setiap blokir harus dapat ditelusuri ke satu aturan dan satu reason code.',
-        actions: (canEdit ? '<button class="btn btn--primary" id="new-policy"><span class="material-symbols-outlined">add</span>Kebijakan baru</button>' : '') +
+        actions: (canEdit ? (store.mode === 'live'
+          ? '<button class="btn btn--primary" id="new-policy" disabled aria-disabled="true" title="Backend belum menyediakan POST /policies"><span class="material-symbols-outlined">add</span>Kebijakan baru · Belum tersedia di API</button>'
+          : '<button class="btn btn--primary" id="new-policy"><span class="material-symbols-outlined">add</span>Kebijakan baru</button>') : '') +
           '<a class="btn btn--secondary" href="#/audit"><span class="material-symbols-outlined">receipt_long</span>Audit</a>'
       }) +
       (canEdit ? '' : '<div class="banner banner--info u-mb-4"><span class="material-symbols-outlined">lock</span>' +
@@ -974,7 +976,59 @@
         });
         var edit = document.getElementById('edit-policy');
         if (edit) edit.addEventListener('click', function () {
-          ui.toast('Editor kebijakan belum tersedia di prototipe ini. Perubahan aturan harus melalui backend tata kelola.', 'warning', 4600);
+          /* Editor wired to backend PATCH /policies/{slug} (PolicyUpdate:
+           * title, scope, is_active, rules_json, change_note). Live rows carry
+           * slug+rules_json from core.js mapping; demo rows edit locally and
+           * are labeled (demo). rules_json is sent only when changed, because
+           * any non-null value creates a new PolicyVersion server-side. */
+          var slug = p.slug || p.id;
+          var rulesNow = p.rules_json || '';
+          ui.modal({
+            title: 'Ubah kebijakan · ' + p.id,
+            subtitle: store.mode === 'live' ? 'Perubahan disimpan lewat PATCH /api/v1/policies/' + slug : 'Mode demo — perubahan hanya lokal',
+            body:
+              ui.field({ id: 'pe-title', label: 'Judul', required: true, control: '<input class="input" id="pe-title" value="' + esc(p.title || p.name) + '">' }) +
+              ui.field({ id: 'pe-scope', label: 'Cakupan', required: true, control: '<input class="input" id="pe-scope" value="' + esc(p.scope || '') + '">' }) +
+              ui.field({ id: 'pe-active', label: 'Status', control: ui.select('pe-active', [{ value: 'true', label: 'Aktif' }, { value: 'false', label: 'Nonaktif' }], p.active ? 'true' : 'false') }) +
+              ui.field({ id: 'pe-rules', label: 'Aturan (rules_json)', hint: 'JSON. Kosongkan bila versi aturan tidak diubah; perubahan membuat PolicyVersion baru.', control: '<textarea class="textarea policy-editor__rules" id="pe-rules" rows="6">' + esc(rulesNow) + '</textarea>' }) +
+              ui.field({ id: 'pe-note', label: 'Catatan perubahan', control: '<input class="input" id="pe-note" placeholder="Alasan perubahan (tersimpan di versi baru)">' }),
+            footer: '<button class="btn btn--secondary" data-dismiss>Batal</button><button class="btn btn--primary" id="pe-save">Simpan</button>',
+            onMount: function (node, ov) {
+              node.querySelector('#pe-save').addEventListener('click', function () {
+                var title = node.querySelector('#pe-title').value.trim();
+                var scope = node.querySelector('#pe-scope').value.trim();
+                var active = node.querySelector('#pe-active').value === 'true';
+                var rules = node.querySelector('#pe-rules').value;
+                var note = node.querySelector('#pe-note').value.trim();
+                if (!title || !scope) { ui.toast('Judul dan cakupan wajib diisi.', 'warning'); return; }
+                var payload = { title: title, scope: scope, is_active: active, change_note: note };
+                if (rules !== rulesNow) {
+                  if (rules.trim()) { try { JSON.parse(rules); } catch (e) { ui.toast('rules_json bukan JSON valid: ' + e.message, 'warning'); return; } }
+                  payload.rules_json = rules;
+                }
+                if (store.mode !== 'live') {
+                  p.name = title; p.title = title; p.scope = scope; p.active = active; p.is_active = active;
+                  if (payload.rules_json !== undefined) {
+                    p.rules_json = rules;
+                    try { var r = JSON.parse(rules || '{}'); p.desc = r.desc || r.description || p.desc || ''; p.category = r.category || p.category || ''; if (r.severity === 'blocking' || r.severity === 'warning') p.severity = r.severity; } catch (e) {}
+                  }
+                  p.updated = new Date().toISOString(); p.by = D.session.user.name;
+                  ov.close(); ui.toast(p.id + ' diperbarui (demo).', 'success'); D.router.render(); return;
+                }
+                if (!p.slug) { ui.toast('Slug kebijakan tidak tersedia dari API; perubahan tidak dikirim.', 'warning'); return; }
+                var btn = node.querySelector('#pe-save'); btn.disabled = true;
+                D.api.rest('PATCH', '/api/v1/policies/' + encodeURIComponent(p.slug), payload).then(function (r) {
+                  p.title = r.title || title; p.name = p.title; p.scope = r.scope || scope;
+                  p.is_active = r.is_active; p.active = r.is_active !== false;
+                  if (payload.rules_json !== undefined) p.rules_json = payload.rules_json;
+                  ov.close(); D.router.render();
+                }).catch(function (err) {
+                  btn.disabled = false;
+                  ui.toast('Simpan kebijakan gagal: ' + ((err && err.message) || 'network') + (err && err.status ? ' (HTTP ' + err.status + ')' : ''), 'warning', 4600);
+                });
+              });
+            }
+          });
         });
       });
     });
@@ -994,7 +1048,18 @@
           body: 'Perubahan kebijakan memengaruhi validasi semua work package berikutnya. Setiap perubahan dicatat di audit trail.<br><br><b>' + esc(p.name) + '</b><br><span class="muted">' + esc(p.desc) + '</span>'
         }).then(function (r) {
           if (!r || !r.ok) { input.checked = !next; return; }
-          if (store.mode === 'live') { input.checked = !next; ui.toast('Perubahan kebijakan belum tersedia di API lokal.', 'warning'); return; }
+          if (store.mode === 'live') {
+            if (!p.slug) { input.checked = !next; ui.toast('Slug kebijakan tidak tersedia dari API; perubahan tidak dikirim.', 'warning'); return; }
+            input.disabled = true;
+            D.api.rest('PATCH', '/api/v1/policies/' + encodeURIComponent(p.slug), { is_active: next, change_note: '' }).then(function (r) {
+              p.is_active = r.is_active; p.active = r.is_active !== false;
+              D.router.render();
+            }).catch(function (err) {
+              input.disabled = false; input.checked = !next;
+              ui.toast('Perubahan kebijakan gagal: ' + ((err && err.message) || 'network') + (err && err.status ? ' (HTTP ' + err.status + ')' : ''), 'warning', 4600);
+            });
+            return;
+          }
           p.active = next;
           p.updated = new Date().toISOString();
           p.by = D.session.user.name;
@@ -1006,8 +1071,8 @@
     });
 
     var np = root.querySelector('#new-policy');
-    if (np) np.addEventListener('click', function () {
-      ui.toast('Pembuatan kebijakan baru memerlukan backend tata kelola. Belum tersedia di prototipe.', 'warning', 4600);
+    if (np && store.mode !== 'live') np.addEventListener('click', function () {
+      ui.toast('Pembuatan kebijakan baru memerlukan backend tata kelola. Belum tersedia di prototipe (demo).', 'warning', 4600);
     });
   };
 })();

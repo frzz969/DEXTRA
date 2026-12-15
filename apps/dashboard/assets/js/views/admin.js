@@ -255,8 +255,8 @@
         '<div class="card u-mt-4"><div class="card__head"><div><h2>Kebijakan aktif</h2><p>Ringkas, kelola di halaman Policies</p></div>' +
         '<div class="spacer"></div><a class="btn btn--secondary btn--sm" href="#/policies">Buka policies</a></div>' +
         '<div class="card__body card__body--flush">' + store.policies.slice(0, 4).map(function (p) {
-          return '<div class="row u-px-4 u-py-3" style="border-bottom:1px solid var(--border)">' +
-            '<span class="mono tiny faint" style="width:64px">' + esc(p.id) + '</span>' +
+          return '<div class="row row--border-b u-px-4 u-py-3">' +
+            '<span class="mono tiny faint w-64">' + esc(p.id) + '</span>' +
             '<span class="small fill">' + esc(p.name) + '</span>' +
             (p.active ? '<span class="badge badge--success">aktif</span>' : '<span class="badge badge--outline">nonaktif</span>') + '</div>';
         }).join('') + '</div></div>';
@@ -292,9 +292,9 @@
         '<div class="card__body"><div class="grid grid--2">' +
           [['light', 'Terang', 'Permukaan putih, kontras tinggi untuk ruang kerja terang.'],
            ['dark', 'Gelap', 'Permukaan gelap untuk kerja malam dan layar besar.']].map(function (o) {
-            return '<button class="card card--pad" data-theme-opt="' + o[0] + '" style="text-align:left;border-color:' + (t === o[0] ? 'var(--brand-500)' : 'var(--border)') + '">' +
+            return '<button class="card card--pad theme-opt' + (t === o[0] ? ' is-sel' : '') + '" data-theme-opt="' + o[0] + '">' +
               '<div class="row u-gap-2 u-mb-2">' +
-                '<span style="width:38px;height:26px;border-radius:6px;border:1px solid var(--border);background:' + (o[0] === 'dark' ? '#16161f' : '#ffffff') + '"></span>' +
+                '<span class="theme-swatch theme-swatch--' + (o[0] === 'dark' ? 'dark' : 'light') + '"></span>' +
                 '<span class="small strong">' + o[1] + '</span>' +
                 (t === o[0] ? '<span class="spacer"></span><span class="badge badge--brand">aktif</span>' : '') +
               '</div><p class="tiny muted lh-15">' + esc(o[2]) + '</p></button>';

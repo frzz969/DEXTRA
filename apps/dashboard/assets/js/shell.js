@@ -143,7 +143,7 @@
     if (!allowed) {
       return '<button type="button" class="nav-item is-disabled" data-denied="' + esc(item.title) + '" aria-label="' + esc(item.title) + ': tidak ada akses untuk peran Anda" title="Peran Anda tidak memiliki akses ke halaman ini">' +
         '<span class="material-symbols-outlined" aria-hidden="true">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' +
-        '<span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">lock</span></button>';
+        '<span class="material-symbols-outlined fs-15" aria-hidden="true">lock</span></button>';
     }
     return '<a class="nav-item" href="#' + item.path + '" data-nav="' + item.path + '" aria-label="' + esc(item.title) + '" title="' + esc(item.title) + '">' +
       '<span class="material-symbols-outlined" aria-hidden="true">' + item.icon + '</span><span class="nav-item__label">' + esc(item.title) + '</span>' + count + '</a>';
@@ -199,10 +199,10 @@
       '<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-expanded="' + (document.body.classList.contains('is-collapsed') ? 'false' : 'true') + '" aria-controls="sidebar" aria-label="Ciutkan atau lebarkan sidebar" title="Ciutkan atau lebarkan sidebar"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>' +
       '<div class="sidebar__scroll">' +
         NAV.map(function (g) { return navGroupHtml(g, savedGroups, activePath); }).join('') +
-        '<div class="nav-group" style="margin-bottom:4px">' +
-          '<div style="margin:0 10px;padding:7px 9px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;gap:6px" title="Semua layanan listen di 127.0.0.1. Sesi manusia memakai cookie httpOnly; token ops MCP disimpan di sessionStorage saja.">' +
-            '<span class="material-symbols-outlined" style="font-size:14px;color:var(--success-600)">shield_lock</span>' +
-            '<span style="font-size:10.5px;font-weight:600;color:var(--muted)">Local-only · 127.0.0.1</span>' +
+        '<div class="nav-group nav-group--tight">' +
+          '<div class="local-badge" title="Semua layanan listen di 127.0.0.1. Sesi manusia memakai cookie httpOnly; token ops MCP disimpan di sessionStorage saja.">' +
+            '<span class="material-symbols-outlined fs-14 text-success">shield_lock</span>' +
+            '<span class="local-badge__text">Local-only · 127.0.0.1</span>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -243,7 +243,7 @@
     return '<button class="user-chip" data-user-menu>' +
       '<span class="avatar">' + esc(U.initials(session.displayName())) + '</span>' +
       '<span class="user-chip__meta"><b>' + esc(session.displayName()) + '</b><span>' + esc(session.subtitle()) + '</span></span>' +
-      '<span class="material-symbols-outlined" style="font-size:16px;color:var(--faint);margin-left:auto">unfold_more</span>' +
+      '<span class="material-symbols-outlined fs-16 icon-faint u-ml-auto">unfold_more</span>' +
       '</button>';
   }
 
@@ -316,10 +316,10 @@
         '<button class="icon-btn" id="theme-toggle" aria-label="Ganti tema" title="Ganti tema"><span class="material-symbols-outlined">' + (D.theme.get() === 'dark' ? 'light_mode' : 'dark_mode') + '</span></button>' +
         '<button class="icon-btn" id="notif-btn" aria-label="Notifikasi" title="Notifikasi"><span class="material-symbols-outlined">notifications</span>' +
           (store.unreadCount() ? '<span class="icon-btn__dot"></span>' : '') + '</button>' +
-        '<div class="vdivider" style="height:24px;margin:0 4px"></div>' +
-        '<button class="user-chip" id="topbar-user" style="padding-right:2px"><span class="avatar">' + esc(U.initials(session.displayName())) + '</span>' +
+        '<div class="vdivider vdivider--sm"></div>' +
+        '<button class="user-chip user-chip--flush" id="topbar-user"><span class="avatar">' + esc(U.initials(session.displayName())) + '</span>' +
           '<span class="user-chip__meta hide-sm"><b>' + esc(session.displayName()) + '</b><span>' + esc(session.subtitle()) + '</span></span>' +
-          '<span class="material-symbols-outlined" style="font-size:16px;color:var(--faint)">expand_more</span></button>' +
+          '<span class="material-symbols-outlined fs-16 icon-faint">expand_more</span></button>' +
       '</div>';
 
     document.getElementById('theme-toggle').addEventListener('click', function () {
@@ -356,7 +356,7 @@
     items.push({ sep: true });
     items.push({ text: 'Tandai semua dibaca', icon: 'done_all', onClick: function () { store.notifications.forEach(function (n) { n.read = true; }); paintTopbar(); ui.toast('Semua notifikasi ditandai dibaca.', 'success'); } });
     ui.menu(anchor, items, {
-      head: '<div class="menu__head row"><div style="flex:1"><div class="small strong">Notifikasi</div><div class="tiny muted">' + store.unreadCount() + ' belum dibaca</div></div></div>'
+      head: '<div class="menu__head row"><div class="fill"><div class="small strong">Notifikasi</div><div class="tiny muted">' + store.unreadCount() + ' belum dibaca</div></div></div>'
     });
   }
 
@@ -478,17 +478,17 @@
     var ov = ui.modal({
       title: '', body: '',
       onMount: function (node, handle) {
-        node.classList.remove('modal'); node.classList.add('cmdk'); node.style.maxWidth = '560px';
+        node.classList.remove('modal'); node.classList.add('cmdk', 'cmdk--wide');
         node.innerHTML = '<input class="cmdk__input" placeholder="Cari halaman, work package, mandat, kebijakan…" id="cmdk-input">' +
           '<div class="cmdk__list" id="cmdk-list"></div>' +
-          '<div class="card__foot" style="border-top:1px solid var(--border);border-bottom:0;border-radius:0 0 16px 16px">' +
+          '<div class="card__foot cmdk__foot">' +
           '<span class="tiny faint">↑↓ pilih · ↵ buka · esc tutup</span><div class="spacer"></div><span class="tiny faint">Pencarian lokal</span></div>';
         var input = node.querySelector('#cmdk-input');
         var list = node.querySelector('#cmdk-list');
         var active = 0;
         function paint() {
           var items = build(input.value);
-          if (!items.length) { list.innerHTML = '<div class="empty" style="padding:28px"><p class="small muted">Tidak ada hasil untuk "' + esc(input.value) + '".</p></div>'; return; }
+          if (!items.length) { list.innerHTML = '<div class="empty empty--pad-lg"><p class="small muted">Tidak ada hasil untuk "' + esc(input.value) + '".</p></div>'; return; }
           var lastKind = null;
           list.innerHTML = items.map(function (it, i) {
             var head = it.kind !== lastKind ? '<div class="cmdk__group">' + esc(it.kind) + '</div>' : '';
@@ -583,7 +583,7 @@
       '<b>Data v1 belum terhubung.</b> Sesi API aktif, tetapi gateway MCP (127.0.0.1:8765) belum menerima token ops, ' +
       'jadi work package, mandat, eksekusi, dan audit tidak terbaca. Angka kosong di halaman ini berarti ' +
       '<i>tidak ada sumber</i>, bukan berarti tidak ada pekerjaan. ' +
-      '<a href="#/login" style="text-decoration:underline">Pasang token ops di halaman masuk</a>.</div>';
+      '<a href="#/login" class="link-underline">Pasang token ops di halaman masuk</a>.</div>';
     page.insertBefore(el, page.firstChild);
   }
 

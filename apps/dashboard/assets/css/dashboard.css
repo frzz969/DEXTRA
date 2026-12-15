@@ -983,6 +983,40 @@ body.is-bare .page { max-width: none; }
 .tl-dot--sm { width: 18px; height: 18px; }
 .spec-avatar--sm { width: 30px; height: 30px; border-radius: 8px; }
 .policy-row:last-child { border-bottom: 0 !important; }
+/* Replacement classes for former inline styles in shell/ui/admin/explorer views.
+   Data-driven inline styles remain only where a value is computed at runtime
+   (chart geometry, bar widths, timebar segments, column widths from callers). */
+.u-ml-auto { margin-left: auto; }
+.icon-faint { color: var(--faint); }
+.nav-group--tight { margin-bottom: 4px; }
+.local-badge {
+  margin: 0 10px; padding: 7px 9px; border-radius: 8px; background: var(--surface-2);
+  border: 1px solid var(--border); display: flex; align-items: center; gap: 6px;
+}
+.local-badge__text { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.vdivider--sm { height: 24px; margin: 0 4px; }
+.user-chip--flush { padding-right: 2px; }
+.cmdk--wide { max-width: 560px; }
+.cmdk__foot { border-top: 1px solid var(--border); border-bottom: 0; border-radius: 0 0 16px 16px; }
+.empty--pad-lg { padding: 28px; }
+.text-default { color: var(--text); }
+.avatar-stack { display: flex; }
+.avatar-stack__item { border: 2px solid var(--surface); }
+.avatar-stack__overlap { margin-left: -6px; }
+.w-60 { width: 60px; }
+.w-64 { width: 64px; }
+.theme-opt { text-align: left; }
+.theme-opt.is-sel { border-color: var(--brand-500); }
+.theme-swatch {
+  width: 38px; height: 26px; border-radius: 6px; border: 1px solid var(--border); display: inline-block; flex: 0 0 auto;
+}
+.theme-swatch--dark { background: #16161f; }
+.theme-swatch--light { background: #ffffff; }
+.section-label { text-transform: uppercase; letter-spacing: .06em; }
+.search-field { position: relative; }
+.search-field__icon { position: absolute; left: 10px; top: 9px; color: var(--text-3); }
+.col-check { width: 36px; }
+.policy-editor__rules { font-family: var(--font-mono, monospace); }
 
 /* assistant thread */
 .msg { display: flex; gap: 9px; align-items: flex-start; width: 100%; }

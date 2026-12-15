@@ -205,7 +205,7 @@
     return out + '</tbody></table></div>';
   };
   ui.errorState = function (message, retryLabel) {
-    return '<div class="empty"><div class="empty__icon text-danger" style="background:var(--danger-100)"><span class="material-symbols-outlined">cloud_off</span></div>' +
+    return '<div class="empty"><div class="empty__icon empty__icon--danger text-danger"><span class="material-symbols-outlined">cloud_off</span></div>' +
       '<h3>Data tidak dapat dimuat</h3><p>' + esc(message || 'Server lokal tidak merespons. Tidak ada tindakan yang dijalankan.') + '</p>' +
       (retryLabel ? '<button class="btn btn--secondary" data-retry><span class="material-symbols-outlined">refresh</span>' + esc(retryLabel) + '</button>' : '') + '</div>';
   };
@@ -242,7 +242,7 @@
         if (state.page > maxPage) state.page = maxPage;
         paged = data.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
       }
-      var head = '<tr>' + (opts.selectable ? '<th style="width:36px"><label><input type="checkbox" class="checkbox" data-check-all aria-label="Pilih semua baris"></label></th>' : '') +
+      var head = '<tr>' + (opts.selectable ? '<th class="col-check"><label><input type="checkbox" class="checkbox" data-check-all aria-label="Pilih semua baris"></label></th>' : '') +
         columns.map(function (c) {
           var sortable = c.sortable !== false && c.key;
           var aria = state.sort === c.key ? ' aria-sort="' + (state.dir === 'asc' ? 'ascending' : 'descending') + '"' : '';
@@ -253,7 +253,7 @@
 
       var body;
       if (!paged.length) {
-        body = '<tr><td colspan="' + (columns.length + (opts.selectable ? 1 : 0)) + '" style="padding:0">' +
+        body = '<tr><td colspan="' + (columns.length + (opts.selectable ? 1 : 0)) + '" class="u-p-0">' +
           (opts.empty || ui.empty({ title: 'Tidak ada hasil', body: 'Ubah filter atau kata kunci pencarian.', icon: 'search_off' })) + '</td></tr>';
       } else {
         body = paged.map(function (r, i) {
@@ -511,7 +511,7 @@
     var risk = D.RISK[p.risk] ? p.risk : 'low';
     var href = '#/work-packages/' + encodeURIComponent(p.plan_id);
     if (p.status === 'READY' || p.status === 'NEEDS_REVIEW') href = '#/review/' + encodeURIComponent(p.plan_id);
-    return '<a class="plan-row" href="' + href + '" style="display:block;padding:12px 16px;border-bottom:1px solid var(--border)">' +
+    return '<a class="plan-row" href="' + href + '">' +
       '<div class="row items-start u-gap-3">' +
         '<div class="fill minw-0">' +
           '<div class="row u-gap-2 u-mb-1">' +
@@ -519,7 +519,7 @@
             D.planStatusBadge(p) +
             (risk === 'high' || risk === 'critical' ? D.riskBadge(risk) : '') +
           '</div>' +
-          '<div class="small strong truncate" style="color:var(--text)">' + esc(p.intent) + '</div>' +
+          '<div class="small strong truncate text-default">' + esc(p.intent) + '</div>' +
           '<div class="tiny muted u-mt-1">' + esc((D.store.specialist(p.specialist) || {}).name || '-') + ' · ' + U.rel(p.created_at) + '</div>' +
         '</div>' +
         (opts.action === false ? '' : '<span class="material-symbols-outlined text-faint u-mt-1 fs-17">chevron_right</span>') +
@@ -527,8 +527,8 @@
   };
 
   ui.avatarStack = function (names) {
-    return '<div style="display:flex">' + names.slice(0, 3).map(function (n, i) {
-      return '<span class="avatar avatar--sm" style="margin-left:' + (i ? '-6px' : '0') + ';border:2px solid var(--surface)" title="' + esc(n) + '">' + esc(U.initials(n)) + '</span>';
+    return '<div class="avatar-stack">' + names.slice(0, 3).map(function (n, i) {
+      return '<span class="avatar avatar--sm avatar-stack__item' + (i ? ' avatar-stack__overlap' : '') + '" title="' + esc(n) + '">' + esc(U.initials(n)) + '</span>';
     }).join('') + '</div>';
   };
 

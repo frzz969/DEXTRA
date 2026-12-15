@@ -131,7 +131,7 @@
   }
 
   function relationBlock(title, body) {
-    return '<div class="u-mt-4"><div class="tiny muted u-mb-2" style="text-transform:uppercase;letter-spacing:.06em">' + esc(title) + '</div>' + body + '</div>';
+    return '<div class="u-mt-4"><div class="tiny muted u-mb-2 section-label">' + esc(title) + '</div>' + body + '</div>';
   }
 
   function notFound(text) {
@@ -170,7 +170,7 @@
             'Mandat',
             mandates.length
               ? mandates.map(function (m) {
-                  return '<div class="row u-gap-2 u-py-1" style="border-bottom:1px solid var(--border)">' +
+                  return '<div class="row row--border-b u-gap-2 u-py-1">' +
                     '<span class="mono tiny">' + esc(m.mandate_id) + '</span>' +
                     badge(m.status, statusTone(m.status)) +
                     '<span class="tiny muted">berakhir ' + esc(new Date(m.expires_at).toLocaleString('id-ID')) + '</span>' +
@@ -229,7 +229,7 @@
             'Eksekusi di bawah mandat ini',
             rows.length
               ? rows.map(function (e) {
-                  return '<div class="row u-gap-2 u-py-1" style="border-bottom:1px solid var(--border)">' +
+                  return '<div class="row row--border-b u-gap-2 u-py-1">' +
                     '<span class="mono tiny">' + esc(e.action_id) + '</span>' +
                     badge(e.result, statusTone(String(e.result).toUpperCase())) +
                     '<span class="tiny muted">' + esc(e.executed_at) + '</span>' +
@@ -355,8 +355,8 @@
     shell.innerHTML =
       '<div class="card u-mb-3 u-p-3">' +
         '<div class="row u-gap-2 flex-wrap">' +
-          '<div class="fill search-grow" style="position:relative">' +
-            '<span class="material-symbols-outlined fs-18" style="position:absolute;left:10px;top:9px;color:var(--text-3)">search</span>' +
+          '<div class="fill search-grow search-field">' +
+            '<span class="material-symbols-outlined fs-18 search-field__icon">search</span>' +
             '<input id="ex-q" class="input input--icon" placeholder="Cari di ' + esc(state.entity.label) + '…" autocomplete="off">' +
           '</div>' +
           '<div class="row u-gap-1" id="ex-tabs"></div>' +
@@ -383,7 +383,7 @@
     function renderPager(total) {
       var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       var page = Math.floor(state.offset / PAGE_SIZE) + 1;
-      return '<div class="row u-gap-2 u-mt-3" style="align-items:center">' +
+      return '<div class="row u-gap-2 u-mt-3">' +
         '<button class="btn btn--ghost btn--sm" data-page="prev"' + (state.offset <= 0 ? ' disabled' : '') + '>Sebelumnya</button>' +
         '<span class="tiny muted">Halaman ' + page + ' dari ' + pages + ' · ' + total.toLocaleString('id-ID') + ' baris</span>' +
         '<button class="btn btn--ghost btn--sm" data-page="next"' + (state.offset + PAGE_SIZE >= total ? ' disabled' : '') + '>Berikutnya</button>' +
@@ -418,7 +418,7 @@
         return;
       }
 
-      var head = '<tr>' + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') + '<th style="width:60px"></th></tr>';
+      var head = '<tr>' + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') + '<th class="w-60"></th></tr>';
       var html = rows.map(function (r) {
         var cells = cols.map(function (c) {
           var out = c.render ? c.render(r) : val(r[c.key]);
