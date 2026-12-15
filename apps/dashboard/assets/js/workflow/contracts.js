@@ -8,11 +8,13 @@
  * berhasil.
  *
  * Tidak ada URL yang dipanggil dari berkas ini. Tidak ada token atau rahasia.
- * Vocabulary selaras dengan packages/workflow (read-only) dan
- * packages/contracts/src/workflow.ts (StepType code|reasoning, RunStatus
- * queued|running|waiting_reasoning|completed|failed|cancelled), diperluas
- * untuk kebutuhan UI: waiting_approval, human_approval, tool, condition,
- * checkpoint.
+ * Vocabulary berkas ini adalah kontrak lokal dashboard: status run
+ * mencerminkan backend workflow engine (backend/dextra/workflow/engine.py,
+ * mis. waiting_approval), dan tipe langkah UI (agent, human_approval, tool,
+ * condition, checkpoint) adalah label tampilan dashboard di atas kontrak
+ * tersebut. packages/contracts/src/workflow.ts tetap memegang StepType
+ * code|reasoning dan RunStatus queued|running|waiting_reasoning|completed|
+ * failed|cancelled sebagai skema deklarasi terpisah; tidak ada packages/workflow.
  */
 (function () {
   'use strict';

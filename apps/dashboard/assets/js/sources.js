@@ -31,7 +31,10 @@
     plan: { path: 'packages/plan', role: 'Penyusunan rencana + hash parameter' },
     'mcp-server': { path: 'apps/mcp-server', role: 'Gateway JSON-RPC 127.0.0.1:8765' },
     workbuddy: { path: 'workbuddy', role: 'Orkestrasi, 4 agen, knowledge' },
-    'telegram-adapter': { path: 'apps/telegram-adapter', role: 'Channel adapter (post-MVP)' }
+    'telegram-adapter': { path: 'apps/telegram-adapter', role: 'Channel adapter (post-MVP)' },
+    governance: { path: 'backend/dextra/governance', role: 'Policy, approval, mandate (backend)' },
+    execution: { path: 'backend/dextra/modules/execution', role: 'Execution gateway (backend)' },
+    audit: { path: 'backend/dextra/modules/audit', role: 'Audit log + verifikasi (backend)' }
   };
 
   var ROUTES = [
@@ -97,7 +100,7 @@
       ] },
 
     { route: '/execution', label: 'Execution History', domain: 'Manajemen kerja', state: 'live',
-      tools: ['list_executions'], modules: ['executor', 'replay'],
+      tools: ['list_executions'], modules: ['execution'],
       note: 'Dibaca dari list_executions. Work package diturunkan dari mandat, bukan disimpan di hasil.',
       intents: [
         { id: 'ex.recent', label: 'Eksekusi terakhir', kind: 'answer', compute: 'executions' },
@@ -113,7 +116,7 @@
       ] },
 
     { route: '/analytics', label: 'Analytics', domain: 'Intelligence', state: 'live',
-      tools: ['list_executions'], modules: ['executor'],
+      tools: ['list_executions'], modules: ['execution'],
       note: 'Ringkasan dihitung server dari rekaman eksekusi (summary pada list_executions), bukan di browser dan bukan dari potongan halaman. Latensi terukur; token dan biaya bernilai null selama adapter masih tiruan.',
       intents: [
         { id: 'an.success', label: 'Berapa tingkat keberhasilan?', kind: 'answer', compute: 'executionStats' },
@@ -138,7 +141,7 @@
       ] },
 
     { route: '/approvals', label: 'Approval Inbox', domain: 'Tata kelola', state: 'live',
-      tools: ['list_plans', 'get_plan', 'submit_approval'], modules: ['policy-engine', 'mandate-engine'],
+      tools: ['list_plans', 'get_plan', 'submit_approval'], modules: ['policy-engine', 'governance'],
       note: 'Antrean dari list_plans berstatus READY/NEEDS_REVIEW; keputusan memakai submit_approval.',
       intents: [
         { id: 'ap.pending', label: 'Apa yang menunggu keputusan?', kind: 'answer', compute: 'awaiting' },
@@ -164,7 +167,7 @@
       ] },
 
     { route: '/mandates', label: 'Mandates', domain: 'Tata kelola', state: 'live',
-      tools: ['list_mandates', 'get_mandate', 'execute_action', 'revoke_mandate'], modules: ['mandate-engine', 'executor'],
+      tools: ['list_mandates', 'get_mandate', 'execute_action', 'revoke_mandate'], modules: ['governance', 'execution'],
       note: 'Daftar dari list_mandates; eksekusi dan pencabutan dipicu dari drawer mandat.',
       intents: [
         { id: 'mn.active', label: 'Mandat aktif', kind: 'answer', compute: 'mandates' },
@@ -174,7 +177,7 @@
       ] },
 
     { route: '/audit', label: 'Audit Trail', domain: 'Tata kelola', state: 'live',
-      tools: ['get_audit_log'], modules: ['replay'],
+      tools: ['get_audit_log'], modules: ['audit'],
       note: 'Append-only di sisi server; dashboard hanya membaca.',
       intents: [
         { id: 'au.recent', label: 'Peristiwa terakhir', kind: 'tool', tool: 'get_audit_log', args: { limit: 10 } },

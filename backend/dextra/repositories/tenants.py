@@ -28,23 +28,6 @@ class TenantNotFound(LookupError):
     pass
 
 
-def update_tenant_status(db: Session, tenant_id: str, status: str) -> Tenant:
-    """Ubah status tenant. Implementasi nyata (sebelumnya tidak ada jalur ubah)."""
-    if status not in ("active", "suspended", "disabled"):
-        raise ValueError(f"status tenant tidak dikenal: {status}")
-    tenant = require_active_tenant_or_any(db, tenant_id)
-    tenant.status = status
-    db.flush()
-    return tenant
-
-
-def require_active_tenant_or_any(db: Session, tenant_id: str) -> Tenant:
-    tenant = get_tenant(db, tenant_id)
-    if tenant is None:
-        raise TenantNotFound(tenant_id)
-    return tenant
-
-
 @dataclass(frozen=True)
 class TenantPrincipal:
     """Konteks pemanggil yang sudah diverifikasi di dalam satu tenant."""
@@ -75,15 +58,6 @@ def get_tenant(db: Session, tenant_id: str) -> Tenant | None:
 
 def get_tenant_by_slug(db: Session, slug: str) -> Tenant | None:
     return db.scalar(select(Tenant).where(Tenant.slug == slug))
-
-
-def require_active_tenant(db: Session, tenant_id: str) -> Tenant:
-    tenant = get_tenant(db, tenant_id)
-    if tenant is None:
-        raise TenantNotFound(tenant_id)
-    if not tenant.is_active():
-        raise TenantNotFound(tenant_id)
-    return tenant
 
 
 def ensure_system_role(db: Session, name: str) -> Role:
@@ -182,14 +156,6 @@ def list_memberships_for_user(db: Session, user_id: str) -> list[Membership]:
     return list(
         db.scalars(
             select(Membership).where(Membership.user_id == user_id).order_by(Membership.created_at)
-        ).all()
-    )
-
-
-def list_tenant_members(db: Session, tenant_id: str) -> list[Membership]:
-    return list(
-        db.scalars(
-            select(Membership).where(Membership.tenant_id == tenant_id).order_by(Membership.created_at)
         ).all()
     )
 

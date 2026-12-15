@@ -28,13 +28,14 @@ Status per 3 November 2026. Commit acuan: `2f3daf2` + pekerjaan v2 di atasnya.
 | Perilaku sekarang | `apps/web` 41 `page.tsx`, data dari `/api/v1`, login sesi + CSRF; dashboard statis memakai probe sesi backend yang sama, fixture demo berlabel bila tanpa sesi | |
 | Perilaku target | Sama — capai (peran per permukaan di `AGENTS.md` §2) | |
 | Strategi | Satu origin, dua permukaan dengan peran berbeda (`AGENTS.md` §2): dashboard perusahaan + landing/live-demo web; backend dan sesi sama |
-| Dependensi | `packages/design-system` (token), `packages/ui` (komponen), `packages/api-client` | |
+| Dependensi | `packages/design-system` (token), `packages/api-client`; `packages/ui` **retired** (commit `0e33fd2`) | |
 | Risiko | Peran permukaan tertukar di dokumentasi; mitigasi: topologi kanonik tunggal di `AGENTS.md` §2 |
 | Verifikasi | `cd apps/web && pnpm run build`; halaman menampilkan data API nyata; tanpa API menampilkan "tidak tersedia", bukan data contoh; e2e web via `pnpm run test:e2e` | |
 
-Yang sudah dikerjakan: `packages/ui`, `packages/design-system`, `packages/api-client`
+Yang sudah dikerjakan: `packages/design-system`, `packages/api-client`
 sekarang memegang sumber kanonik, dan dashboard memakainya lewat salinan yang
-diverifikasi (`scripts/verify-packages.mjs`).
+diverifikasi (`scripts/verify-packages.mjs`). `packages/ui` sudah **retired**
+(commit `0e33fd2`) dan tidak lagi memegang sumber kanonik apa pun.
 
 ## 2. Backend API
 

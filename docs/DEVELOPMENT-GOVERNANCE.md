@@ -103,7 +103,7 @@ Dua lane tidak boleh menulis pada path yang sama. Jika terpaksa, kerjakan beruru
 | --- | --- | --- |
 | `packages/contracts/**` | Orchestrator | **Beku setelah G1.** Hanya Orchestrator mengubah |
 | `packages/policy-engine/**` | Lane A | |
-| `packages/mandate-engine/**` | Lane A | |
+| `packages/mandate-engine/**` | — | **Retired** (commit `9b983da`); mandate authority lives in `backend/dextra/governance/` |
 | `packages/audit/**` | Lane B | |
 | `packages/mock-services/**` | Lane B | |
 | `apps/mcp-server/src/tools/**` | Lane A | |

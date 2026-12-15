@@ -29,7 +29,7 @@ Yang **belum terbukti**: Docker, LangGraph. (Store `data/*.json` retired; tidak 
 | Area | Status | Catatan |
 |---|---|---|
 | TypeScript monorepo (pnpm workspaces) | ADA | `pnpm-workspace.yaml` → `["packages/*", "apps/*"]` (termasuk `apps/mcp-server`). `apps/web` ikut workspace: symlink berfungsi di NTFS drive `D:`. |
-| Domain packages | ADA | contracts, policy-engine, plan, ui, design-system, api-client, workflow, skill-registry, alerts, audit-export, **office-agent** (historis retired: `mandate-engine`, `executor`, `replay` — commit `9b983da`) |
+| Domain packages | ADA | contracts, policy-engine, plan, design-system, api-client, skill-registry, alerts, audit-export, **office-agent** (historis retired: `mandate-engine`, `executor`, `replay` — commit `9b983da`; `ui`, `workflow` — retired, commit `0e33fd2`) |
 | MCP gateway | ADA | `apps/mcp-server`, JSON-RPC di `127.0.0.1:8765`, 19 tool |
 | Dashboard statis | **ADA** | Produk perusahaan di `/dashboard/`; peran kanonik di `AGENTS.md` §2. |
 | Next.js + design-system | ADA | `apps/web` Next.js 16 (41 `page.tsx`), styling token `packages/design-system`. |
@@ -65,8 +65,8 @@ dextra/
 │   ├── plan/               builder, hash, validate
 │   ├── alerts/             deteksi, retry, dedup notifikasi (transport palsu)
 │   ├── skill-registry/     validasi manifest skill (metadata; belum tersambung)
-│   ├── workflow/           registry definisi workflow + catatan run
-│   ├── ui/                 komponen reusable (kanonik)
+│   ├── workflow/           **Retired** (commit `0e33fd2`); workflow engine di `backend/dextra/workflow/`
+│   ├── ui/                 **Retired** (commit `0e33fd2`)
 │   ├── design-system/      token warna/ruang/radius (kanonik; disalin ke apps/web)
 │   ├── api-client/         bridge JSON-RPC (kanonik)
 │   └── office-agent/       Office Agent: rencana rute kantor
@@ -90,8 +90,8 @@ dextra/
 | `apps/web` (Next.js) | `apps/web` (Next.js 16, 41 `page.tsx`) | **ADA** — landing/live-demo; verifikasi `cd apps/web && pnpm run build` |
 | `apps/api` (FastAPI) | `apps/api` → `backend/dextra/main.py` | **ADA** — `/api/v1`, Pydantic (production; jumlah router kanonik di `AGENTS.md` §2) |
 | `apps/worker` | `apps/worker` | **ADA** — expire mandate + rekap eksekusi macet |
-| `packages/ui` | `packages/ui` (kanonik) | **SESUAI** — satu sumber, diverifikasi `scripts/verify-packages.mjs` |
-| `packages/design-system` | `packages/design-system` (token CSS + `tokens.json`) → disalin ke `apps/web` | **SESUAI** — 44 token, satu kontrak, light + dark |
+| `packages/ui` | **Retired** (commit `0e33fd2`) | **Retired** — tidak lagi ada di repo; komponen UI hidup di `apps/web`/`apps/dashboard` |
+| `packages/design-system` | `packages/design-system` (token CSS + `tokens.json`) → disalin ke `apps/web` | **SESUAI** — 86 token, satu kontrak, light + dark |
 | `packages/api-client` | `packages/api-client` (kanonik) | **SESUAI** — satu bridge JSON-RPC |
 | `packages/contracts` | `packages/contracts` | **SESUAI** |
 | `backend/dextra/modules/*` | `backend/dextra/modules/` | **SESUAI** — satu router per modul di `main.py` (jumlah kanonik di `AGENTS.md` §2) |

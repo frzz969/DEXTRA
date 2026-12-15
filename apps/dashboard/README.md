@@ -44,9 +44,12 @@ wildcard - see `.env.example` and `backend/dextra/main.py`).
 3. **Seed + first admin.** `python database/seeds/seed.py` creates the base
    data (including the `kenari` tenant). The first real admin user is created
    by the existing backend script `scripts/seed-admin.py` - run it after the
-   seed, and note two things before doing so: the script contains a hardcoded
-   backend path from its author's machine (adjust it to this checkout), and it
-   sets a default password (change it at first login). Do not invent a
+   seed. The script resolves the backend relative to its own location
+   (`Path(__file__).parent.parent / "backend"`), so it works from any checkout
+   location, and it is env-gated (`b21cdc3`): `DEXTRA_SEED_ADMIN_PASSWORD` is
+   required from the environment and there is no default password in the repo
+   (unset = the script exits with an error). `DEXTRA_SEED_ADMIN_EMAIL`
+   overrides the default admin email `admin@dextra.local`. Do not invent a
    registration endpoint; there is none.
 4. **Backend running.** `uvicorn dextra.main:app` from `backend/`, or the
    `apps/api/main.py` ASGI shim. Health check: `GET /health`.
@@ -134,8 +137,8 @@ server {
   `D.api.rest(...)`, whose base is fixed where `core.js` creates the client;
   a cross-origin `apiBase` does not retarget them. The one-origin topology
   avoids the issue for the recommended deployment.
-- `scripts/seed-admin.py` defaults (path, password) are unsuitable as-is for
-  production - see Prerequisites.
+- `scripts/seed-admin.py` is env-gated (relative backend path, required
+  `DEXTRA_SEED_ADMIN_PASSWORD`, no default password) - see Prerequisites.
 
 ### Local run (FastAPI topology)
 

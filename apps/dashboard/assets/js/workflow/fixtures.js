@@ -11,10 +11,14 @@
  * Timestamp dipatok agar tampilan stabil; tidak ada waktu "sekarang".
  * Tidak ada kredensial, host, atau rahasia di berkas ini.
  *
- * Kosakata selaras packages/workflow (read-only): langkah dideklarasikan
- * statis, depends_on menegakkan urutan; engine server (packages/workflow)
- * membedakan step code|reasoning, sedangkan UI mengenal agent|human_approval|
- * tool|condition|checkpoint. Keduanya sengaja tidak dicampuradukkan di sini.
+ * Kosakata berkas ini adalah kontrak lokal dashboard untuk mode demo:
+ * langkah dideklarasikan statis dan dependsOn menandai urutan tampilan.
+ * Engine server yang hidup adalah backend/dextra/workflow/engine.py
+ * (status waiting_approval, gate human_approval); skema deklarasi
+ * packages/contracts/src/workflow.ts mengenal step code|reasoning secara
+ * terpisah. Tipe langkah UI di sini (agent|human_approval|tool|condition|
+ * checkpoint) adalah label dashboard, bukan tipe engine, dan tidak ada
+ * packages/workflow.
  */
 (function () {
   'use strict';
