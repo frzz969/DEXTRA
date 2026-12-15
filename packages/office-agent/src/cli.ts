@@ -6,18 +6,82 @@
  *     --principal usr_nadia --request "Tindak lanjuti notulen rapat" \
  *     --doc data/documents/notulen-rapat.md --assume-time 09:00
  *
+ * Context files default to <repo>/data/{org,contacts,calendar}.json
+ * (or $DEXTRA_DATA_DIR); override with --data-dir / --org-file /
+ * --contacts-file / --calendar-file. The returned plan is printed,
+ * not persisted; persist it via the backend API.
+ *
  * Gunanya bukan demo: tanpa CLI, satu-satunya cara menguji alur ini adalah
  * lewat MCP yang belum terdaftar. Dengan CLI, alurnya bisa dijalankan hari ini
  * dan hasilnya diperiksa mata sendiri.
  */
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { getRepoRoot } from '../../store/src/index.ts';
-
+import type { Org } from '../../contracts/src/index.ts';
+import type { PlannerContext } from './types.ts';
 import { runOfficeAgent } from './run.ts';
 
+/** Repo root derived from this file: packages/office-agent/src -> repo. */
+function repoRoot(): string {
+  return resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+}
+
+function dataDir(flag: string | null): string {
+  const configured = flag ?? (process.env.DEXTRA_DATA_DIR?.trim() ? process.env.DEXTRA_DATA_DIR : null);
+  if (configured === null) return resolve(repoRoot(), 'data');
+  return isAbsolute(configured) ? resolve(configured) : resolve(repoRoot(), configured);
+}
+
+async function readJson(path: string): Promise<unknown> {
+  return JSON.parse(await readFile(path, 'utf8')) as unknown;
+}
+
+/** CLI reads seed JSON files by path directly; no package dependency involved. */
+async function loadContext(args: CliArgs): Promise<PlannerContext> {
+  const dir = dataDir(args.dataDir);
+  const orgRaw = await readJson(args.orgFile ?? resolve(dir, 'org.json'));
+  if (typeof orgRaw !== 'object' || orgRaw === null) throw new Error('file org bukan objek JSON');
+  const org = orgRaw as Record<string, unknown>;
+  if (typeof org.org_id !== 'string' || !Array.isArray(org.timezones)) throw new Error('file org kurang org_id/timezones');
+  const officeHours = (typeof org.office_hours === 'object' && org.office_hours !== null ? org.office_hours : {}) as Record<string, unknown>;
+  const prayer = (typeof org.friday_prayer === 'object' && org.friday_prayer !== null ? org.friday_prayer : {}) as Record<string, unknown>;
+  const orgValue: Org = {
+    org_id: org.org_id as Org['org_id'],
+    timezones: (org.timezones as unknown[]).filter((v): v is string => typeof v === 'string'),
+    office_hours: { start: String(officeHours.start ?? '08:00'), end: String(officeHours.end ?? '17:00') },
+    friday_prayer: { start: String(prayer.start ?? '11:30'), end: String(prayer.end ?? '13:00') },
+    holidays: Array.isArray(org.holidays) ? (org.holidays as unknown[]).filter((v): v is string => typeof v === 'string') : [],
+    approval_matrix_version: String(org.approval_matrix_version ?? '1.0'),
+    contract_version: String(org.contract_version ?? '1.0.0'),
+  };
+  const contactsRaw = await readJson(args.contactsFile ?? resolve(dir, 'contacts.json'));
+  if (!Array.isArray(contactsRaw)) throw new Error('file contacts bukan array JSON');
+  const contacts = contactsRaw.flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null) return [];
+    const c = entry as Record<string, unknown>;
+    if (typeof c.contact_id !== 'string' || typeof c.display_name !== 'string') return [];
+    return [{ contact_id: c.contact_id, display_name: c.display_name, masked_address: typeof c.masked_address === 'string' ? c.masked_address : '', department: typeof c.department === 'string' ? c.department : '' }];
+  });
+  const calendarRaw = await readJson(args.calendarFile ?? resolve(dir, 'calendar.json')).catch(() => ({ events: [] }));
+  const events = Array.isArray(calendarRaw) ? calendarRaw : (calendarRaw as { events?: unknown }).events;
+  const calendarEvents = Array.isArray(events)
+    ? events.flatMap((entry) => {
+        if (typeof entry !== 'object' || entry === null) return [];
+        const e = entry as Record<string, unknown>;
+        if (typeof e.event_id !== 'string' || typeof e.title !== 'string' || typeof e.start_at !== 'string' || typeof e.end_at !== 'string' || typeof e.timezone !== 'string') return [];
+        return [{ event_id: e.event_id, title: e.title, start_at: e.start_at, end_at: e.end_at, timezone: e.timezone, attendees: Array.isArray(e.attendees) ? (e.attendees as unknown[]).filter((v): v is string => typeof v === 'string') : [] }];
+      })
+    : [];
+  return { org: orgValue, contacts, calendarEvents };
+}
+
 interface CliArgs {
+  dataDir: string | null;
+  orgFile: string | null;
+  contactsFile: string | null;
+  calendarFile: string | null;
   principal: string | null;
   requestId: string;
   instruction: string;
@@ -30,6 +94,10 @@ interface CliArgs {
 
 function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = {
+    dataDir: null,
+    orgFile: null,
+    contactsFile: null,
+    calendarFile: null,
     principal: null,
     requestId: `req_cli_${Date.now()}`,
     instruction: '',
@@ -43,6 +111,22 @@ function parseArgs(argv: string[]): CliArgs {
     const flag = argv[index];
     const next = argv[index + 1];
     switch (flag) {
+      case '--data-dir':
+        args.dataDir = next ?? null;
+        index += 1;
+        break;
+      case '--org-file':
+        args.orgFile = next ?? null;
+        index += 1;
+        break;
+      case '--contacts-file':
+        args.contactsFile = next ?? null;
+        index += 1;
+        break;
+      case '--calendar-file':
+        args.calendarFile = next ?? null;
+        index += 1;
+        break;
       case '--principal':
         args.principal = next ?? null;
         index += 1;
@@ -94,7 +178,7 @@ async function main(): Promise<void> {
   const document =
     args.doc === null
       ? undefined
-      : { filename: args.doc.split(/[\\/]/).pop() ?? 'dokumen.txt', content: await readFile(resolve(getRepoRoot(), args.doc), 'utf8') };
+      : { filename: args.doc.split(/[\\/]/).pop() ?? 'dokumen.txt', content: await readFile(resolve(repoRoot(), args.doc), 'utf8') };
 
   const result = await runOfficeAgent(
     {
@@ -104,6 +188,7 @@ async function main(): Promise<void> {
       ...(document === undefined ? {} : { document }),
     },
     {
+      context: await loadContext(args),
       ...(args.assumeTime === null ? {} : { assumptions: { time_of_day: args.assumeTime, ...(args.duration === null ? {} : { duration_minutes: args.duration }) } }),
       ...(args.answers.length === 0 ? {} : { answers: args.answers }),
     },

@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
 import type { AuditActor, AuditEventType, ErrorCode } from '../../contracts/src/index.ts';
-import { appendAudit } from '../../store/src/index.ts';
 
 /**
- * Audit Office Agent menulis ke audit chain DEXTRA yang sama.
+ * Planner audit sink.
  *
- * Tidak ada `office_audit.jsonl`, tidak ada rantai kedua, tidak ada verifier
- * kedua. Kalau Office Agent punya catatan sendiri, pertanyaan "apa yang
- * terjadi" akan punya dua jawaban yang bisa berbeda — dan itu persis yang
- * ingin dicegah produk ini.
+ * The planner no longer writes to any shared audit chain. The default sink
+ * emits one structured JSON line on console.error so a caller can capture it.
+ * Known gap: these events are NOT part of the backend hash-chained audit log;
+ * backend intake/plan endpoints audit server-side. Treat planner audit lines
+ * as process diagnostics, not as the audit source of truth.
  */
 
 let sequence = 0;
@@ -30,9 +30,15 @@ export interface OfficeAuditInput {
   detail: Record<string, string>;
 }
 
-export async function recordOfficeAudit(input: OfficeAuditInput): Promise<string> {
+export type AuditSink = (event: Record<string, unknown>) => void | Promise<void>;
+
+export const defaultAuditSink: AuditSink = (event) => {
+  console.error(JSON.stringify(event));
+};
+
+export async function recordOfficeAudit(input: OfficeAuditInput, sink: AuditSink = defaultAuditSink): Promise<string> {
   const event_id = nextOfficeEventId();
-  await appendAudit({
+  await sink({
     event_id,
     at: input.at,
     type: input.type,
@@ -42,7 +48,7 @@ export async function recordOfficeAudit(input: OfficeAuditInput): Promise<string
     ...(input.action_id === undefined ? {} : { action_id: input.action_id }),
     ...(input.reason_code === undefined ? {} : { reason_code: input.reason_code }),
     detail: input.detail,
-  } as never);
+  });
   return event_id;
 }
 

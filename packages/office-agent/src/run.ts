@@ -1,5 +1,4 @@
 import type { Org, Plan } from '../../contracts/src/index.ts';
-import { findContactsByHint, getContactById, getContactIds, getOrgRules, insertPlan, listCalendarEvents } from '../../store/src/index.ts';
 
 import { nextOfficeEventId, recordOfficeAudit } from './audit.ts';
 import { buildOfficePlan } from './build.ts';
@@ -21,6 +20,8 @@ import type {
   OfficeAgentRunOptions,
   OfficeAgentRunResult,
   OfficeRequest,
+  PlannerContact,
+  PlannerContext,
   ValidationReport,
 } from './types.ts';
 import { validateOfficeOutput } from './validator.ts';
@@ -31,7 +32,8 @@ export interface OfficeAgentDeps {
   knownContactIds: Iterable<string>;
   lookup: ContactLookup;
   lookupById: ContactByIdLookup;
-  insertPlan: (plan: Plan) => Promise<{ created: boolean; existing: Plan | null }>;
+  /** Optional caller persistence hook. When absent, run returns the plan and persists nothing. */
+  insertPlan?: (plan: Plan) => Promise<{ created: boolean; existing: Plan | null }> | { created: boolean; existing: Plan | null };
   audit: (input: Parameters<typeof recordOfficeAudit>[0]) => Promise<string>;
   saveSession: (session: NonNullable<OfficeAgentRunResult['session']>) => Promise<void>;
   loadSession: (requestId: string) => Promise<NonNullable<OfficeAgentRunResult['session']> | null>;
@@ -100,10 +102,9 @@ function resolveTimeZone(request: OfficeRequest, document: NormalizedDocument | 
  * Vertical slice Meeting to Action.
  *
  * Urutannya sengaja: intake → normalisasi → dekomposisi → klarifikasi → policy →
- * plan → validasi → simpan → audit. Dua hal yang tidak boleh dibalik:
- * plan disimpan SETELAH validator menyatakan lulus, dan event `plan_created`
- * ditulis SETELAH insert berhasil. Membalik salah satunya menghasilkan bukti
- * untuk sesuatu yang belum terjadi.
+ * plan → validasi → audit. Event `plan_created` ditulis hanya setelah
+ * validator menyatakan lulus (dan, bila caller menyuntikkan insertPlan,
+ * setelah insert berhasil). Persistence adalah urusan caller via backend API.
  */
 export async function runOfficeAgentWithDeps(
   input: OfficeAgentRunInput,
@@ -281,7 +282,7 @@ export async function runOfficeAgentWithDeps(
 
   if (validation.verdict === 'fail') {
     /*
-     * Validator gagal berarti plan TIDAK disimpan. Ini bukan kehati-hatian
+     * Validator gagal berarti plan TIDAK diteruskan sebagai siap-persist. Ini bukan kehati-hatian
      * berlebihan: plan yang tersimpan akan bisa disetujui, dan persetujuan atas
      * plan yang tidak setia kepada permintaan adalah persis kegagalan yang
      * ingin dicegah.
@@ -315,7 +316,7 @@ export async function runOfficeAgentWithDeps(
     };
   }
 
-  const inserted = await deps.insertPlan(build.plan);
+  const inserted = deps.insertPlan === undefined ? { created: true, existing: null } : await deps.insertPlan(build.plan);
   if (!inserted.created) {
     if (inserted.existing !== null && sameRequestContent(inserted.existing, build.plan)) {
       return {
@@ -389,57 +390,76 @@ export async function runOfficeAgentWithDeps(
 }
 
 /**
- * Jalur produksi: mengikat store dan audit yang sudah ada.
- *
- * Tidak ada adapter email/kalender/tugas yang diimpor di sini. Office Agent
- * berhenti pada plan; eksekusi tetap milik Execution Gateway, dan itu bukan
- * konvensi — paket ini memang tidak punya jalan untuk memanggil adapter.
+ * Default entry point. Pure planner: context comes from the caller
+ * (`options.context`, or legacy `org`/`calendar` fields with no contacts).
+ * Nothing is persisted here; the caller persists the returned plan via the
+ * backend API. No contact directory is read unless supplied in context.
  */
+const FALLBACK_ORG: Org = {
+  org_id: 'org_unknown' as Org['org_id'],
+  timezones: ['Asia/Jakarta'],
+  office_hours: { start: '08:00', end: '17:00' },
+  friday_prayer: { start: '11:30', end: '13:00' },
+  holidays: [],
+  approval_matrix_version: '1.0',
+  contract_version: '1.0.0',
+};
+
+function normalizeHint(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** In-memory contact lookup over caller-supplied context; same enumeration guard as before. */
+export function lookupContacts(contacts: ReadonlyArray<PlannerContact>, hint: string, limit?: number): PlannerContact[] {
+  const needle = normalizeHint(hint);
+  if (needle.length < 3) return [];
+  const cap = Math.min(Math.max(limit === undefined ? 5 : Math.trunc(limit), 1), 5);
+  return contacts
+    .filter((c) => normalizeHint(c.display_name).includes(needle) || normalizeHint(c.department).includes(needle))
+    .sort((a, b) => (a.contact_id < b.contact_id ? -1 : a.contact_id > b.contact_id ? 1 : 0))
+    .slice(0, cap)
+    .map((c) => ({ contact_id: c.contact_id, display_name: c.display_name, masked_address: c.masked_address, department: c.department }));
+}
+
+export function contextFromOptions(options?: Partial<OfficeAgentRunOptions>): PlannerContext {
+  const org = options?.context?.org ?? options?.org ?? FALLBACK_ORG;
+  return {
+    org,
+    contacts: options?.context?.contacts ?? [],
+    calendarEvents: options?.context?.calendarEvents ?? options?.calendar ?? [],
+  };
+}
+
 export async function runOfficeAgent(
   input: OfficeAgentRunInput,
   options?: Partial<OfficeAgentRunOptions>,
 ): Promise<OfficeAgentRunResult> {
   try {
-    const org = options?.org ?? (await getOrgRules());
-    const calendar = options?.calendar ?? (await listCalendarEvents());
-    const knownContactIds = await getContactIds();
-
+    const context = contextFromOptions(options);
+    const calendar = context.calendarEvents;
+    const now = options?.now ?? new Date();
     return await runOfficeAgentWithDeps(
       input,
       {
-        org,
+        org: context.org,
         calendar,
-        now: options?.now ?? new Date(),
+        now,
         ...(options?.assumptions === undefined ? {} : { assumptions: options.assumptions }),
         ...(options?.answers === undefined ? {} : { answers: options.answers }),
       },
       {
-        org,
+        org: context.org,
         calendar,
-        knownContactIds,
-        lookup: async (hint, limit) =>
-          (await findContactsByHint(hint, limit)).map((contact) => ({
-            contact_id: contact.contact_id,
-            display_name: contact.display_name,
-            masked_address: contact.masked_address,
-            department: contact.department,
-          })),
+        knownContactIds: context.contacts.map((c) => c.contact_id),
+        lookup: async (hint, limit) => lookupContacts(context.contacts, hint, limit),
         lookupById: async (contactId) => {
-          const contact = await getContactById(contactId as never);
-          return contact === null
-            ? null
-            : {
-                contact_id: contact.contact_id,
-                display_name: contact.display_name,
-                masked_address: contact.masked_address,
-                department: contact.department,
-              };
+          const found = context.contacts.find((c) => c.contact_id === contactId);
+          return found === undefined ? null : { contact_id: found.contact_id, display_name: found.display_name, masked_address: found.masked_address, department: found.department };
         },
-        insertPlan,
-        audit: recordOfficeAudit,
+        audit: (auditInput) => recordOfficeAudit(auditInput, options?.auditSink),
         saveSession,
         loadSession,
-        now: options?.now ?? new Date(),
+        now,
       },
     );
   } catch (error) {

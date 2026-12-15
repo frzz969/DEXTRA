@@ -194,13 +194,46 @@ export interface OfficeAgentRunInput {
   received_at?: string;
 }
 
+export interface PlannerCalendarEvent {
+  event_id: string;
+  title: string;
+  start_at: string;
+  end_at: string;
+  timezone: string;
+  attendees: string[];
+}
+
+/** Public contact projection supplied by the caller; never a full directory record. */
+export interface PlannerContact {
+  contact_id: string;
+  display_name: string;
+  masked_address: string;
+  department: string;
+}
+
+/**
+ * Caller-supplied planning context. The planner is pure: org rules, contacts,
+ * and calendar events come from the caller (backend intake / CLI files),
+ * never from a package store. Persistence of a returned plan is also the
+ * caller's job via the backend API.
+ */
+export interface PlannerContext {
+  org: Org;
+  contacts: ReadonlyArray<PlannerContact>;
+  calendarEvents: ReadonlyArray<PlannerCalendarEvent>;
+}
+
 export interface OfficeAgentRunOptions {
   org: Org;
-  calendar: ReadonlyArray<{ event_id: string; title: string; start_at: string; end_at: string; timezone: string; attendees: string[] }>;
+  calendar: ReadonlyArray<PlannerCalendarEvent>;
+  /** Preferred way to supply org/contacts/calendar; overrides org/calendar fields. */
+  context?: PlannerContext;
   /** Asumsi eksplisit dari pemohon; dicatat, bukan disembunyikan. */
   assumptions?: { time_of_day?: string; duration_minutes?: number; timezone?: string };
   answers?: Array<{ question_id: string; value: string }>;
   now?: Date;
+  /** Optional audit sink override; defaults to structured console.error JSON. */
+  auditSink?: (event: Record<string, unknown>) => void | Promise<void>;
 }
 
 export interface OfficeAgentRunResult {

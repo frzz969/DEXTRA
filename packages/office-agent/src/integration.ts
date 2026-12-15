@@ -2,7 +2,7 @@ import type { Plan } from '../../contracts/src/index.ts';
 
 import { OfficeAgentError } from './errors.ts';
 import { runOfficeAgent } from './run.ts';
-import type { ClarificationAnswer } from './types.ts';
+import type { ClarificationAnswer, PlannerContext } from './types.ts';
 
 /**
  * Adapter integrasi ke MCP.
@@ -34,6 +34,9 @@ export interface OfficeToolContext {
   /** Principal yang diresolusi server-side dari token. Tidak pernah dari args. */
   principal_id: string | null;
   org_id: string;
+  /** Optional planner context; without it the planner runs with empty contacts/calendar. */
+  plannerContext?: PlannerContext;
+  auditSink?: (event: Record<string, unknown>) => void | Promise<void>;
 }
 
 export interface OfficeToolArgs {
@@ -131,6 +134,8 @@ export async function handleOfficeAgentTool(args: OfficeToolArgs, context: Offic
         ...(args.document === undefined ? {} : { document: args.document }),
       },
       {
+        ...(context.plannerContext === undefined ? {} : { context: context.plannerContext }),
+        ...(context.auditSink === undefined ? {} : { auditSink: context.auditSink }),
         ...(args.answers === undefined ? {} : { answers: args.answers as ClarificationAnswer[] }),
         ...(args.assumptions === undefined ? {} : { assumptions: args.assumptions }),
       },
@@ -207,7 +212,7 @@ export const INTEGRATION_BLOCKERS = [
  * yang justru dilarang. Keduanya dipetakan ke tool yang sudah ada.
  *
  * `office_get_request` dan `office_get_audit` belum punya fungsi paket ini:
- * status permintaan hidup di sesi klarifikasi + store plan, dan audit dibaca
+ * status permintaan hidup di sesi klarifikasi (in-memory) + plan backend, dan audit dibaca
  * lewat `get_audit_log` yang sudah ada. Memetakannya ke sana jujur; membuat
  * implementasi tiruan tidak.
  */
@@ -229,7 +234,7 @@ export const FRONTEND_TOOL_MAP: readonly FrontendToolMapping[] = [
   },
   {
     name: 'office_get_request',
-    backend: 'loadSession + getPlan (paket ini dan @dextra/store)',
+    backend: 'loadSession (paket ini) + GET /office-agent/plans/{id} (backend)',
     status: 'requires-registration',
     note: 'Belum ada fungsi pembungkus; datanya ada, permukaannya belum.',
   },
@@ -241,7 +246,7 @@ export const FRONTEND_TOOL_MAP: readonly FrontendToolMapping[] = [
   },
   {
     name: 'office_get_plan',
-    backend: 'getPlan (@dextra/store)',
+    backend: 'GET /office-agent/plans/{id} (backend)',
     status: 'delegates-to-existing-tool',
     note: 'Plan yang sama dengan yang dilihat dashboard governance; tidak ada salinan.',
   },

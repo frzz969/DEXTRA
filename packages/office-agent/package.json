@@ -13,8 +13,7 @@
   "dependencies": {
     "@dextra/contracts": "workspace:*",
     "@dextra/plan": "workspace:*",
-    "@dextra/policy-engine": "workspace:*",
-    "@dextra/store": "workspace:*"
+    "@dextra/policy-engine": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
