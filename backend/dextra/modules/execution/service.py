@@ -28,10 +28,13 @@ from ...repositories import audit as audit_repo
 
 
 class ExecutionError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    # status_code: pemetaan HTTP di router. Default 409 mempertahankan kontrak
+    # lama; derivasi (422) dan owner mismatch (403) menyebut status sendiri.
+    def __init__(self, code: str, message: str, status_code: int = 409) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.status_code = status_code
 
 
 ADAPTER_NAME = "outbox"
@@ -106,14 +109,60 @@ def execute(
     *,
     mandate_id: str,
     action_id: str,
-    action_type: str,
-    params: dict,
+    action_type: str | None = None,
+    params: dict | None = None,
     actor: str = "executor",
+    principal_id: str | None = None,
     correlation_id: str = "",
     tenant_id: str | None = None,
 ) -> Execution:
     if not tenant_id:
         raise ExecutionError("TENANT_REQUIRED", "Tenant wajib diisi untuk eksekusi.")
+
+    def deny(
+        code: str, message: str, status_code: int = 409, audit_action: str | None = None,
+        audit_code: str | None = None,
+    ) -> None:
+        audit_repo.append_event(
+            db, event_type="action_blocked", actor=actor, scope="ops",
+            action=audit_action or action_type or "", resource=mandate_id, decision="deny",
+            mandate_id=mandate_id, tenant_id=tenant_id, correlation_id=correlation_id,
+            detail={"code": audit_code or code, "message": message},
+        )
+        db.commit()
+        raise ExecutionError(code, message, status_code=status_code)
+
+    owned = db.get(Mandate, mandate_id)
+    if owned is None or owned.tenant_id != tenant_id:
+        deny("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.", audit_action="",
+             audit_code="MANDATE_TENANT_MISMATCH")
+
+    # Pemilik mandate mengeksekusi sendiri, hanya bila principal eksplisit
+    # diteruskan (jalur HTTP/MCP dari CallerContext). Pemanggil internal
+    # (workflow engine) tidak mengirim principal_id: actor di sana adalah
+    # email, bukan principal id pemilik, jadi pemeriksaan owner dilewati
+    # dan jalur itu tetap tunduk pada capability gate workflow + tenant.
+    # NULL owner (baris lama): tenant+capability saja.
+    if principal_id is not None:
+        try:
+            mandate_service.assert_owner_can_execute(owned, principal_id)
+        except MandateError as exc:
+            deny(exc.code, exc.message, status_code=403, audit_action=owned.action_type)
+
+    # Field yang dihilangkan klien diturunkan dari plan tersimpan; field yang
+    # dikirim tetap divalidasi ketat oleh validate_for_execution di bawah.
+    if action_type is None or params is None:
+        try:
+            stored_type, stored_params = mandate_service.derive_stored_action(
+                db, owned, action_id=action_id, tenant_id=tenant_id,
+            )
+        except MandateError as exc:
+            deny(exc.code, exc.message, status_code=422, audit_action=owned.action_type)
+        if action_type is None:
+            action_type = stored_type
+        if params is None:
+            params = stored_params
+
     if (action_type or "").lower() not in ACTION_ADAPTERS:
         raise ExecutionError("UNSUPPORTED_ACTION_TYPE", f"Jenis aksi tidak didukung: {action_type}")
     params_digest = mandate_service.params_digest(params)
@@ -124,31 +173,13 @@ def execute(
             raise ExecutionError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
         return existing
 
-    owned = db.get(Mandate, mandate_id)
-    if owned is None or owned.tenant_id != tenant_id:
-        audit_repo.append_event(
-            db, event_type="action_blocked", actor=actor, scope="ops",
-            action=action_type, resource=mandate_id, decision="deny",
-            mandate_id=mandate_id, tenant_id=tenant_id, correlation_id=correlation_id,
-            detail={"code": "MANDATE_TENANT_MISMATCH", "message": "tenant mismatch"},
-        )
-        db.commit()
-        raise ExecutionError("MANDATE_NOT_FOUND", "Mandate tidak ditemukan.")
-
     try:
         mandate = mandate_service.validate_for_execution(
             db, mandate_id=mandate_id, action_id=action_id, params=params,
             tenant_id=tenant_id, action_type=action_type,
         )
     except MandateError as exc:
-        audit_repo.append_event(
-            db, event_type="action_blocked", actor=actor, scope="ops",
-            action=action_type, resource=mandate_id, decision="deny",
-            mandate_id=mandate_id, tenant_id=tenant_id, correlation_id=correlation_id,
-            detail={"code": exc.code, "message": exc.message},
-        )
-        db.commit()
-        raise ExecutionError(exc.code, exc.message) from exc
+        deny(exc.code, exc.message, audit_action=action_type)
 
     started = datetime.now(timezone.utc)
     execution = Execution(

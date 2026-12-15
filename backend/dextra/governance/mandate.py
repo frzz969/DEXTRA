@@ -50,6 +50,49 @@ class IssueRequest:
     tenant_id: str | None = None
 
 
+def derive_stored_action(
+    db: Session, mandate: Mandate, *, action_id: str, tenant_id: str,
+) -> tuple[str, dict]:
+    """Ambil (action_type, params) dari plan tersimpan untuk mandate ini.
+
+    Plan dicari dalam tenant pemanggil saja; mandate tenant lain tidak pernah
+    cocok. Kegagalan di sini tegas (typed error), tidak pernah mengisi default:
+    pemanggil wajib meneruskan error, bukan mengeksekusi params kosong.
+    """
+    row = db.scalar(
+        select(OfficePlanRequest).where(
+            OfficePlanRequest.plan_id == mandate.plan_id,
+            OfficePlanRequest.tenant_id == tenant_id,
+        )
+    )
+    if row is None:
+        raise MandateError("STORED_PLAN_NOT_FOUND", "Plan tersimpan untuk mandate ini tidak ditemukan.")
+    try:
+        actions = json.loads(row.actions_json or "[]")
+    except (TypeError, ValueError) as exc:
+        raise MandateError("STORED_PLAN_MALFORMED", "Plan tersimpan rusak.") from exc
+    if not isinstance(actions, list):
+        raise MandateError("STORED_PLAN_MALFORMED", "Plan tersimpan rusak.")
+    action = next(
+        (item for item in actions if isinstance(item, dict) and item.get("action_id") == action_id),
+        None,
+    )
+    if action is None:
+        raise MandateError("STORED_ACTION_NOT_FOUND", "Aksi tidak ditemukan pada plan tersimpan.")
+    action_type = action.get("action_type")
+    params = action.get("params") or {}
+    if not isinstance(action_type, str) or not action_type or not isinstance(params, dict):
+        raise MandateError("STORED_PLAN_MALFORMED", "Aksi tersimpan rusak.")
+    return action_type, params
+
+
+def assert_owner_can_execute(mandate: Mandate, principal_id: str | None) -> None:
+    """Pemilik mandate mengeksekusi sendiri; baris lama tanpa pemilik tetap
+    tunduk pada tenant+capability saja (perilaku lama, didokumentasikan)."""
+    if mandate.owner_principal_id and mandate.owner_principal_id != principal_id:
+        raise MandateError("MANDATE_OWNER_MISMATCH", "Mandate ini milik principal lain.")
+
+
 def _plan_creator(db: Session, plan_id: str, tenant_id: str) -> str | None:
     # Pemilik mandate adalah pembuat plan tersimpan, bukan nilai dari klien.
     # Plan tanpa baris tersimpan (alur generik) tidak punya pemilik: NULL.
