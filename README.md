@@ -1,4 +1,6 @@
-# DEXTRA — Governed Enterprise AI Workforce & Customer Operations Platform
+<h1 align="center">DEXTRA - Governed Enterprise AI Workforce & Customer Operations Platform</h1>
+
+<div align="center">
 
 **Specialized AI workers. Human-defined authority. Accountable execution.**
 
@@ -6,7 +8,9 @@
 [![MCP](https://img.shields.io/badge/MCP-gateway-6E56CF?style=flat-square)](https://modelcontextprotocol.io)
 [![Deployment](https://img.shields.io/badge/deployment-one--origin-2ea44f?style=flat-square)](#menjalankan)
 
-Tencent Cloud Hackathon Indonesia 2026 — Challenge B: The Office Agent
+Tencent Cloud Hackathon Indonesia 2026 - Challenge B: The Office Agent
+
+</div>
 
 > An office agent that acts only on human-approved mandates. The single authoritative deployment is this DEXTRA repository: landing at `/`, the company dashboard at `/dashboard/`, and the API behind one gateway (see [Menjalankan](#menjalankan)). The former Office Agent demo deployment is retired as a reference.
 
